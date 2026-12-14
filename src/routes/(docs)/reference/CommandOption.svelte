@@ -11,6 +11,6 @@
   const badgeColor = $derived(required ? 'badge-secondary' : 'badge-neutral');
 </script>
 
-<span class="badge {badgeColor} tooltip tooltip-accent" data-tip={tooltip}
-  >{@render children()}</span
->
+<span class="badge {badgeColor} tooltip tooltip-accent" data-tip={tooltip}>
+  {@render children()}
+</span>

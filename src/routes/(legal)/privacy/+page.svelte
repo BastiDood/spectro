@@ -17,20 +17,23 @@
   <code>1310159012234264617</code>) bot—hereon referred to as the <strong>"Bot"</strong>—about you
   (the
   <strong>"User"</strong>). For any concerns regarding the privacy policy, kindly
-  <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro/issues/new"
-    >create a new issue</a
-  >
+  <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro/issues/new">
+    create a new issue
+  </a>
   in the
-  <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro">GitHub repository</a
-  >.
+  <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro">
+    GitHub repository
+  </a>.
 </p>
 <p>
   First and foremost, as the Bot is a Discord bot, usage of the Bot transitively implies the usage
   of the Discord platform. As such, <a
     rel="external"
     target="_blank"
-    href="https://discord.com/privacy">Discord's Privacy Policy</a
+    href="https://discord.com/privacy"
   >
+    Discord's Privacy Policy
+  </a>
   is a relevant document for other data usage that this document omits by implication. Although the Bot
   does not collect everything that the Discord platform does, this is still worth noting for completeness.
 </p>
@@ -45,8 +48,9 @@
     rel="external"
     target="_blank"
     href="https://discord.com/developers/docs/events/webhook-events#application-authorized"
-    >(among others)</a
-  > such as:
+  >
+    (among others)
+  </a> such as:
 </p>
 <ul>
   <li>
@@ -55,8 +59,9 @@
       rel="external"
       target="_blank"
       href="https://discord.com/developers/docs/resources/user#user-object-user-structure"
-      >other fields</a
     >
+      other fields
+    </a>
     (except the <code>email</code>-related ones).
   </li>
   <li>
@@ -68,8 +73,8 @@
       target="_blank"
       href="https://discord.com/developers/docs/resources/guild#guild-object-guild-structure"
     >
-      other fields</a
-    >.
+      other fields
+    </a>.
   </li>
 </ul>
 <p>
@@ -79,8 +84,9 @@
     rel="external"
     target="_blank"
     href="https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-response-object"
-    >(among others)</a
-  > such as:
+  >
+    (among others)
+  </a> such as:
 </p>
 <ul>
   <li>
@@ -88,8 +94,10 @@
     URL, the user roles in the guild, and <a
       rel="external"
       target="_blank"
-      href="https://discord.com/developers/docs/resources/guild#guild-member-object">other fields</a
+      href="https://discord.com/developers/docs/resources/guild#guild-member-object"
     >
+      other fields
+    </a>
     (except the <code>email</code>-related ones)
   </li>
   <li>The guild ID of Server in which the Bot command was invoked.</li>
@@ -164,9 +172,9 @@
     — manages background job orchestration for processing confessions asynchronously. This includes receiving
     raw confession text, attachment metadata, and routing context needed to validate, persist, and dispatch
     confession workflows. According to
-    <a rel="external" target="_blank" href="https://www.inngest.com/security"
-      >Inngest's security documentation</a
-    >, its databases are encrypted at rest and its applications encrypt data in transit with
+    <a rel="external" target="_blank" href="https://www.inngest.com/security">
+      Inngest's security documentation
+    </a>, its databases are encrypted at rest and its applications encrypt data in transit with
     TLS/SSL.
   </li>
   <li>
@@ -252,15 +260,15 @@
 <ol>
   <li>
     Email
-    <a rel="external" href="mailto:39114273+BastiDood@users.noreply.github.com"
-      ><code>39114273+BastiDood@users.noreply.github.com</code></a
-    > with your Discord User ID.
+    <a rel="external" href="mailto:39114273+BastiDood@users.noreply.github.com">
+      <code>39114273+BastiDood@users.noreply.github.com</code>
+    </a> with your Discord User ID.
   </li>
   <li>
     Alternatively,
-    <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro/issues/new"
-      >open a GitHub issue</a
-    >.
+    <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro/issues/new">
+      open a GitHub issue
+    </a>.
   </li>
 </ol>
 <p>We will respond within 30 days. Note:</p>

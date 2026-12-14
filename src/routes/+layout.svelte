@@ -28,9 +28,9 @@
         <li><NavLink href="/reference/">Reference</NavLink></li>
       </ul>
       <div class="navbar-end">
-        <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro"
-          ><Icon icon={GitHub} width="32" /></a
-        >
+        <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro">
+          <Icon icon={GitHub} width="32" />
+        </a>
       </div>
     </nav>
   </header>

@@ -23,23 +23,31 @@
           <h2 class="mb-4 text-sm font-semibold text-base-content uppercase">Code</h2>
           <ul class="space-y-2 text-gray-400">
             <li>
-              <a target="_blank" href="https://github.com/BastiDood/spectro" class="hover:underline"
-                >Repository</a
+              <a
+                target="_blank"
+                href="https://github.com/BastiDood/spectro"
+                class="hover:underline"
               >
+                Repository
+              </a>
             </li>
             <li>
               <a
                 target="_blank"
                 href="https://github.com/BastiDood/spectro/blob/main/LICENSE"
-                class="hover:underline">License</a
+                class="hover:underline"
               >
+                License
+              </a>
             </li>
             <li>
               <a
                 target="_blank"
                 href="https://github.com/BastiDood/spectro/blob/main/COPYING.md"
-                class="hover:underline">External Assets</a
+                class="hover:underline"
               >
+                External Assets
+              </a>
             </li>
           </ul>
         </div>
@@ -58,14 +66,18 @@
         rel="external"
         target="_blank"
         href="https://bastidood.github.io/"
-        class="link link-primary">Basti Ortiz</a
-      >. Themes, branding, and design by
+        class="link link-primary"
+      >
+        Basti Ortiz
+      </a>. Themes, branding, and design by
       <a
         rel="external"
         target="_blank"
         href="https://github.com/Anjellyrika"
-        class="link link-primary">Jelly Raborar</a
-      >.
+        class="link link-primary"
+      >
+        Jelly Raborar
+      </a>.
     </p>
   </div>
 </footer>

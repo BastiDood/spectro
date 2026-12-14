@@ -28,9 +28,9 @@
     may be configured. The <strong>color</strong> must be a valid RGB color hex code.
   </p>
   <p>
-    If prior approval is required before a confession may be published to a confession <strong
-      >channel</strong
-    >, the
+    If prior approval is required before a confession may be published to a confession <strong>
+      channel
+    </strong>, the
     {@render command('setup')} command also has an <strong>approval</strong> flag, which configures
     whether submitted confessions should be put on hold before publication. By default,
     <strong>approval</strong> is false.
@@ -60,9 +60,9 @@
       <strong>channel</strong> in order to forward confession logs.
     </li>
     <li>
-      The server moderator setting up the channel must have the <span class="badge badge-accent"
-        >Manage Channels</span
-      > permission.
+      The server moderator setting up the channel must have the <span class="badge badge-accent">
+        Manage Channels
+      </span> permission.
     </li>
   </ul>
 </section>
@@ -70,8 +70,10 @@
   <h2 id="submit-confessions">Submitting Confessions</h2>
   <p>
     Once a channel has been properly configured, any member with the <span
-      class="badge badge-accent">Send Messages</span
+      class="badge badge-accent"
     >
+      Send Messages
+    </span>
     permission can invoke {@render command('confess')} to post an anonymous confession. The command also
     works inside an existing confession thread, where the message appears in that thread.
   </p>
@@ -98,10 +100,10 @@
 <section>
   <h2 id="approve-confessions">Approving Confessions</h2>
   <p>
-    For channels that require approval, submitted confessions first go through the configured log <strong
-      >channel</strong
-    >. While a confession is pending approval in the log <strong>channel</strong>, any server
-    moderator with the
+    For channels that require approval, submitted confessions first go through the configured log <strong>
+      channel
+    </strong>. While a confession is pending approval in the log <strong>channel</strong>, any
+    server moderator with the
     <span class="badge badge-accent">Manage Messages</span>
     permission can press the <button class="btn btn-success btn-xs">Publish</button> button or the
     <button class="btn btn-error btn-xs">Delete</button>
@@ -118,11 +120,11 @@
   </p>
   <div class="alert alert-warning">
     <Icon icon={BaselineAnnouncement} width={24} />
-    <span
-      >If a confession log message has been deleted, there is no way to recover that original
+    <span>
+      If a confession log message has been deleted, there is no way to recover that original
       message. This is especially consequential for pending confessions should these be accidentally
-      deleted.</span
-    >
+      deleted.
+    </span>
   </div>
 </section>
 <section>
@@ -151,8 +153,10 @@
   <h2 id="resend-confessions">Resending Confessions</h2>
   <p>
     In the rare occasion when a confession message gets accidentally deleted, any user with the <span
-      class="badge badge-accent">Manage Messages</span
+      class="badge badge-accent"
     >
+      Manage Messages
+    </span>
     permission can {@render command('resend')} an already approved and published confession. The invoking
     user must be in the same channel that the confession was originally sent.
   </p>
@@ -164,9 +168,9 @@
 <section>
   <h2 id="panic-button">The Panic Button: Locking Down Channels</h2>
   <p>
-    If the confessions get too heated, server moderators with the <span class="badge badge-accent"
-      >Manage Channels</span
-    >
+    If the confessions get too heated, server moderators with the <span class="badge badge-accent">
+      Manage Channels
+    </span>
     permission can press the panic button and temporarily disable confessions on a channel using the
     {@render command('lockdown')} command. All previous channel settings will be preserved.
   </p>

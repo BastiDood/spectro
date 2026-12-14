@@ -27,19 +27,19 @@
   </li>
   <li>
     <strong>"Software"</strong> refers to the underlying source code, licensed under the
-    <a rel="external" target="_blank" href="https://www.gnu.org/licenses/agpl-3.0.html"
-      >GNU Affero General Public License v3.0</a
-    >.
+    <a rel="external" target="_blank" href="https://www.gnu.org/licenses/agpl-3.0.html">
+      GNU Affero General Public License v3.0
+    </a>.
   </li>
 </ul>
 
 <h2>Open Source & Self-Hosting</h2>
 <p>
   The Software is open source under the
-  <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro/blob/main/LICENSE"
-    >AGPL-3.0 license</a
-  >. You may self-host your own instance subject to that license. These Terms govern only the hosted
-  Service operated by the maintainers—not self-hosted instances.
+  <a rel="external" target="_blank" href="https://github.com/BastiDood/spectro/blob/main/LICENSE">
+    AGPL-3.0 license
+  </a>. You may self-host your own instance subject to that license. These Terms govern only the
+  hosted Service operated by the maintainers—not self-hosted instances.
 </p>
 
 <h2>Service Description</h2>
@@ -47,8 +47,10 @@
   The Bot enables Discord server members to post anonymous confessions and replies in
   moderator-configured channels. For moderation and safety, all confessions are logged and may be
   reviewed by server moderators. For a detailed overview of features and usage, see the <a
-    href="/guide/">User Guide</a
+    href="/guide/"
   >
+    User Guide
+  </a>
   and <a href="/reference/">Command Reference</a>.
 </p>
 
@@ -62,11 +64,14 @@
     You must comply with all applicable Discord <a
       rel="external"
       target="_blank"
-      href="https://discord.com/terms">Terms of Service</a
+      href="https://discord.com/terms"
     >
+      Terms of Service
+    </a>
     and
-    <a rel="external" target="_blank" href="https://discord.com/guidelines">Community Guidelines</a
-    >.
+    <a rel="external" target="_blank" href="https://discord.com/guidelines">
+      Community Guidelines
+    </a>.
   </li>
   <li>
     You must not use the Service for any unlawful, abusive, or malicious purpose, including but not
@@ -180,7 +185,9 @@
   For questions or concerns about these Terms, please <a
     rel="external"
     target="_blank"
-    href="https://github.com/BastiDood/spectro/issues/new">create a new issue</a
+    href="https://github.com/BastiDood/spectro/issues/new"
   >
+    create a new issue
+  </a>
   or contact the maintainers as described in the <a href="/privacy/">Privacy Policy</a>.
 </p>

@@ -170,12 +170,12 @@
         class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
       >
         <span>/setup</span>
-        <CommandOption required tooltip="Moderator-only channel for confession logs"
-          >log-channel</CommandOption
-        >
-        <CommandOption tooltip="Channel to enable anonymous confessions in"
-          >confession-channel</CommandOption
-        >
+        <CommandOption required tooltip="Moderator-only channel for confession logs">
+          log-channel
+        </CommandOption>
+        <CommandOption tooltip="Channel to enable anonymous confessions in">
+          confession-channel
+        </CommandOption>
         <CommandOption tooltip="Custom title for confession messages.">label</CommandOption>
         <CommandOption tooltip="Custom hex color for confession messages.">color</CommandOption>
         <CommandOption tooltip="Should prior approvals be required?">approval</CommandOption>

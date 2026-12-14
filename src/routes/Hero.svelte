@@ -17,9 +17,9 @@
   </h1>
   <div class="grid grid-flow-col gap-4">
     <div class="tooltip tooltip-primary" data-tip="Coming soon!">
-      <button class="btn rounded-full btn-primary md:px-8 md:text-lg" disabled
-        >Add to Discord</button
-      >
+      <button class="btn rounded-full btn-primary md:px-8 md:text-lg" disabled>
+        Add to Discord
+      </button>
     </div>
     <a href="/guide/">
       <button class="btn rounded-full btn-secondary md:px-8 md:text-lg">Read the Guide</button>
