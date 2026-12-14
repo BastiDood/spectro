@@ -3,7 +3,8 @@ allowBuilds:
 
 autoDedupe: true
 
-catalogPrune: true
+catalog:
+  unused: prune
 
 engineStrict: true
 
