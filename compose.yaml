@@ -95,7 +95,7 @@ services:
         condition: service_healthy
 
   tunnel:
-    image: cloudflare/cloudflared:2026.11.0
+    image: cloudflare/cloudflared:2026.12.0
     command:
       - tunnel
       - run
@@ -127,7 +127,7 @@ services:
     restart: always
 
   inngest:
-    image: inngest/inngest:v1.53.0
+    image: inngest/inngest:v1.56.0
     ports:
       - target: 8288
         published: 8288
@@ -152,9 +152,12 @@ services:
       start_period: 40s
 
   o2:
-    image: public.ecr.aws/zinclabs/openobserve:v1.1.2
+    image: public.ecr.aws/zinclabs/openobserve:v1.2.0
     environment:
       ZO_DATA_DIR: /data
+      ZO_FEATURE_PROFILING_ENABLED: 'false'
+      ZO_SYNTHETICS_ENABLED: 'false'
+      ZO_USAGE_REPORTING_ENABLED: 'false'
       # Development-only credentials!
       ZO_ROOT_USER_EMAIL: admin@example.com
       ZO_ROOT_USER_PASSWORD: Password123*
