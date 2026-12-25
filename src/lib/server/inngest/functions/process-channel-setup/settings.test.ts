@@ -2,7 +2,7 @@ import { is, SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { assert, describe, expect, test } from 'vitest';
 
-import type { NewChannel } from '#lib/server/database/models/index.ts';
+import type { NewChannel } from '#lib/server/database/models/schema.ts';
 
 import { createChannelSettings, createChannelUpdate, describeSetup } from './settings.ts';
 

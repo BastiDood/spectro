@@ -1,5 +1,5 @@
 import { db } from '#lib/server/database/index.ts';
-import { guild } from '#lib/server/database/models/index.ts';
+import { guild } from '#lib/server/database/models/schema.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 

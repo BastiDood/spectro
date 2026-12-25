@@ -3,7 +3,7 @@ import { aliasedTable, and, eq, sql } from 'drizzle-orm';
 import { assertSingle } from '#lib/server/assert.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
 import type { Interface, Transaction } from '#lib/server/database/index.ts';
-import * as schema from '#lib/server/database/models/index.ts';
+import * as schema from '#lib/server/database/models/schema.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 const SERVICE_NAME = 'database';

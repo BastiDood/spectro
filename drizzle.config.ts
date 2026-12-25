@@ -7,7 +7,7 @@ ok(typeof env.POSTGRES_DATABASE_URL !== 'undefined', 'missing postgresql databas
 
 export default defineConfig({
 	dialect: 'postgresql',
-	schema: './src/lib/server/database/models/index.ts',
+	schema: './src/lib/server/database/models/schema.ts',
 	schemaFilter: ['app'],
 	dbCredentials: { url: env.POSTGRES_DATABASE_URL },
 });

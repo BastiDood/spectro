@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 
-import { channel, type NewChannel } from '#lib/server/database/models/index.ts';
+import { channel, type NewChannel } from '#lib/server/database/models/schema.ts';
 
 import type { ChannelSetupEventData } from './schema.ts';
 

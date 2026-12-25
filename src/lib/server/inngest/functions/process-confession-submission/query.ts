@@ -3,7 +3,7 @@ import { aliasedTable, and, eq, sql } from 'drizzle-orm';
 import { AssertionError, assertOptional, assertSingle } from '#lib/server/assert.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
 import type { Interface, Transaction } from '#lib/server/database/index.ts';
-import * as schema from '#lib/server/database/models/index.ts';
+import * as schema from '#lib/server/database/models/schema.ts';
 import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';

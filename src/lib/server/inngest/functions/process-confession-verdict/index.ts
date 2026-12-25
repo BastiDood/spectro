@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { type Database, db } from '#lib/server/database/index.ts';
-import * as schema from '#lib/server/database/models/index.ts';
+import * as schema from '#lib/server/database/models/schema.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import {
