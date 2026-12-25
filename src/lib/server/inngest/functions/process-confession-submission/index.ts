@@ -7,8 +7,10 @@ import {
 	getConfessionErrorMessage,
 	getThreadCreationErrorMessage,
 } from '#lib/server/confession/index.ts';
-import { db, resetLogChannel, resolveApprovedChannelThread } from '#lib/server/database/index.ts';
+import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
+import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
+import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
 	ERROR_INVALID_WEBHOOK_TOKEN,
@@ -420,11 +422,10 @@ export const processConfessionSubmission = inngest.createFunction(
 					async () => {
 						const { threadId } = await db.transaction(
 							async tx =>
-								await resolveApprovedChannelThread(
-									tx,
-									BigInt(threadResult.threadId),
-									BigInt(createdConfession.internalId),
-								),
+								await resolveApprovedChannelThread(tx, {
+									threadId: BigInt(threadResult.threadId),
+									confessionInternalId: BigInt(createdConfession.internalId),
+								}),
 							{ isolationLevel: 'read committed' },
 						);
 						return threadId.toString();

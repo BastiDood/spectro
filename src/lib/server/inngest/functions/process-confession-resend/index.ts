@@ -7,8 +7,9 @@ import {
 	createLogPayload,
 	getConfessionErrorMessage,
 } from '#lib/server/confession/index.ts';
-import { db, resetLogChannel } from '#lib/server/database/index.ts';
+import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
+import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
 	ERROR_INVALID_WEBHOOK_TOKEN,
