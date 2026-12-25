@@ -95,7 +95,7 @@ services:
         condition: service_healthy
 
   tunnel:
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.2
     command:
       - tunnel
       - run
@@ -106,7 +106,7 @@ services:
     restart: always
 
   db:
-    image: postgres:18.7-alpine3.24
+    image: postgres:18.7-alpine3.25
     environment:
       # Development-only credentials!
       POSTGRES_PASSWORD: password
@@ -127,7 +127,9 @@ services:
     restart: always
 
   inngest:
-    image: inngest/inngest:v1.56.0
+    image: inngest/inngest:v1.60.0
+    environment:
+      DO_NOT_TRACK: '1'
     ports:
       - target: 8288
         published: 8288
@@ -152,7 +154,7 @@ services:
       start_period: 40s
 
   o2:
-    image: public.ecr.aws/zinclabs/openobserve:v1.2.0
+    image: public.ecr.aws/zinclabs/openobserve:v1.3.0
     environment:
       ZO_DATA_DIR: /data
       ZO_FEATURE_PROFILING_ENABLED: 'false'
