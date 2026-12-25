@@ -1,6 +1,10 @@
 import { ok, strictEqual } from 'node:assert/strict';
 
 import {
+	type ChannelRefInput,
+	resolveConfessionChannelId,
+} from '#lib/server/interactions/confession-context.ts';
+import {
 	CHANNEL_ANNOUNCEMENT_THREAD,
 	CHANNEL_DIRECT_MESSAGE,
 	CHANNEL_GROUP_DIRECT_MESSAGE,
@@ -36,7 +40,7 @@ import { UnexpectedSetupArgumentError, UnexpectedSetupOptionTypeError } from './
 
 /** Without `confession-channel`, the settings apply to the current channel. */
 export function parseSetupOptions(
-	defaultTargetChannelId: Snowflake,
+	currentChannel: ChannelRefInput,
 	options: InteractionApplicationCommandChatInputOption[],
 ) {
 	let logChannelId: Snowflake | null = null;
@@ -90,7 +94,7 @@ export function parseSetupOptions(
 	return {
 		logChannelId,
 		targetChannelId,
-		effectiveTargetChannelId: targetChannelId ?? defaultTargetChannelId,
+		effectiveTargetChannelId: targetChannelId ?? resolveConfessionChannelId(currentChannel),
 		label,
 		color,
 		isApprovalRequired,

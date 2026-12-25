@@ -17,13 +17,16 @@ import {
 	type Channel,
 	type ChannelType,
 } from '#lib/server/models/discord/channel.ts';
+import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
+import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 const SERVICE_NAME = 'webhook.interaction.channel-context';
 const logger = Logger.byName(SERVICE_NAME);
 
-type ChannelRefInput = Pick<Channel, 'id' | 'parent_id' | 'type'>;
+export type ChannelRefInput = Pick<Channel, 'id' | 'parent_id' | 'type'>;
 
 export type ConfessionDestinationType = 'channel' | 'thread' | 'voice';
 
@@ -55,7 +58,7 @@ export class UnsupportedConfessionChannelError extends Error {
 	readonly channelType: ChannelType;
 
 	constructor(channelType: ChannelType, options?: ErrorOptions) {
-		super(`Confession channel type ${channelType} is not supported.`, options);
+		super('Spectro only supports text channels, voice channels, and threads.', options);
 		this.channelType = channelType;
 	}
 
@@ -67,6 +70,26 @@ export class UnsupportedConfessionChannelError extends Error {
 			{ attributes: { 'spectro.discord.channel.type': error.channelType }, error },
 		);
 		throw error;
+	}
+}
+
+/** Replies to commands from channels that Spectro does not support. */
+export async function recoverUnsupportedChannel(
+	handle: () => InteractionResponse | Promise<InteractionResponse>,
+): Promise<InteractionResponse> {
+	try {
+		return await handle();
+	} catch (error) {
+		if (!(error instanceof UnsupportedConfessionChannelError)) throw error;
+		logger.warn(
+			'Unsupported channel failure returned to the user',
+			'spectro.discord.interaction.confession_channel.failure_recovered.exception',
+			{ error },
+		);
+		return {
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+			data: { flags: EPHEMERAL, content: error.message },
+		};
 	}
 }
 

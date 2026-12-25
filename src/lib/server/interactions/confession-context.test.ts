@@ -17,6 +17,7 @@ import {
 } from '#lib/server/models/discord/channel.ts';
 
 import {
+	recoverUnsupportedChannel,
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
 	resolveModalChannel,
@@ -163,4 +164,38 @@ describe(resolveModalChannel, () => {
 			).toStrictEqual({ channelId: '200', isLockedThread: true, threadTitle: 'Title' });
 		},
 	);
+});
+
+describe(recoverUnsupportedChannel, () => {
+	test('returns the response of a supported channel', async () => {
+		expect.assertions(1);
+		await expect(recoverUnsupportedChannel(() => ({ type: 1 }))).resolves.toStrictEqual({
+			type: 1,
+		});
+	});
+
+	test('explains which channels are supported', async () => {
+		expect.assertions(1);
+		await expect(
+			recoverUnsupportedChannel(() =>
+				UnsupportedConfessionChannelError.throwNew(CHANNEL_GUILD_ANNOUNCEMENT),
+			),
+		).resolves.toStrictEqual({
+			type: 4,
+			data: {
+				flags: 64,
+				content: 'Spectro only supports text channels, voice channels, and threads.',
+			},
+		});
+	});
+
+	test('leaves other failures alone', async () => {
+		expect.assertions(1);
+		const failure = new TypeError('unexpected');
+		await expect(
+			recoverUnsupportedChannel(() => {
+				throw failure;
+			}),
+		).rejects.toBe(failure);
+	});
 });

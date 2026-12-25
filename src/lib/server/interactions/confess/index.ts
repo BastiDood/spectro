@@ -1,9 +1,8 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import {
-	type ConfessionChannelDestination,
-	type ConfessionThreadDestination,
-	type ConfessionVoiceDestination,
-	UnsupportedConfessionChannelError,
+import type {
+	ConfessionChannelDestination,
+	ConfessionThreadDestination,
+	ConfessionVoiceDestination,
 } from '#lib/server/interactions/confession-context.ts';
 import { createConfessionModal } from '#lib/server/interactions/confession-modal.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
@@ -29,62 +28,53 @@ export function handleConfess(
 	destination: ConfessionModalDestination,
 	authorId: Snowflake,
 	permissions: bigint,
-): InteractionResponse {
-	try {
-		return tracer.span('handle-confess', span => {
-			span.setAttributes({
-				'spectro.discord.channel.id': destination.channelId,
-				'spectro.author.id': authorId,
-			});
-
-			let threadId: string | null = null;
-			switch (destination.type) {
-				case 'channel':
-				case 'voice':
-					if (hasAllFlags(permissions, SEND_MESSAGES)) break;
-					return {
-						type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-						data: {
-							flags: EPHEMERAL,
-							content:
-								'You do not have permission to send confessions in this channel.',
-						},
-					};
-				case 'thread':
-					({ threadId } = destination);
-					span.setAttribute('spectro.discord.thread.id', threadId);
-					if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
-						return {
-							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-							data: {
-								flags: EPHEMERAL,
-								content:
-									'You do not have permission to send confessions in this thread.',
-							},
-						};
-					}
-					if (!destination.isLocked || hasAllFlags(permissions, MANAGE_THREADS)) break;
-					return {
-						type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-						data: {
-							flags: EPHEMERAL,
-							content:
-								'You do not have permission to post anonymously in this locked thread.',
-						},
-					};
-			}
-
-			return createConfessionModal({
-				channelId: destination.channelId,
-				threadId,
-				parentMessageId: null,
-			});
+) {
+	return tracer.span('handle-confess', span => {
+		span.setAttributes({
+			'spectro.discord.channel.id': destination.channelId,
+			'spectro.author.id': authorId,
 		});
-	} catch (error) {
-		if (!(error instanceof UnsupportedConfessionChannelError)) throw error;
-		return {
-			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-			data: { flags: EPHEMERAL, content: error.message },
-		};
-	}
+
+		let threadId: string | null = null;
+		switch (destination.type) {
+			case 'channel':
+			case 'voice':
+				if (hasAllFlags(permissions, SEND_MESSAGES)) break;
+				return {
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content: 'You do not have permission to send confessions in this channel.',
+					},
+				} satisfies InteractionResponse;
+			case 'thread':
+				({ threadId } = destination);
+				span.setAttribute('spectro.discord.thread.id', threadId);
+				if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
+					return {
+						type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+						data: {
+							flags: EPHEMERAL,
+							content:
+								'You do not have permission to send confessions in this thread.',
+						},
+					} satisfies InteractionResponse;
+				}
+				if (!destination.isLocked || hasAllFlags(permissions, MANAGE_THREADS)) break;
+				return {
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content:
+							'You do not have permission to post anonymously in this locked thread.',
+					},
+				} satisfies InteractionResponse;
+		}
+
+		return createConfessionModal({
+			channelId: destination.channelId,
+			threadId,
+			parentMessageId: null,
+		});
+	});
 }

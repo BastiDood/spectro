@@ -2,6 +2,7 @@ import { AssertionError } from 'node:assert/strict';
 
 import { describe, expect, test } from 'vitest';
 
+import { UnsupportedConfessionChannelError } from '#lib/server/interactions/confession-context.ts';
 import {
 	CHANNEL_ANNOUNCEMENT_THREAD,
 	CHANNEL_DIRECT_MESSAGE,
@@ -34,10 +35,12 @@ import { assertLogChannelType, parseSetupOptions } from './options.ts';
 
 const LOG_CHANNEL = { type: OPTION_CHANNEL, name: 'log-channel', value: '100' } as const;
 
+const CURRENT = { id: '300', type: CHANNEL_GUILD_TEXT } as const;
+
 describe(parseSetupOptions, () => {
 	test('requires only the log channel', () => {
 		expect.assertions(1);
-		expect(parseSetupOptions('300', [LOG_CHANNEL])).toStrictEqual({
+		expect(parseSetupOptions(CURRENT, [LOG_CHANNEL])).toStrictEqual({
 			logChannelId: '100',
 			targetChannelId: null,
 			effectiveTargetChannelId: '300',
@@ -50,7 +53,7 @@ describe(parseSetupOptions, () => {
 	test('reads every option', () => {
 		expect.assertions(1);
 		expect(
-			parseSetupOptions('300', [
+			parseSetupOptions(CURRENT, [
 				LOG_CHANNEL,
 				{ type: OPTION_CHANNEL, name: 'confession-channel', value: '200' },
 				{ type: OPTION_STRING, name: 'label', value: 'Secret' },
@@ -67,22 +70,34 @@ describe(parseSetupOptions, () => {
 		});
 	});
 
+	test('needs a supported current channel only as the fallback', () => {
+		expect.assertions(2);
+		const announcement = { id: '300', type: CHANNEL_GUILD_ANNOUNCEMENT } as const;
+		const target = { type: OPTION_CHANNEL, name: 'confession-channel', value: '200' } as const;
+		expect(parseSetupOptions(announcement, [LOG_CHANNEL, target])).toMatchObject({
+			effectiveTargetChannelId: '200',
+		});
+		expect(() => parseSetupOptions(announcement, [LOG_CHANNEL])).toThrow(
+			new UnsupportedConfessionChannelError(CHANNEL_GUILD_ANNOUNCEMENT),
+		);
+	});
+
 	test('rejects a missing log channel', () => {
 		expect.assertions(1);
-		expect(() => parseSetupOptions('300', [])).toThrow(AssertionError);
+		expect(() => parseSetupOptions(CURRENT, [])).toThrow(AssertionError);
 	});
 
 	test('rejects unknown option names', () => {
 		expect.assertions(3);
 		const value = 'x';
 		expect(() =>
-			parseSetupOptions('300', [{ type: OPTION_CHANNEL, name: 'other', value }]),
+			parseSetupOptions(CURRENT, [{ type: OPTION_CHANNEL, name: 'other', value }]),
 		).toThrow(new UnexpectedSetupArgumentError('other'));
 		expect(() =>
-			parseSetupOptions('300', [{ type: OPTION_STRING, name: 'other', value }]),
+			parseSetupOptions(CURRENT, [{ type: OPTION_STRING, name: 'other', value }]),
 		).toThrow(new UnexpectedSetupArgumentError('other'));
 		expect(() =>
-			parseSetupOptions('300', [{ type: OPTION_BOOLEAN, name: 'other', value: true }]),
+			parseSetupOptions(CURRENT, [{ type: OPTION_BOOLEAN, name: 'other', value: true }]),
 		).toThrow(
 			new AssertionError({ actual: 'other', expected: 'approval', operator: 'strictEqual' }),
 		);
@@ -97,7 +112,7 @@ describe(parseSetupOptions, () => {
 		{ type: OPTION_USER, name: 'label', value: '1' },
 	] as const)('rejects the option type $type', option => {
 		expect.assertions(1);
-		expect(() => parseSetupOptions('300', [option])).toThrow(
+		expect(() => parseSetupOptions(CURRENT, [option])).toThrow(
 			new UnexpectedSetupOptionTypeError(option.type),
 		);
 	});

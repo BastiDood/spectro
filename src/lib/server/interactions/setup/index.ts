@@ -2,6 +2,7 @@ import { ok } from 'node:assert/strict';
 
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ChannelSetupEvent } from '#lib/server/inngest/functions/process-channel-setup/schema.ts';
+import type { ChannelRefInput } from '#lib/server/interactions/confession-context.ts';
 import type { Channel } from '#lib/server/models/discord/channel.ts';
 import { RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
@@ -22,8 +23,7 @@ interface SetupRequest {
 	interactionId: Snowflake;
 	resolvedChannels: Record<string, Pick<Channel, 'type'>>;
 	guildId: Snowflake;
-	channelId: Snowflake;
-	defaultTargetChannelId: Snowflake;
+	channel: ChannelRefInput;
 	moderatorId: Snowflake;
 	options: InteractionApplicationCommandChatInputOption[];
 }
@@ -35,15 +35,14 @@ export async function handleSetup({
 	interactionId,
 	resolvedChannels,
 	guildId,
-	channelId,
-	defaultTargetChannelId,
+	channel,
 	moderatorId,
 	options,
 }: SetupRequest) {
 	return await tracer.asyncSpan('handle-setup', async span => {
 		span.setAttributes({
 			'spectro.discord.guild.id': guildId,
-			'spectro.discord.channel.id': channelId,
+			'spectro.discord.channel.id': channel.id,
 			'spectro.moderator.id': moderatorId,
 		});
 
@@ -54,7 +53,7 @@ export async function handleSetup({
 			label,
 			color,
 			isApprovalRequired,
-		} = parseSetupOptions(defaultTargetChannelId, options);
+		} = parseSetupOptions(channel, options);
 
 		const logChannel = resolvedChannels[logChannelId];
 		ok(typeof logChannel !== 'undefined');
@@ -75,7 +74,7 @@ export async function handleSetup({
 					interactionId,
 					interactionToken,
 					guildId,
-					channelId,
+					channelId: channel.id,
 					targetChannelId: effectiveTargetChannelId,
 					logChannelId,
 					label,

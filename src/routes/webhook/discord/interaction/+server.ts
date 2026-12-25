@@ -8,6 +8,7 @@ import { handleApproval } from '#lib/server/interactions/approval/index.ts';
 import { handleConfess } from '#lib/server/interactions/confess/index.ts';
 import { handleModalSubmit } from '#lib/server/interactions/confess/submit.ts';
 import {
+	recoverUnsupportedChannel,
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
 	resolveModalChannel,
@@ -65,7 +66,9 @@ export async function POST({ request, url }) {
 			'spectro.discord.interaction.id': interaction.id,
 			'spectro.discord.application.id': interaction.application_id,
 		});
-		const handled = await handleInteraction(url.origin, timestamp, interaction);
+		const handled = await recoverUnsupportedChannel(
+			async () => await handleInteraction(url.origin, timestamp, interaction),
+		);
 		span.setAttribute('spectro.discord.interaction.response.type', handled.type);
 		return handled;
 	});
@@ -122,10 +125,7 @@ async function handleInteraction(
 								interactionId: interaction.id,
 								resolvedChannels: interaction.data.resolved.channels,
 								guildId: interaction.guild_id,
-								channelId: interaction.channel.id,
-								defaultTargetChannelId: resolveConfessionChannelId(
-									interaction.channel,
-								),
+								channel: interaction.channel,
 								moderatorId: interaction.member.user.id,
 								options: interaction.data.options ?? [],
 							});
