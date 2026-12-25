@@ -127,6 +127,13 @@
       "when": 1798218062074,
       "tag": "0017_backfill-confession-threads",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798219382657,
+      "tag": "0018_drop-shared-channel-threads",
+      "breakpoints": true
     }
   ]
 }
