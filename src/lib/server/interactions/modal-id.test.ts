@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatModalId, parseModalId } from './modal-id.ts';
+import { formatModalId, parseModalId, UnknownModalModeError } from './modal-id.ts';
 
 describe(parseModalId, () => {
 	test.for([
@@ -37,5 +37,22 @@ describe(parseModalId, () => {
 			threadId: null,
 			parentMessageId: '300',
 		});
+	});
+
+	test('reads thread replies without a parent message', () => {
+		expect.assertions(1);
+		expect(parseModalId('confess:new-thread-reply:100')).toStrictEqual({
+			mode: 'new-thread-reply',
+			channelId: '100',
+			threadId: null,
+			parentMessageId: null,
+		});
+	});
+
+	test('rejects an unknown mode', () => {
+		expect.assertions(1);
+		expect(() => parseModalId('confess:unknown:100')).toThrow(
+			new UnknownModalModeError('unknown'),
+		);
 	});
 });
