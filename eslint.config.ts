@@ -83,6 +83,12 @@ export default defineConfig(
 		extends: [compose(VITEST)],
 	},
 	{
+		files: ['src/**/*.db.test.ts'],
+		settings: { vitest: { vitestImports: ['#lib/server/database/fixture.ts'] } },
+		// This rule ignores `vitestImports` and would import a second `test`.
+		rules: { 'vitest/prefer-importing-vitest-globals': 'off' },
+	},
+	{
 		files: ['src/**/*.svelte'],
 		extends: [htmlSvelte.configs.recommended],
 		rules: {

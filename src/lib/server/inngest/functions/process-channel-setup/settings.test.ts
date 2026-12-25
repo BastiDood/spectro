@@ -1,10 +1,6 @@
-import { is, SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import { assert, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
-import type { NewChannel } from '#lib/server/database/models/schema.ts';
-
-import { createChannelSettings, createChannelUpdate, describeSetup } from './settings.ts';
+import { createChannelSettings, describeSetup } from './settings.ts';
 
 const SETUP = {
 	applicationId: '1',
@@ -50,34 +46,6 @@ describe(createChannelSettings, () => {
 	});
 });
 
-describe(createChannelUpdate, () => {
-	test('keeps the settings that were not provided', () => {
-		expect.assertions(1);
-		expect(renderUpdate(REQUIRED)).toStrictEqual({
-			logChannelId: 'excluded.log_channel_id',
-			disabledAt: 'excluded.disabled_at',
-		});
-	});
-
-	test('overwrites every provided setting', () => {
-		expect.assertions(1);
-		expect(
-			renderUpdate({
-				...REQUIRED,
-				color: '000000001111111100001010',
-				label: 'Secret',
-				isApprovalRequired: false,
-			}),
-		).toStrictEqual({
-			logChannelId: 'excluded.log_channel_id',
-			disabledAt: 'excluded.disabled_at',
-			color: 'excluded.color',
-			label: 'excluded.label',
-			isApprovalRequired: 'excluded.is_approval_required',
-		});
-	});
-});
-
 describe(describeSetup, () => {
 	test('says whether confessions need approval', () => {
 		expect.assertions(2);
@@ -89,14 +57,3 @@ describe(describeSetup, () => {
 		);
 	});
 });
-
-function renderUpdate(settings: NewChannel) {
-	const dialect = new PgDialect();
-	const rendered: Record<string, string> = {};
-	for (const [name, value] of Object.entries(createChannelUpdate(settings))) {
-		assert(is(value, SQL));
-		const { sql } = dialect.sqlToQuery(value);
-		rendered[name] = sql;
-	}
-	return rendered;
-}

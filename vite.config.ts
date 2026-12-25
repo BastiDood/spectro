@@ -35,6 +35,24 @@ export default defineConfig(({ mode }) => {
 			environment: 'node',
 			pool: 'threads',
 			isolate: false,
+			projects: [
+				{
+					test: {
+						name: 'unit',
+						include: ['src/**/*.test.ts'],
+						exclude: ['src/**/*.db.test.ts'],
+					},
+				},
+				{
+					test: {
+						name: 'database',
+						include: ['src/**/*.db.test.ts'],
+						// Every file shares the one database that this worker starts.
+						maxWorkers: 1,
+						sequence: { groupOrder: 1 },
+					},
+				},
+			],
 		},
 	};
 });

@@ -42,7 +42,7 @@ interface NewConfessionData {
 	attachment: InsertableAttachment | null;
 }
 
-interface CreateConfessionSubmissionParams {
+export interface CreateConfessionSubmissionParams {
 	createdAt: Date;
 	guildId: bigint;
 	channelId: bigint;
