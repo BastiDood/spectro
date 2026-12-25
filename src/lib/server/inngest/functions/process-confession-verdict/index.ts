@@ -4,16 +4,16 @@ import { eq } from 'drizzle-orm';
 import { NonRetriableError } from 'inngest';
 
 import { DiscordClient } from '#lib/server/api/discord.ts';
+import { db } from '#lib/server/database/index.ts';
+import * as schema from '#lib/server/database/models/index.ts';
+import { inngest } from '#lib/server/inngest/client/index.ts';
+import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import {
 	createConfessionPayload,
 	createLogPayload,
 	getConfessionErrorMessage,
 	getThreadCreationErrorMessage,
-} from '#lib/server/confession/index.ts';
-import { db } from '#lib/server/database/index.ts';
-import * as schema from '#lib/server/database/models/index.ts';
-import { inngest } from '#lib/server/inngest/client/index.ts';
-import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
+} from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
 	ERROR_INVALID_WEBHOOK_TOKEN,

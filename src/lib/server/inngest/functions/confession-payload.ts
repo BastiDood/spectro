@@ -1,11 +1,4 @@
-import {
-	COLOR_FAILURE,
-	COLOR_PENDING,
-	COLOR_REPLAY,
-	COLOR_SUCCESS,
-	APP_ICON_URL,
-	type Color,
-} from '#lib/server/constants.ts';
+import { formatApprovalId } from '#lib/server/confession/approval-id.ts';
 import type { Embed, EmbedField, EmbedImage } from '#lib/server/models/discord/embed.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
@@ -31,14 +24,19 @@ import { SUPPRESS_NOTIFICATIONS } from '#lib/server/models/discord/message/flags
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 import { REFERENCE_DEFAULT } from '#lib/server/models/discord/message/reference/base.ts';
 
-import { formatApprovalId } from './approval-id.ts';
+const COLOR_SUCCESS = 0x2d_7d_46;
+const COLOR_FAILURE = 0xed_42_45;
+const COLOR_PENDING = 0xf7_95_1d;
+const COLOR_REPLAY = 0x63_67_b5;
 
-export type LogPayloadType =
-	| 'pending'
-	| 'published'
-	| 'resent'
-	| 'verdict-approved'
-	| 'verdict-deleted';
+type Color =
+	| typeof COLOR_SUCCESS
+	| typeof COLOR_FAILURE
+	| typeof COLOR_PENDING
+	| typeof COLOR_REPLAY;
+
+const APP_ICON_URL =
+	'https://cdn.discordapp.com/app-icons/1310159012234264617/bd6113e80b99a55937748ad9bdfa364b.png?size=32';
 
 export interface PendingLogPayload {
 	type: 'pending';
@@ -129,24 +127,21 @@ interface LogPayloadInput extends ConfessionPayloadInput {
 }
 
 /** Create a confession message payload for the public confession channel */
-export function createConfessionPayload(
-	{
-		attachment: serializedAttachment,
-		channel,
-		confessionId,
-		content,
-		createdAt,
-		parentMessageId,
-	}: ConfessionPayloadInput,
-	timestampOverride?: Date,
-) {
+export function createConfessionPayload({
+	attachment: serializedAttachment,
+	channel,
+	confessionId,
+	content,
+	createdAt,
+	parentMessageId,
+}: ConfessionPayloadInput) {
 	const attachment = deserializeAttachment(serializedAttachment);
 
 	const embed: Embed = {
 		type: 'rich',
 		title: `${channel.label} #${confessionId}`,
 		description: content,
-		timestamp: timestampOverride?.toISOString() ?? createdAt,
+		timestamp: createdAt,
 		footer: {
 			text: "Admins can access Spectro's confession logs",
 			icon_url: APP_ICON_URL,

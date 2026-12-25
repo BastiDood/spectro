@@ -1,6 +1,6 @@
 import { NonRetriableError } from 'inngest';
 
-import type { SerializedAttachment } from '#lib/server/confession/index.ts';
+import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 import type {

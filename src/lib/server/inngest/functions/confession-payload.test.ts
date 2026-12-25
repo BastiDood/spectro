@@ -8,7 +8,11 @@ import {
 } from '#lib/server/models/discord/errors.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 
-import { createConfessionPayload, createLogPayload, getThreadCreationErrorMessage } from '.';
+import {
+	createConfessionPayload,
+	createLogPayload,
+	getThreadCreationErrorMessage,
+} from './confession-payload.ts';
 
 const confession = {
 	confessionId: '42',

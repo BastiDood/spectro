@@ -1,4 +1,4 @@
-import type { SerializedAttachment } from '#lib/server/confession/index.ts';
+import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
 
 export interface SerializedConfessionForResend {
 	confessionId: string;

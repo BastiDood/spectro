@@ -2,13 +2,13 @@ import { NonRetriableError } from 'inngest';
 
 import { hasAllFlags } from '#lib/bits.ts';
 import { DiscordClient } from '#lib/server/api/discord.ts';
+import { db } from '#lib/server/database/index.ts';
+import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
 	createConfessionPayload,
 	createLogPayload,
 	getConfessionErrorMessage,
-} from '#lib/server/confession/index.ts';
-import { db } from '#lib/server/database/index.ts';
-import { inngest } from '#lib/server/inngest/client/index.ts';
+} from '#lib/server/inngest/functions/confession-payload.ts';
 import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
