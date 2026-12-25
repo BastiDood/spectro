@@ -40,7 +40,7 @@ interface NewThreadModalState {
 	parentMessageId: Snowflake | null;
 }
 
-type ModalState = MessageModalState | NewThreadModalState;
+export type ModalState = MessageModalState | NewThreadModalState;
 
 interface NewThreadModal {
 	mode: 'new-thread';

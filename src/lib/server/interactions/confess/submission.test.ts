@@ -1,0 +1,282 @@
+import { AssertionError as NodeAssertionError } from 'node:assert/strict';
+
+import { describe, expect, test } from 'vitest';
+
+import { combineMasks } from '#lib/bits.ts';
+import { AssertionError } from '#lib/server/assert.ts';
+import {
+	COMPONENT_FILE_UPLOAD,
+	COMPONENT_LABEL,
+	COMPONENT_TEXT_DISPLAY,
+	COMPONENT_TEXT_INPUT,
+} from '#lib/server/models/discord/message/component/base.ts';
+import type { ModalComponents } from '#lib/server/models/discord/message/component/modal/index.ts';
+import {
+	ATTACH_FILES,
+	MANAGE_THREADS,
+	SEND_MESSAGES,
+	SEND_MESSAGES_IN_THREADS,
+} from '#lib/server/models/discord/permission.ts';
+
+import {
+	createSubmission,
+	findPermissionRefusal,
+	parseModalFields,
+	resolveRequestedAttachment,
+} from './submission.ts';
+
+const TITLE = {
+	type: COMPONENT_LABEL,
+	component: { type: COMPONENT_TEXT_INPUT, custom_id: 'title', value: 'Title' },
+} as const;
+
+const CONTENT = {
+	type: COMPONENT_LABEL,
+	component: { type: COMPONENT_TEXT_INPUT, custom_id: 'content', value: 'hello world' },
+} as const;
+
+const UPLOAD = {
+	type: COMPONENT_LABEL,
+	component: { type: COMPONENT_FILE_UPLOAD, custom_id: 'attachment', values: ['700'] },
+} satisfies ModalComponents[number];
+
+const DISCLAIMER = { type: COMPONENT_TEXT_DISPLAY } as const;
+
+describe(parseModalFields, () => {
+	test('reads a message', () => {
+		expect.assertions(1);
+		expect(parseModalFields('message', [CONTENT, UPLOAD, DISCLAIMER])).toStrictEqual({
+			content: 'hello world',
+			attachmentIds: ['700'],
+			threadTitle: null,
+		});
+	});
+
+	test.for(['new-thread', 'new-thread-reply'] as const)('reads the title of a %s', mode => {
+		expect.assertions(1);
+		const upload = {
+			type: COMPONENT_LABEL,
+			component: { type: COMPONENT_FILE_UPLOAD, custom_id: 'attachment' },
+		} as const;
+		expect(parseModalFields(mode, [TITLE, CONTENT, upload, DISCLAIMER])).toStrictEqual({
+			content: 'hello world',
+			attachmentIds: [],
+			threadTitle: 'Title',
+		});
+	});
+
+	test('rejects missing and extra components', () => {
+		expect.assertions(2);
+		expect(() => parseModalFields('message', [CONTENT])).toThrow(
+			new AssertionError('value must be defined'),
+		);
+		expect(() =>
+			parseModalFields('message', [CONTENT, UPLOAD, DISCLAIMER, DISCLAIMER]),
+		).toThrow(new NodeAssertionError({ actual: 1, expected: 0, operator: 'strictEqual' }));
+	});
+});
+
+describe(findPermissionRefusal, () => {
+	test('requires permission to send messages in a channel', () => {
+		expect.assertions(2);
+		expect(findPermissionRefusal(SEND_MESSAGES, null, null)).toBeNull();
+		expect(findPermissionRefusal(0n, null, null)).toContain('in this channel');
+	});
+
+	test('requires permission to send messages in a thread', () => {
+		expect.assertions(2);
+		expect(findPermissionRefusal(SEND_MESSAGES_IN_THREADS, '500', false)).toBeNull();
+		expect(findPermissionRefusal(SEND_MESSAGES, '500', false)).toContain('in this thread');
+	});
+
+	test('refuses a thread of unknown state', () => {
+		expect.assertions(1);
+		expect(findPermissionRefusal(SEND_MESSAGES_IN_THREADS, '500', null)).toContain(
+			'cannot confirm',
+		);
+	});
+
+	test('lets only thread managers post in a locked thread', () => {
+		expect.assertions(2);
+		expect(findPermissionRefusal(SEND_MESSAGES_IN_THREADS, '500', true)).toContain('locked');
+		expect(
+			findPermissionRefusal(
+				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
+				'500',
+				true,
+			),
+		).toBeNull();
+	});
+});
+
+describe(resolveRequestedAttachment, () => {
+	const upload = {
+		id: '700',
+		filename: 'photo.png',
+		size: 5,
+		url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png',
+		proxy_url: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png',
+	};
+
+	test('returns nothing without an upload', () => {
+		expect.assertions(1);
+		expect(resolveRequestedAttachment(0n, [])).toBeNull();
+	});
+
+	test('reads the upload', () => {
+		expect.assertions(2);
+		const expected = {
+			id: '700',
+			filename: 'photo.png',
+			contentType: null,
+			url: upload.url,
+			proxyUrl: upload.proxy_url,
+		};
+		expect(resolveRequestedAttachment(ATTACH_FILES, ['700'], { '700': upload })).toStrictEqual(
+			expected,
+		);
+
+		const image = { ...upload, content_type: 'image/png' };
+		expect(resolveRequestedAttachment(ATTACH_FILES, ['700'], { '700': image })).toStrictEqual({
+			...expected,
+			contentType: 'image/png',
+		});
+	});
+
+	test('rejects an upload that cannot be used', () => {
+		expect.assertions(4);
+		const uploads = { '700': upload };
+		expect(() => resolveRequestedAttachment(0n, ['700'], uploads)).toThrow('falsy');
+		expect(() => resolveRequestedAttachment(ATTACH_FILES, ['700'])).toThrow('falsy');
+		expect(() => resolveRequestedAttachment(ATTACH_FILES, ['701'], uploads)).toThrow('falsy');
+		expect(() => resolveRequestedAttachment(ATTACH_FILES, ['700', '701'], uploads)).toThrow(
+			'at most one',
+		);
+	});
+});
+
+describe(createSubmission, () => {
+	const author = {
+		applicationId: '1',
+		interactionId: '2',
+		interactionToken: 'token',
+		authorId: '3',
+	};
+	const fields = { content: 'hello world', attachment: null, threadTitle: null };
+	const common = { ...author, channelId: '100', content: 'hello world', attachment: null };
+	const channel = { channelId: '100', threadTitle: null };
+	const message = {
+		mode: 'message',
+		channelId: '100',
+		threadId: null,
+		parentMessageId: '600',
+	} as const;
+
+	test('submits a message to a channel', () => {
+		expect.assertions(1);
+		expect(
+			createSubmission({ author, modal: message, fields, current: channel }),
+		).toStrictEqual({
+			...common,
+			mode: 'message',
+			threadId: null,
+			threadTitle: null,
+			parentMessageId: '600',
+		});
+	});
+
+	test('submits a message to the current thread', () => {
+		expect.assertions(1);
+		const thread = { channelId: '500', threadTitle: 'Current title' };
+		expect(
+			createSubmission({
+				author,
+				modal: { ...message, threadId: '500' },
+				fields,
+				current: thread,
+			}),
+		).toStrictEqual({
+			...common,
+			mode: 'message',
+			threadId: '500',
+			threadTitle: 'Current title',
+			parentMessageId: '600',
+		});
+	});
+
+	test('rejects a thread that does not match the current channel', () => {
+		expect.assertions(2);
+		const modal = { ...message, threadId: '500' };
+		expect(() =>
+			createSubmission({
+				author,
+				modal,
+				fields,
+				current: { channelId: '501', threadTitle: 'Title' },
+			}),
+		).toThrow(NodeAssertionError);
+		expect(() =>
+			createSubmission({
+				author,
+				modal,
+				fields,
+				current: { channelId: '500', threadTitle: null },
+			}),
+		).toThrow(NodeAssertionError);
+	});
+
+	test('submits new threads', () => {
+		expect.assertions(2);
+		const titled = { ...fields, threadTitle: 'Title' };
+		const modal = { channelId: '100', threadId: null, parentMessageId: '600' } as const;
+		expect(
+			createSubmission({
+				author,
+				modal: { ...modal, mode: 'new-thread' },
+				fields: titled,
+				current: channel,
+			}),
+		).toStrictEqual({ ...common, mode: 'new-thread', threadTitle: 'Title' });
+		expect(
+			createSubmission({
+				author,
+				modal: { ...modal, mode: 'new-thread-reply' },
+				fields: titled,
+				current: channel,
+			}),
+		).toStrictEqual({
+			...common,
+			mode: 'new-thread-reply',
+			threadTitle: 'Title',
+			parentMessageId: '600',
+		});
+	});
+
+	test.for([
+		{
+			scenario: 'a new thread without a title',
+			modal: { mode: 'new-thread', parentMessageId: null },
+			threadTitle: null,
+		},
+		{
+			scenario: 'a thread reply without a title',
+			modal: { mode: 'new-thread-reply', parentMessageId: '600' },
+			threadTitle: null,
+		},
+		{
+			scenario: 'a thread reply without a parent message',
+			modal: { mode: 'new-thread-reply', parentMessageId: null },
+			threadTitle: 'Title',
+		},
+	] as const)('rejects $scenario', ({ modal, threadTitle }) => {
+		expect.assertions(1);
+		expect(() =>
+			createSubmission({
+				author,
+				modal: { ...modal, channelId: '100', threadId: null },
+				fields: { ...fields, threadTitle },
+				current: channel,
+			}),
+		).toThrow(NodeAssertionError);
+	});
+});
