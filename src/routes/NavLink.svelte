@@ -8,7 +8,9 @@
     children: Snippet;
   }
 
-  const { children, ...props }: Props = $props();
+  const { children, class: className, ...props }: Props = $props();
 </script>
 
-<a class:menu-active={page.url.pathname === props.href} {...props}>{@render children()}</a>
+<a {...props} class={[className, { 'menu-active': page.url.pathname === props.href }]}>
+  {@render children()}
+</a>

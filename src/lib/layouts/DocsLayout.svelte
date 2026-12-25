@@ -26,12 +26,13 @@
   <div
     role="none"
     onclick={hideSidebar}
-    class:hidden={isSidebarHidden}
-    class="fixed inset-0 z-10 bg-base-200 opacity-60"
+    class={['fixed inset-0 z-10 bg-base-200 opacity-60', { hidden: isSidebarHidden }]}
   ></div>
   <div
-    class:hidden={isSidebarHidden}
-    class="fixed bottom-0 z-20 md:static md:block md:px-4 md:drop-shadow-[3px_3px_0px_rgba(247,149,29,0.35)]"
+    class={[
+      'fixed bottom-0 z-20 md:static md:block md:px-4 md:drop-shadow-[3px_3px_0px_rgba(247,149,29,0.35)]',
+      { hidden: isSidebarHidden },
+    ]}
   >
     <ul
       class="menu flex-nowrap menu-lg bg-base-300 px-6 py-4 md:sticky md:top-32 md:menu-md md:rounded-box"
