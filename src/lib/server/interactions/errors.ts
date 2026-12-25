@@ -7,9 +7,10 @@ const SERVICE_NAME = 'webhook.interaction.error';
 const logger = Logger.byName(SERVICE_NAME);
 
 export class UnexpectedApplicationCommandChatInputNameError extends Error {
+	override name = 'UnexpectedApplicationCommandChatInputNameError';
+
 	constructor(public readonly commandName: string) {
 		super(`Unexpected application command chat input name: ${commandName}.`);
-		this.name = 'UnexpectedApplicationCommandChatInputNameError';
 	}
 
 	static throwNew(commandName: string): never {
@@ -25,9 +26,10 @@ export class UnexpectedApplicationCommandChatInputNameError extends Error {
 }
 
 export class UnexpectedApplicationCommandMessageNameError extends Error {
+	override name = 'UnexpectedApplicationCommandMessageNameError';
+
 	constructor(public readonly commandName: string) {
 		super(`Unexpected interaction application command message name: ${commandName}.`);
-		this.name = 'UnexpectedApplicationCommandMessageNameError';
 	}
 
 	static throwNew(commandName: string): never {
@@ -43,9 +45,10 @@ export class UnexpectedApplicationCommandMessageNameError extends Error {
 }
 
 export class UnexpectedApplicationCommandTypeError extends Error {
+	override name = 'UnexpectedApplicationCommandTypeError';
+
 	constructor(public readonly commandType: InteractionApplicationCommandType) {
 		super(`Unexpected interaction application command type: ${commandType}.`);
-		this.name = 'UnexpectedApplicationCommandTypeError';
 	}
 
 	static throwNew(commandType: InteractionApplicationCommandType): never {
@@ -61,9 +64,10 @@ export class UnexpectedApplicationCommandTypeError extends Error {
 }
 
 export class UnexpectedSetupArgumentError extends Error {
+	override name = 'UnexpectedSetupArgumentError';
+
 	constructor(public readonly argumentName: string) {
 		super(`Unexpected setup argument: ${argumentName}.`);
-		this.name = 'UnexpectedSetupArgumentError';
 	}
 
 	static throwNew(argumentName: string): never {
@@ -79,9 +83,10 @@ export class UnexpectedSetupArgumentError extends Error {
 }
 
 export class UnexpectedSetupOptionTypeError extends Error {
+	override name = 'UnexpectedSetupOptionTypeError';
+
 	constructor(public readonly optionType: InteractionApplicationCommandChatInputOptionType) {
 		super(`Unexpected application command option type: ${optionType}.`);
-		this.name = 'UnexpectedSetupOptionTypeError';
 	}
 
 	static throwNew(optionType: InteractionApplicationCommandChatInputOptionType): never {
@@ -96,14 +101,15 @@ export class UnexpectedSetupOptionTypeError extends Error {
 	}
 }
 
-export class UnexpectedDiscordErrorCode extends Error {
+export class UnexpectedDiscordErrorCodeError extends Error {
+	override name = 'UnexpectedDiscordErrorCodeError';
+
 	constructor(public readonly code: number) {
 		super(`Unexpected Discord error code: ${code}.`);
-		this.name = 'UnexpectedDiscordErrorCode';
 	}
 
 	static throwNew(code: number): never {
-		const error = new UnexpectedDiscordErrorCode(code);
+		const error = new UnexpectedDiscordErrorCodeError(code);
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.discord_error_code.unexpected.exception',
@@ -114,14 +120,15 @@ export class UnexpectedDiscordErrorCode extends Error {
 	}
 }
 
-export class UnexpectedMessageComponentButtonStyle extends Error {
+export class UnexpectedMessageComponentButtonStyleError extends Error {
+	override name = 'UnexpectedMessageComponentButtonStyleError';
+
 	constructor(public readonly style: MessageComponentButtonStyle) {
 		super(`Unexpected message component button style: ${style}.`);
-		this.name = 'UnexpectedMessageComponentButtonStyle';
 	}
 
 	static throwNew(style: MessageComponentButtonStyle): never {
-		const error = new UnexpectedMessageComponentButtonStyle(style);
+		const error = new UnexpectedMessageComponentButtonStyleError(style);
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.message_component_button_style.unexpected.exception',
@@ -132,14 +139,15 @@ export class UnexpectedMessageComponentButtonStyle extends Error {
 	}
 }
 
-export class MalformedCustomIdFormat extends Error {
+export class MalformedCustomIdFormatError extends Error {
+	override name = 'MalformedCustomIdFormatError';
+
 	constructor(public readonly key: string) {
 		super(`Malformed custom ID contains key: ${key}.`);
-		this.name = 'MalformedCustomIdFormat';
 	}
 
 	static throwNew(key: string): never {
-		const error = new MalformedCustomIdFormat(key);
+		const error = new MalformedCustomIdFormatError(key);
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.custom_id.malformed.exception',

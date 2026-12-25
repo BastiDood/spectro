@@ -7,9 +7,10 @@ const SERVICE_NAME = 'inngest.process-confession-verdict.state';
 const logger = Logger.byName(SERVICE_NAME);
 
 export class MissingVerdictDispatchConfessionError extends NonRetriableError {
+	override name = 'MissingVerdictDispatchConfessionError';
+
 	constructor(public readonly internalId: string) {
 		super(`Confession ${internalId} was not found for dispatch.`);
-		this.name = 'MissingVerdictDispatchConfessionError';
 	}
 
 	static throwNew(internalId: string): never {
@@ -25,9 +26,10 @@ export class MissingVerdictDispatchConfessionError extends NonRetriableError {
 }
 
 export class UnavailableApprovedThreadDestinationError extends NonRetriableError {
+	override name = 'UnavailableApprovedThreadDestinationError';
+
 	constructor(public readonly confessionId: string) {
 		super(`Approved thread destination is unavailable for confession ${confessionId}.`);
-		this.name = 'UnavailableApprovedThreadDestinationError';
 	}
 
 	static throwNew(confessionId: string): never {
@@ -43,20 +45,17 @@ export class UnavailableApprovedThreadDestinationError extends NonRetriableError
 }
 
 export abstract class ConfessionVerdictError extends Error {
-	constructor(message?: string) {
-		super(message);
-		this.name = 'ConfessionVerdictError';
-	}
+	override name = 'ConfessionVerdictError';
 }
 
 export class DisabledChannelConfessError extends ConfessionVerdictError {
+	override name = 'DisabledChannelConfessError';
 	readonly disabledAt: string;
 
 	constructor(disabledAt: Date) {
 		const timestamp = Math.floor(disabledAt.valueOf() / 1000);
 		super(`The confession channel has been temporarily disabled since <t:${timestamp}:R>.`);
 		this.disabledAt = disabledAt.toISOString();
-		this.name = 'DisabledChannelConfessError';
 	}
 
 	static throwNew(disabledAt: Date): never {
@@ -74,13 +73,13 @@ export class DisabledChannelConfessError extends ConfessionVerdictError {
 }
 
 export class AlreadyApprovedApprovalError extends ConfessionVerdictError {
+	override name = 'AlreadyApprovedApprovalError';
 	readonly approvedAt: string;
 
 	constructor(approvedAt: Date) {
 		const timestamp = Math.floor(approvedAt.valueOf() / 1000);
 		super(`This confession has already been approved since <t:${timestamp}:R>.`);
 		this.approvedAt = approvedAt.toISOString();
-		this.name = 'AlreadyApprovedApprovalError';
 	}
 
 	static throwNew(approvedAt: Date): never {
@@ -98,11 +97,12 @@ export class AlreadyApprovedApprovalError extends ConfessionVerdictError {
 }
 
 export class MissingDurableAttachmentApprovalError extends ConfessionVerdictError {
+	override name = 'MissingDurableAttachmentApprovalError';
+
 	constructor() {
 		super(
 			'This legacy confession includes an attachment that is no longer available in the Discord CDN, so it cannot be approved.',
 		);
-		this.name = 'MissingDurableAttachmentApprovalError';
 	}
 
 	static throwNew(): never {

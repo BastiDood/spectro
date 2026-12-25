@@ -6,7 +6,7 @@ import {
 	ConfessionVerdict,
 	ConfessionVerdictEvent,
 } from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
-import { MalformedCustomIdFormat } from '#lib/server/interactions/errors.ts';
+import { MalformedCustomIdFormatError } from '#lib/server/interactions/errors.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
@@ -24,7 +24,7 @@ function parseVerdict(key: string) {
 		case 'delete':
 			return ConfessionVerdict.Delete;
 		default:
-			MalformedCustomIdFormat.throwNew(key);
+			MalformedCustomIdFormatError.throwNew(key);
 	}
 }
 
@@ -40,8 +40,8 @@ export async function handleApproval(
 	return await tracer.asyncSpan('handle-approval', async span => {
 		const [key, internalId, ...rest] = customId.split(':');
 		strictEqual(rest.length, 0);
-		if (typeof key === 'undefined') MalformedCustomIdFormat.throwNew(customId);
-		if (typeof internalId === 'undefined') MalformedCustomIdFormat.throwNew(customId);
+		if (typeof key === 'undefined') MalformedCustomIdFormatError.throwNew(customId);
+		if (typeof internalId === 'undefined') MalformedCustomIdFormatError.throwNew(customId);
 
 		const verdict = parseVerdict(key);
 		span.setAttributes({

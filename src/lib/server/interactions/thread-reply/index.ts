@@ -28,13 +28,12 @@ type ThreadReplyModalDestination =
 	| Pick<ConfessionVoiceDestination, 'channelId' | 'type'>;
 
 abstract class ThreadReplyModalError extends Error {
-	constructor(message?: string) {
-		super(message);
-		this.name = 'ThreadReplyError';
-	}
+	override name = 'ThreadReplyError';
 }
 
 class ThreadReplyChannelMismatchError extends ThreadReplyModalError {
+	override name = 'ThreadReplyChannelMismatchError';
+
 	constructor(
 		public readonly channelId: Snowflake,
 		public readonly targetChannelId: Snowflake,
@@ -42,7 +41,6 @@ class ThreadReplyChannelMismatchError extends ThreadReplyModalError {
 		super(
 			`Thread reply channel ${channelId} does not match target channel ${targetChannelId}.`,
 		);
-		this.name = 'ThreadReplyChannelMismatchError';
 	}
 
 	static throwNew(channelId: Snowflake, targetChannelId: Snowflake): never {
@@ -67,12 +65,13 @@ const enum MissingThreadReplyPermissionErrorType {
 }
 
 class MissingThreadReplyPermissionError extends ThreadReplyModalError {
+	override name = 'MissingThreadReplyPermissionError';
+
 	constructor(
 		public readonly type: MissingThreadReplyPermissionErrorType,
 		message: string,
 	) {
 		super(`Permission failure ${type}: ${message}`);
-		this.name = 'MissingThreadReplyPermissionError';
 	}
 
 	static throwNew(type: MissingThreadReplyPermissionErrorType): never {
@@ -100,9 +99,10 @@ class MissingThreadReplyPermissionError extends ThreadReplyModalError {
 }
 
 class RecursiveThreadReplyError extends ThreadReplyModalError {
+	override name = 'RecursiveThreadReplyError';
+
 	constructor() {
 		super('Use `/confess` to post anonymously inside this thread.');
-		this.name = 'RecursiveThreadReplyError';
 	}
 
 	static throwNew(): never {

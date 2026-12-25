@@ -13,9 +13,10 @@ const tracer = Tracer.byName(SERVICE_NAME);
 const httpResponseHeader = ATTR_HTTP_RESPONSE_HEADER;
 
 export class BadDownloadResponseError extends Error {
+	override name = 'BadDownloadResponseError';
+
 	constructor() {
 		super('Failed to download the attachment.');
-		this.name = 'BadDownloadResponseError';
 	}
 
 	static throwNew(): never {
@@ -31,9 +32,10 @@ export class BadDownloadResponseError extends Error {
 }
 
 export class MissingBodyError extends NonRetriableError {
+	override name = 'MissingBodyError';
+
 	constructor() {
 		super('The response body is missing.');
-		this.name = 'MissingBodyError';
 	}
 
 	static throwNew(): never {
@@ -49,13 +51,14 @@ export class MissingBodyError extends NonRetriableError {
 }
 
 export class MissingContentLengthHeaderError extends NonRetriableError {
+	override name = 'MissingContentLengthHeaderError';
+
 	constructor(public readonly contentLength?: string) {
 		super(
 			typeof contentLength === 'undefined'
 				? 'The `Content-Length` header is missing.'
 				: `The Content-Length header is malformed: ${contentLength}`,
 		);
-		this.name = 'MissingContentLengthHeaderError';
 	}
 
 	static throwNew(contentLength?: string): never {
@@ -80,12 +83,13 @@ export class MissingContentLengthHeaderError extends NonRetriableError {
 }
 
 export class AttachmentTooLargeError extends NonRetriableError {
+	override name = 'AttachmentTooLargeError';
+
 	constructor(
 		public readonly contentLength: number,
 		public readonly maxBytes: number,
 	) {
 		super(`Attachment too large: ${contentLength} > ${maxBytes} bytes.`);
-		this.name = 'AttachmentTooLargeError';
 	}
 
 	static throwNew(contentLength: number, maxBytes: number): never {

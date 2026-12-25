@@ -39,9 +39,10 @@ export type ConfessionDestination =
 	| ConfessionVoiceDestination;
 
 export class UnsupportedConfessionChannelError extends Error {
+	override name = 'UnsupportedConfessionChannelError';
+
 	constructor(public readonly channelType: ChannelType) {
 		super(`Confession channel type ${channelType} is not supported.`);
-		this.name = 'UnsupportedConfessionChannelError';
 	}
 
 	static throwNew(channelType: ChannelType): never {

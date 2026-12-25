@@ -3,9 +3,10 @@ import { Logger } from '#lib/server/telemetry/logger/index.ts';
 const logger = Logger.byName('database.errors');
 
 export class UnexpectedRowCountDatabaseError extends Error {
+	override name = 'UnexpectedRowCountDatabaseError';
+
 	constructor(public readonly count?: number) {
 		super(`Database mutation returned unexpected row count ${String(count)}.`);
-		this.name = 'UnexpectedRowCountError';
 	}
 
 	static throwNew(count?: number): never {

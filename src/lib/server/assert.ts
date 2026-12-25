@@ -4,9 +4,10 @@ const SERVICE_NAME = 'lib.assert';
 const logger = Logger.byName(SERVICE_NAME);
 
 export class UnreachableCodeError extends Error {
+	override name = 'UnreachableCodeError';
+
 	constructor() {
 		super('unreachable code');
-		this.name = 'UnreachableCodeError';
 	}
 
 	static throwNew(): never {
@@ -17,9 +18,10 @@ export class UnreachableCodeError extends Error {
 }
 
 export class AssertionError extends Error {
+	override name = 'AssertionError';
+
 	constructor(message = 'assertion failed') {
 		super(message);
-		this.name = 'AssertionError';
 	}
 
 	static throwNew(message?: string): never {

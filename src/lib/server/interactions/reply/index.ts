@@ -28,19 +28,17 @@ type ReplyModalDestination =
 	| Pick<ConfessionVoiceDestination, 'channelId' | 'type'>;
 
 abstract class ReplyModalError extends Error {
-	constructor(message?: string) {
-		super(message);
-		this.name = 'ReplyError';
-	}
+	override name = 'ReplyError';
 }
 
 class ReplyChannelMismatchError extends ReplyModalError {
+	override name = 'ReplyChannelMismatchError';
+
 	constructor(
 		public readonly channelId: Snowflake,
 		public readonly targetChannelId: Snowflake,
 	) {
 		super(`Reply channel ${channelId} does not match target channel ${targetChannelId}.`);
-		this.name = 'ReplyChannelMismatchError';
 	}
 
 	static throwNew(channelId: Snowflake, targetChannelId: Snowflake): never {
@@ -65,12 +63,13 @@ const enum MissingReplyPermissionErrorType {
 }
 
 class MissingReplyPermissionError extends ReplyModalError {
+	override name = 'MissingReplyPermissionError';
+
 	constructor(
 		public readonly type: MissingReplyPermissionErrorType,
 		message: string,
 	) {
 		super(`Permission failure ${type}: ${message}`);
-		this.name = 'MissingReplyPermissionError';
 	}
 
 	static throwNew(type: MissingReplyPermissionErrorType, message: string): never {

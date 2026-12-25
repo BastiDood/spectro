@@ -44,11 +44,12 @@ export const DiscordErrorResponse = object({
 export type DiscordErrorResponse = InferOutput<typeof DiscordErrorResponse>;
 
 export class DiscordError extends Error {
+	override name = 'DiscordError';
+
 	constructor(
 		public readonly code: number,
 		message: string,
 	) {
 		super(`Discord returned error code ${code}: ${message}`);
-		this.name = 'DiscordError';
 	}
 }

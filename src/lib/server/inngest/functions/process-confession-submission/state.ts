@@ -13,9 +13,10 @@ const SERVICE_NAME = 'inngest.process-confession-submission.state';
 const logger = Logger.byName(SERVICE_NAME);
 
 export class InvalidSubmissionChannelStateError extends NonRetriableError {
+	override name = 'InvalidSubmissionChannelStateError';
+
 	constructor(public readonly channelId: string) {
 		super(`Confession channel ${channelId} is invalid for creation.`);
-		this.name = 'InvalidSubmissionChannelStateError';
 	}
 
 	static throwNew(channelId: string): never {
@@ -31,9 +32,10 @@ export class InvalidSubmissionChannelStateError extends NonRetriableError {
 }
 
 export class InvalidUploadedAttachmentStateError extends NonRetriableError {
+	override name = 'InvalidUploadedAttachmentStateError';
+
 	constructor(public readonly attachmentId: string) {
 		super(`Uploaded attachment ${attachmentId} has an invalid URL.`);
-		this.name = 'InvalidUploadedAttachmentStateError';
 	}
 
 	static throwNew(attachmentId: string): never {
