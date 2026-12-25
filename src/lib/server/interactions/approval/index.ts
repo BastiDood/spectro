@@ -3,7 +3,6 @@ import { strictEqual } from 'node:assert/strict';
 import { hasAllFlags } from '#lib/bits.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ConfessionVerdictEvent } from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
-import { MalformedCustomIdFormatError } from '#lib/server/interactions/errors.ts';
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 	RESPONSE_DEFERRED_UPDATE_MESSAGE,
@@ -13,6 +12,8 @@ import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { MalformedCustomIdFormatError } from './errors.ts';
 
 const SERVICE_NAME = 'webhook.interaction.approval';
 const tracer = Tracer.byName(SERVICE_NAME);

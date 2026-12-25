@@ -14,11 +14,6 @@ import {
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
 } from '#lib/server/interactions/confession-context.ts';
-import {
-	UnexpectedApplicationCommandChatInputNameError,
-	UnexpectedApplicationCommandMessageNameError,
-	UnexpectedApplicationCommandTypeError,
-} from '#lib/server/interactions/errors.ts';
 import { handleHelp } from '#lib/server/interactions/help/index.ts';
 import { handleInfo } from '#lib/server/interactions/info/index.ts';
 import { handleLockdown } from '#lib/server/interactions/lockdown/index.ts';
@@ -64,6 +59,12 @@ import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/b
 import { MANAGE_CHANNELS, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import {
+	UnexpectedApplicationCommandChatInputNameError,
+	UnexpectedApplicationCommandMessageNameError,
+	UnexpectedApplicationCommandTypeError,
+} from './errors.ts';
 
 const SERVICE_NAME = 'webhook.interaction';
 const logger = Logger.byName(SERVICE_NAME);

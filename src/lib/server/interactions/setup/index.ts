@@ -3,10 +3,6 @@ import { ok, strictEqual } from 'node:assert/strict';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ChannelSetupEvent } from '#lib/server/inngest/functions/process-channel-setup/schema.ts';
 import {
-	UnexpectedSetupArgumentError,
-	UnexpectedSetupOptionTypeError,
-} from '#lib/server/interactions/errors.ts';
-import {
 	CHANNEL_ANNOUNCEMENT_THREAD,
 	CHANNEL_DIRECT_MESSAGE,
 	CHANNEL_GROUP_DIRECT_MESSAGE,
@@ -41,6 +37,8 @@ import type { InteractionApplicationCommandChatInputOption } from '#lib/server/m
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { UnexpectedSetupArgumentError, UnexpectedSetupOptionTypeError } from './errors.ts';
 
 const SERVICE_NAME = 'webhook.interaction.setup';
 const tracer = Tracer.byName(SERVICE_NAME);

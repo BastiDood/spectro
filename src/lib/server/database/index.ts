@@ -4,10 +4,8 @@ import { POSTGRES_DATABASE_URL, SPECTRO_DATABASE_DRIVER } from '$app/env/private
 import { aliasedTable, and, eq, sql } from 'drizzle-orm';
 
 import { AssertionError, assertSingle, UnreachableCodeError } from '#lib/server/assert.ts';
-import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
-import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
 
 import { UnexpectedRowCountDatabaseError } from './errors.ts';
 import * as schema from './models/index.ts';
@@ -57,11 +55,6 @@ async function init() {
 }
 export type Interface = Database | Transaction;
 
-export type InsertableAttachment = Pick<
-	Attachment,
-	'id' | 'filename' | 'content_type' | 'url' | 'proxy_url'
->;
-
 interface FlatApprovedChannelThreadResolutionRow {
 	pendingChannelThreadId: bigint;
 	pendingApprovalTitleConfessionInternalId: bigint | null;
@@ -87,158 +80,6 @@ interface NullableResolvedApprovedChannelThreadRow {
 	pendingChannelThreadId: bigint | null;
 	confessionInternalId: bigint | null;
 	threadId: bigint | null;
-}
-
-export interface PersistableDurableAttachment {
-	id: string;
-	messageId: string;
-	channelId: string;
-	filename: string;
-	contentType: string | null;
-	url: string;
-	proxyUrl: string;
-	height: number | null;
-	width: number | null;
-}
-
-export async function upsertDurableAttachmentData(
-	db: Interface,
-	ephemeralAttachmentId: bigint,
-	durableAttachment: PersistableDurableAttachment,
-) {
-	await tracer.asyncSpan('upsert-durable-attachment', async span => {
-		span.setAttributes({
-			'spectro.attachment.id': ephemeralAttachmentId.toString(),
-			'spectro.durable.attachment.id': durableAttachment.id,
-			'spectro.durable.message.id': durableAttachment.messageId,
-			'spectro.durable.channel.id': durableAttachment.channelId,
-		});
-		const { rowCount } = await db
-			.insert(schema.durableAttachment)
-			.values({
-				id: BigInt(durableAttachment.id),
-				ephemeralAttachmentId,
-				messageId: BigInt(durableAttachment.messageId),
-				channelId: BigInt(durableAttachment.channelId),
-				filename: durableAttachment.filename,
-				contentType: durableAttachment.contentType,
-				url: normalizeDiscordAttachmentUrl(durableAttachment.url),
-				proxyUrl: normalizeDiscordAttachmentUrl(durableAttachment.proxyUrl),
-				height: durableAttachment.height,
-				width: durableAttachment.width,
-			})
-			.onConflictDoUpdate({
-				target: schema.durableAttachment.ephemeralAttachmentId,
-				set: {
-					id: sql`excluded.${sql.raw(schema.durableAttachment.id.name)}`,
-					messageId: sql`excluded.${sql.raw(schema.durableAttachment.messageId.name)}`,
-					channelId: sql`excluded.${sql.raw(schema.durableAttachment.channelId.name)}`,
-					filename: sql`excluded.${sql.raw(schema.durableAttachment.filename.name)}`,
-					contentType: sql`excluded.${sql.raw(schema.durableAttachment.contentType.name)}`,
-					url: sql`excluded.${sql.raw(schema.durableAttachment.url.name)}`,
-					proxyUrl: sql`excluded.${sql.raw(schema.durableAttachment.proxyUrl.name)}`,
-					height: sql`excluded.${sql.raw(schema.durableAttachment.height.name)}`,
-					width: sql`excluded.${sql.raw(schema.durableAttachment.width.name)}`,
-				},
-			});
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
-	});
-}
-
-interface NewConfessionData {
-	createdAt: Date;
-	guildId: bigint;
-	channelId: bigint;
-	authorId: bigint;
-	content: string;
-	approvedAt: Date | null;
-	parentMessageId: bigint | null;
-	attachment: InsertableAttachment | null;
-}
-
-export async function insertConfession(
-	db: Transaction,
-	{
-		createdAt,
-		guildId,
-		channelId,
-		authorId,
-		content,
-		approvedAt,
-		parentMessageId,
-		attachment,
-	}: NewConfessionData,
-) {
-	return await tracer.asyncSpan('insert-confession', async span => {
-		span.setAttributes({
-			'spectro.guild.id': guildId.toString(),
-			'spectro.channel.id': channelId.toString(),
-			'spectro.author.id': authorId.toString(),
-		});
-
-		const { confessionId } = assertSingle(
-			await db
-				.update(schema.guild)
-				.set({ lastConfessionId: sql`${schema.guild.lastConfessionId} + 1` })
-				.where(eq(schema.guild.id, guildId))
-				.returning({ confessionId: schema.guild.lastConfessionId }),
-		);
-
-		const { internalId } = assertSingle(
-			await db
-				.insert(schema.confession)
-				.values({
-					createdAt,
-					channelId,
-					authorId,
-					confessionId,
-					content,
-					approvedAt,
-					parentMessageId,
-				})
-				.returning({ internalId: schema.confession.internalId }),
-		);
-
-		if (attachment !== null) await insertAttachmentData(db, internalId, attachment);
-
-		span.setAttributes({
-			'spectro.confession.internal.id': internalId.toString(),
-			'spectro.confession.id': confessionId.toString(),
-		});
-
-		return { internalId, confessionId };
-	});
-}
-
-async function insertAttachmentData(
-	db: Interface,
-	confessionInternalId: bigint,
-	ephemeralAttachment: InsertableAttachment,
-) {
-	await tracer.asyncSpan('insert-attachment', async span => {
-		span.setAttributes({
-			'spectro.attachment.id': ephemeralAttachment.id,
-			'spectro.confession.internal.id': confessionInternalId.toString(),
-		});
-
-		const { rowCount } = await db.insert(schema.ephemeralAttachment).values({
-			id: BigInt(ephemeralAttachment.id),
-			confessionInternalId,
-			filename: ephemeralAttachment.filename,
-			contentType: ephemeralAttachment.content_type,
-			url: ephemeralAttachment.url,
-			proxyUrl: ephemeralAttachment.proxy_url,
-		});
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
-		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
-			case 1:
-				break;
-			default:
-				return UnexpectedRowCountDatabaseError.throwNew(rowCount);
-		}
-	});
 }
 
 export async function resolveApprovedChannelThread(
@@ -465,38 +306,6 @@ function createResolvedApprovedChannelThread(
 		confessionInternalId,
 		threadId,
 	};
-}
-
-/** @throws {UnexpectedRowCountDatabaseError} If the update affects more than one row. */
-export async function disableConfessionChannel(db: Interface, channelId: bigint, disabledAt: Date) {
-	return await tracer.asyncSpan('disable-confession-channel', async span => {
-		span.setAttributes({
-			'spectro.channel.id': channelId.toString(),
-			'spectro.channel.disabled_at': disabledAt.toISOString(),
-		});
-
-		const { rowCount } = await db
-			.update(schema.channel)
-			.set({ disabledAt })
-			.where(eq(schema.channel.id, channelId));
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
-		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
-			case 0:
-				span.setAttribute('spectro.confession_channel.disabled', false);
-				logger.debug(
-					'Confession channel was not found for disable',
-					'spectro.database.confession_channel_disable_missing',
-				);
-				return false;
-			case 1:
-				span.setAttribute('spectro.confession_channel.disabled', true);
-				return true;
-			default:
-				return UnexpectedRowCountDatabaseError.throwNew(rowCount);
-		}
-	});
 }
 
 /** @throws {UnexpectedRowCountDatabaseError} If the update affects more than one row. */

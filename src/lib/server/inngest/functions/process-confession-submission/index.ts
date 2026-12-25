@@ -7,12 +7,7 @@ import {
 	getConfessionErrorMessage,
 	getThreadCreationErrorMessage,
 } from '#lib/server/confession/index.ts';
-import {
-	db,
-	resetLogChannel,
-	resolveApprovedChannelThread,
-	upsertDurableAttachmentData,
-} from '#lib/server/database/index.ts';
+import { db, resetLogChannel, resolveApprovedChannelThread } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
@@ -38,6 +33,7 @@ import {
 	createConfessionSubmission,
 	loadApprovedThreadTitle,
 	loadConfessionSubmissionChannel,
+	upsertDurableAttachmentData,
 } from './query.ts';
 import { ConfessionSubmitEvent } from './schema.ts';
 import {

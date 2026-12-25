@@ -1,13 +1,13 @@
 import { NonRetriableError } from 'inngest';
 
 import type { SerializedAttachment } from '#lib/server/confession/index.ts';
-import type {
-	InsertableAttachment,
-	PersistableDurableAttachment,
-} from '#lib/server/database/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
-import type { ConfessionSubmissionChannelRow } from './query.ts';
+import type {
+	ConfessionSubmissionChannelRow,
+	InsertableAttachment,
+	PersistableDurableAttachment,
+} from './query.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission.state';
 const logger = Logger.byName(SERVICE_NAME);

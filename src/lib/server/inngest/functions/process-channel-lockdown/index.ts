@@ -1,7 +1,7 @@
 import { NonRetriableError } from 'inngest';
 
 import { DiscordClient } from '#lib/server/api/discord.ts';
-import { db, disableConfessionChannel } from '#lib/server/database/index.ts';
+import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
 	ERROR_INVALID_FORM_BODY,
@@ -19,6 +19,7 @@ import {
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { disableConfessionChannel } from './query.ts';
 import { ChannelLockdownEvent } from './schema.ts';
 
 const SERVICE_NAME = 'inngest.process-channel-lockdown';
