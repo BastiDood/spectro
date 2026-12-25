@@ -4,11 +4,14 @@ import { AssertionError } from '#lib/server/assert.ts';
 
 import {
 	AlreadyApprovedApprovalError,
+	assertVerdictAllowed,
 	createApprovedConfession,
+	describePendingApproval,
 	DisabledChannelConfessError,
 	findLostAttachmentId,
 	findUncreatedThread,
 	MissingDurableAttachmentApprovalError,
+	planThread,
 	requireDurableAttachment,
 	serializeDeletedLogConfession,
 	serializeLoadedApprovedConfession,
@@ -255,5 +258,63 @@ describe(throwVerdictRefusal, () => {
 		expect.assertions(2);
 		expect(() => throwVerdictRefusal(refusal)).toThrow(error);
 		expect(error.message).toContain(reason);
+	});
+});
+
+describe(assertVerdictAllowed, () => {
+	test('allows a verdict on a pending confession', () => {
+		expect.assertions(1);
+		expect(() => {
+			assertVerdictAllowed(RECORD, 'approve', DELETED_AT);
+		}).not.toThrow();
+	});
+
+	test('refuses to approve but not to delete a lost attachment', () => {
+		expect.assertions(2);
+		const record = { ...RECORD, attachment: { id: 9n, durable: null } };
+		expect(() => {
+			assertVerdictAllowed(record, 'approve', DELETED_AT);
+		}).toThrow(new MissingDurableAttachmentApprovalError());
+		expect(() => {
+			assertVerdictAllowed(record, 'delete', DELETED_AT);
+		}).not.toThrow();
+	});
+});
+
+describe(planThread, () => {
+	test('plans a thread that Discord has not created', () => {
+		expect.assertions(1);
+		expect(
+			planThread({ ...RECORD, thread: { ...THREAD, approvedThreadId: null } }),
+		).toStrictEqual({
+			label: 'Confession',
+			confessionId: '42',
+			channelId: '100',
+			parentMessageId: '600',
+			title: 'Title',
+		});
+	});
+
+	test('plans a standalone thread', () => {
+		expect.assertions(1);
+		const thread = { ...THREAD, parentMessageId: null, approvedThreadId: null };
+		expect(planThread({ ...RECORD, thread })).toMatchObject({ parentMessageId: null });
+	});
+
+	test('plans nothing without a missing thread', () => {
+		expect.assertions(2);
+		expect(planThread(RECORD)).toBeNull();
+		expect(planThread({ ...RECORD, thread: THREAD })).toBeNull();
+	});
+});
+
+describe(describePendingApproval, () => {
+	test('tells the moderator to approve again', () => {
+		expect.assertions(1);
+		expect(
+			describePendingApproval({ label: 'Confession', confessionId: '42' }, 'it is locked'),
+		).toBe(
+			'Confession #42 is still pending because it is locked. Please fix this, then approve it again.',
+		);
 	});
 });

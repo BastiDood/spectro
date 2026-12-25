@@ -9,7 +9,8 @@ import {
 } from '#lib/server/inngest/functions/confession-record.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
-import type { VerdictRefusal } from './decide.ts';
+import { findVerdictRefusal, type VerdictRefusal } from './decide.ts';
+import type { ConfessionVerdict } from './schema.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.state';
 const logger = Logger.byName(SERVICE_NAME);
@@ -134,6 +135,20 @@ export interface ApprovedConfessionRecord extends Omit<ConfessionRecord, 'attach
 	attachment: DurableAttachmentRecord | null;
 }
 
+/** @throws {ConfessionVerdictError} If the verdict cannot apply. */
+export function assertVerdictAllowed(
+	confession: Pick<ConfessionRecord, 'approvedAt' | 'attachment' | 'channel'>,
+	verdict: ConfessionVerdict,
+	decidedAt: Date,
+) {
+	const refusal = findVerdictRefusal(
+		{ ...confession, isAttachmentMissing: findLostAttachmentId(confession) !== null },
+		verdict,
+		decidedAt,
+	);
+	if (refusal !== null) throwVerdictRefusal(refusal);
+}
+
 /** @throws {ConfessionVerdictError} Always, to roll back the transaction. */
 export function throwVerdictRefusal(refusal: VerdictRefusal): never {
 	switch (refusal.type) {
@@ -144,6 +159,39 @@ export function throwVerdictRefusal(refusal: VerdictRefusal): never {
 		case 'already-approved':
 			return AlreadyApprovedApprovalError.throwNew(refusal.approvedAt);
 	}
+}
+
+interface PlannedThread {
+	label: string;
+	confessionId: string;
+	channelId: string;
+	parentMessageId: string | null;
+	title: string;
+}
+
+/** Describes the thread that Discord must create before the approval, or returns `null`. */
+export function planThread({
+	channel: { label },
+	channelId,
+	confessionId,
+	thread,
+}: ConfessionRecord): PlannedThread | null {
+	return thread?.approvedThreadId === null
+		? {
+				label,
+				confessionId: confessionId.toString(),
+				channelId: channelId.toString(),
+				parentMessageId: thread.parentMessageId?.toString() ?? null,
+				title: thread.title,
+			}
+		: null;
+}
+
+export function describePendingApproval(
+	{ label, confessionId }: Pick<PlannedThread, 'confessionId' | 'label'>,
+	reason: string,
+) {
+	return `${label} #${confessionId} is still pending because ${reason}. Please fix this, then approve it again.`;
 }
 
 export interface ConfessionVerdictLogConfession {

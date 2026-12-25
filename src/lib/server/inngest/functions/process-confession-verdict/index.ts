@@ -21,19 +21,20 @@ import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { findVerdictRefusal } from './decide.ts';
 import { loadApprovedConfession, loadVerdictConfession } from './query.ts';
 import { type ConfessionVerdict, ConfessionVerdictEvent } from './schema.ts';
 import {
 	type ApprovedConfession,
+	assertVerdictAllowed,
 	ConfessionVerdictError,
 	createApprovedConfession,
+	describePendingApproval,
 	findLostAttachmentId,
 	findUncreatedThread,
 	MissingVerdictDispatchConfessionError,
+	planThread,
 	serializeDeletedLogConfession,
 	serializeLoadedApprovedConfession,
-	throwVerdictRefusal,
 	UnavailableApprovedThreadDestinationError,
 } from './state.ts';
 
@@ -64,15 +65,86 @@ export const processConfessionVerdict = inngest.createFunction(
 				'spectro.confession.verdict': event.data.verdict,
 			});
 
+			const timestamp = new Date(event.ts);
+			const internalId = BigInt(event.data.internalId);
+
+			// Create the thread first. If Discord refuses, the confession stays pending and its buttons still work.
+			let createdThreadId: string | null = null;
+			if (event.data.verdict === 'approve') {
+				const plannedThread = await step.run(
+					{ id: 'prepare-approval', name: 'Prepare Approval' },
+					async () =>
+						await recoverVerdictFailure(
+							async () => await prepareApproval(db, internalId, timestamp),
+						),
+				);
+
+				if (typeof plannedThread === 'string') {
+					await step.run(
+						{
+							id: 'send-verdict-failure-follow-up-after-prepare',
+							name: 'Send Verdict Failure Follow-up',
+						},
+						async () => {
+							await sendFollowup(DiscordClient, event.data, {
+								content: plannedThread,
+								operation: 'verdict failure follow-up',
+							});
+						},
+					);
+					return;
+				}
+
+				if (plannedThread !== null) {
+					const threadResult = await step.run(
+						{ id: 'create-discord-thread', name: 'Create Discord Thread' },
+						async () =>
+							await createConfessionThread(
+								{
+									discord: DiscordClient.ENV,
+									logger,
+									eventName:
+										'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
+								},
+								plannedThread,
+							),
+					);
+
+					if (!threadResult.ok) {
+						await step.run(
+							{
+								id: 'send-verdict-failure-follow-up-after-thread',
+								name: 'Send Verdict Failure Follow-up',
+							},
+							async () => {
+								await sendFollowup(DiscordClient, event.data, {
+									content: describePendingApproval(
+										plannedThread,
+										threadResult.reason,
+									),
+									operation: 'verdict failure follow-up',
+								});
+							},
+						);
+						return;
+					}
+
+					createdThreadId = threadResult.threadId;
+				}
+			}
+
 			const verdictResult = await step.run(
 				{ id: 'submit-verdict', name: 'Submit Confession Verdict' },
 				async () =>
-					await submitConfessionVerdict(db, {
-						timestamp: new Date(event.ts),
-						internalId: BigInt(event.data.internalId),
-						moderatorId: event.data.moderatorId,
-						verdict: event.data.verdict,
-					}),
+					await recoverVerdictFailure(
+						async () =>
+							await submitConfessionVerdict(db, {
+								timestamp,
+								internalId,
+								moderatorId: event.data.moderatorId,
+								verdict: event.data.verdict,
+							}),
+					),
 			);
 
 			if (typeof verdictResult === 'string') {
@@ -82,20 +154,10 @@ export const processConfessionVerdict = inngest.createFunction(
 						name: 'Send Verdict Failure Follow-up',
 					},
 					async () => {
-						await respondToInteraction(
-							{
-								logger,
-								operation: 'verdict failure follow-up',
-								eventName:
-									'spectro.inngest.confession_verdict.failure_followup.exception',
-							},
-							async () =>
-								await DiscordClient.createFollowupMessage(
-									applicationId,
-									interactionToken,
-									{ content: verdictResult, flags: EPHEMERAL },
-								),
-						);
+						await sendFollowup(DiscordClient, event.data, {
+							content: verdictResult,
+							operation: 'verdict failure follow-up',
+						});
 					},
 				);
 				return;
@@ -135,7 +197,7 @@ export const processConfessionVerdict = inngest.createFunction(
 			const loaded = await step.run(
 				{ id: 'load-approved-confession', name: 'Load Approved Confession' },
 				async () => {
-					const loaded = await loadApprovedConfession(db, BigInt(event.data.internalId));
+					const loaded = await loadApprovedConfession(db, internalId);
 					if (typeof loaded === 'undefined') {
 						MissingVerdictDispatchConfessionError.throwNew(event.data.internalId);
 					}
@@ -145,40 +207,20 @@ export const processConfessionVerdict = inngest.createFunction(
 			);
 
 			let approvedThreadId = loaded.pendingThread?.approvedThreadId ?? null;
-			const uncreatedThread = findUncreatedThread(loaded);
-			if (uncreatedThread !== null) {
-				const threadResult = await step.run(
-					{ id: 'create-discord-thread', name: 'Create Discord Thread' },
-					async () =>
-						await createConfessionThread(
-							{
-								discord: DiscordClient.ENV,
-								logger,
-								eventName:
-									'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
-							},
-							{
-								label: loaded.channel.label,
-								confessionId: loaded.confessionId,
-								channelId: loaded.channelId,
-								parentMessageId: uncreatedThread.parentMessageId,
-								title: uncreatedThread.title,
-							},
-						),
-				);
-
-				if (!threadResult.ok) {
+			if (findUncreatedThread(loaded) !== null) {
+				if (createdThreadId === null) {
 					UnavailableApprovedThreadDestinationError.throwNew(loaded.confessionId);
 				}
 
+				const discordThreadId = BigInt(createdThreadId);
 				approvedThreadId = await step.run(
 					{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
 					async () => {
 						const { threadId } = await db.transaction(
 							async tx =>
 								await resolveApprovedChannelThread(tx, {
-									threadId: BigInt(threadResult.threadId),
-									confessionInternalId: BigInt(event.data.internalId),
+									threadId: discordThreadId,
+									confessionInternalId: internalId,
 								}),
 							{ isolationLevel: 'read committed' },
 						);
@@ -268,25 +310,44 @@ export const processConfessionVerdict = inngest.createFunction(
 			await step.run(
 				{ id: 'send-failure-follow-up', name: 'Send Failure Follow-up' },
 				async () => {
-					await respondToInteraction(
-						{
-							logger,
-							operation: 'approval failure follow-up',
-							eventName:
-								'spectro.inngest.confession_verdict.failure_followup.exception',
-						},
-						async () =>
-							await DiscordClient.createFollowupMessage(
-								applicationId,
-								interactionToken,
-								{ content: result, flags: EPHEMERAL },
-							),
-					);
+					await sendFollowup(DiscordClient, event.data, {
+						content: result,
+						operation: 'approval failure follow-up',
+					});
 				},
 			);
 		});
 	},
 );
+
+interface InteractionTarget {
+	applicationId: string;
+	interactionToken: string;
+}
+
+interface Followup {
+	content: string;
+	operation: string;
+}
+
+async function sendFollowup(
+	discord: Pick<typeof DiscordClient, 'createFollowupMessage'>,
+	{ applicationId, interactionToken }: InteractionTarget,
+	{ content, operation }: Followup,
+) {
+	await respondToInteraction(
+		{
+			logger,
+			operation,
+			eventName: 'spectro.inngest.confession_verdict.failure_followup.exception',
+		},
+		async () =>
+			await discord.createFollowupMessage(applicationId, interactionToken, {
+				content,
+				flags: EPHEMERAL,
+			}),
+	);
+}
 
 interface ApprovalEvent {
 	ts: number;
@@ -330,6 +391,31 @@ async function editApprovalLog(
 	);
 }
 
+/** Returns the explanation for the moderator if the verdict cannot apply. */
+async function recoverVerdictFailure<T>(apply: () => Promise<T>) {
+	try {
+		return await apply();
+	} catch (error) {
+		if (!(error instanceof ConfessionVerdictError)) throw error;
+		logger.warn(
+			'Confession verdict failure returned to the moderator',
+			'spectro.inngest.confession_verdict.failure_recovered.exception',
+			{ error },
+		);
+		return error.message;
+	}
+}
+
+/** @throws {ConfessionVerdictError} If the approval cannot apply. */
+async function prepareApproval(db: Database, internalId: bigint, timestamp: Date) {
+	const confession = await db.transaction(
+		async tx => await loadVerdictConfession(tx, internalId),
+		{ isolationLevel: 'read committed' },
+	);
+	assertVerdictAllowed(confession, 'approve', timestamp);
+	return planThread(confession);
+}
+
 interface VerdictSubmission {
 	timestamp: Date;
 	internalId: bigint;
@@ -341,94 +427,79 @@ async function submitConfessionVerdict(
 	db: Database,
 	{ timestamp, internalId, moderatorId, verdict }: VerdictSubmission,
 ) {
-	try {
-		return await tracer.asyncSpan('submit-verdict', async span => {
-			span.setAttributes({
-				'spectro.confession.verdict_at': timestamp.toISOString(),
-				'spectro.confession.verdict': verdict,
-				'spectro.confession.internal.id': internalId.toString(),
-				'spectro.moderator.id': moderatorId,
-			});
+	return await tracer.asyncSpan('submit-verdict', async span => {
+		span.setAttributes({
+			'spectro.confession.verdict_at': timestamp.toISOString(),
+			'spectro.confession.verdict': verdict,
+			'spectro.confession.internal.id': internalId.toString(),
+			'spectro.moderator.id': moderatorId,
+		});
 
-			return await db.transaction(
-				async tx => {
-					const confession = await loadVerdictConfession(tx, internalId);
-					const lostAttachmentId = findLostAttachmentId(confession);
-					if (lostAttachmentId !== null && verdict === 'delete') {
-						logger.warn(
-							'Durable attachment is missing for rejected confession',
-							'spectro.inngest.confession_verdict.durable_attachment_missing',
+		return await db.transaction(
+			async tx => {
+				const confession = await loadVerdictConfession(tx, internalId);
+				const lostAttachmentId = findLostAttachmentId(confession);
+				if (lostAttachmentId !== null && verdict === 'delete') {
+					logger.warn(
+						'Durable attachment is missing for rejected confession',
+						'spectro.inngest.confession_verdict.durable_attachment_missing',
+						{
+							attributes: {
+								'spectro.attachment.id': lostAttachmentId.toString(),
+							},
+						},
+					);
+				}
+
+				assertVerdictAllowed(confession, verdict, timestamp);
+
+				switch (verdict) {
+					case 'approve': {
+						const { rowCount } = await tx
+							.update(schema.confession)
+							.set({ approvedAt: timestamp })
+							.where(eq(schema.confession.internalId, internalId));
+						strictEqual(rowCount, 1);
+						span.setAttributes({
+							'spectro.confession.id': confession.confessionId.toString(),
+							'spectro.confession.verdict_applied': true,
+							'spectro.database.affected_row_count': rowCount,
+						});
+						logger.info(
+							'Confession approved',
+							'spectro.inngest.confession_verdict.approved',
 							{
 								attributes: {
-									'spectro.attachment.id': lostAttachmentId.toString(),
+									'spectro.confession.id': confession.confessionId.toString(),
 								},
 							},
 						);
+						return null;
 					}
-
-					const refusal = findVerdictRefusal(
-						{ ...confession, isAttachmentMissing: lostAttachmentId !== null },
-						verdict,
-						timestamp,
-					);
-					if (refusal !== null) throwVerdictRefusal(refusal);
-
-					switch (verdict) {
-						case 'approve': {
-							const { rowCount } = await tx
-								.update(schema.confession)
-								.set({ approvedAt: timestamp })
-								.where(eq(schema.confession.internalId, internalId));
-							strictEqual(rowCount, 1);
-							span.setAttributes({
-								'spectro.confession.id': confession.confessionId.toString(),
-								'spectro.confession.verdict_applied': true,
-								'spectro.database.affected_row_count': rowCount,
-							});
-							logger.info(
-								'Confession approved',
-								'spectro.inngest.confession_verdict.approved',
-								{
-									attributes: {
-										'spectro.confession.id': confession.confessionId.toString(),
-									},
+					case 'delete': {
+						const { rowCount } = await tx
+							.delete(schema.confession)
+							.where(eq(schema.confession.internalId, internalId));
+						strictEqual(rowCount, 1);
+						span.setAttributes({
+							'spectro.confession.id': confession.confessionId.toString(),
+							'spectro.confession.verdict_applied': true,
+							'spectro.database.affected_row_count': rowCount,
+						});
+						logger.info(
+							'Confession rejected',
+							'spectro.inngest.confession_verdict.rejected',
+							{
+								attributes: {
+									'spectro.confession.id': confession.confessionId.toString(),
 								},
-							);
-							return null;
-						}
-						case 'delete': {
-							const { rowCount } = await tx
-								.delete(schema.confession)
-								.where(eq(schema.confession.internalId, internalId));
-							strictEqual(rowCount, 1);
-							span.setAttributes({
-								'spectro.confession.id': confession.confessionId.toString(),
-								'spectro.confession.verdict_applied': true,
-								'spectro.database.affected_row_count': rowCount,
-							});
-							logger.info(
-								'Confession rejected',
-								'spectro.inngest.confession_verdict.rejected',
-								{
-									attributes: {
-										'spectro.confession.id': confession.confessionId.toString(),
-									},
-								},
-							);
-							return serializeDeletedLogConfession(confession, timestamp);
-						}
+							},
+						);
+						return serializeDeletedLogConfession(confession, timestamp);
 					}
-				},
-				{ isolationLevel: 'read committed' },
-			);
-		});
-	} catch (error) {
-		if (!(error instanceof ConfessionVerdictError)) throw error;
-		logger.warn(
-			'Confession verdict failure returned to the moderator',
-			'spectro.inngest.confession_verdict.failure_recovered.exception',
-			{ error },
+				}
+			},
+			{ isolationLevel: 'read committed' },
 		);
-		return error.message;
-	}
+	});
 }

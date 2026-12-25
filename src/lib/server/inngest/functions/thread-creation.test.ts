@@ -12,61 +12,46 @@ import {
 
 import { recoverThreadCreation } from './thread-creation.ts';
 
-const CONFESSION = { label: 'Confession', confessionId: '42' };
-
 describe(recoverThreadCreation, () => {
 	test('reuses the existing thread of the parent message', () => {
 		expect.assertions(1);
 		expect(
-			recoverThreadCreation(ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE, {
-				...CONFESSION,
-				parentMessageId: '300',
-			}),
+			recoverThreadCreation(ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE, '300'),
 		).toStrictEqual({ ok: true, threadId: '300' });
 	});
 
 	test.for([
 		{
 			code: ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
-			content:
-				'Confession #42 has been submitted, but Discord already has a thread for the selected message.',
+			reason: 'Discord already has a thread for the selected message',
 		},
 		{
 			code: ERROR_MAX_ACTIVE_THREADS_REACHED,
-			content:
-				'Confession #42 has been submitted, but Discord has reached the maximum number of active threads for this server.',
+			reason: 'Discord has reached the maximum number of active threads for this server',
 		},
 		{
 			code: ERROR_MISSING_PERMISSIONS,
-			content:
-				'Confession #42 has been submitted, but Spectro does not have permission to create the thread.',
+			reason: 'Spectro does not have permission to create the thread',
 		},
 		{
 			code: ERROR_UNKNOWN_CHANNEL,
-			content:
-				'Confession #42 has been submitted, but the channel for the Discord thread no longer exists.',
+			reason: 'the channel for the Discord thread no longer exists',
 		},
 		{
 			code: ERROR_MISSING_ACCESS,
-			content:
-				'Confession #42 has been submitted, but Spectro cannot access the channel to create a thread.',
+			reason: 'Spectro cannot access the channel to create a thread',
 		},
 		{
 			code: ERROR_THREAD_LOCKED,
-			content:
-				'Confession #42 has been submitted, but Discord rejected the thread because it is locked.',
+			reason: 'Discord rejected the thread because it is locked',
 		},
-	])('explains the refusal for code $code', ({ code, content }) => {
+	])('explains the refusal for code $code', ({ code, reason }) => {
 		expect.assertions(1);
-		expect(recoverThreadCreation(code, { ...CONFESSION, parentMessageId: null })).toStrictEqual(
-			{ ok: false, content },
-		);
+		expect(recoverThreadCreation(code, null)).toStrictEqual({ ok: false, reason });
 	});
 
 	test('does not recover from an unexpected failure', () => {
 		expect.assertions(1);
-		expect(
-			recoverThreadCreation(ERROR_UNKNOWN_WEBHOOK, { ...CONFESSION, parentMessageId: null }),
-		).toBeNull();
+		expect(recoverThreadCreation(ERROR_UNKNOWN_WEBHOOK, null)).toBeNull();
 	});
 });

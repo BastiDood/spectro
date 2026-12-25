@@ -158,8 +158,6 @@ export const processConfessionSubmission = inngest.createFunction(
 									'spectro.inngest.confession_submission.thread_creation_failure_recovered.exception',
 							},
 							{
-								label: createdConfession.channel.label,
-								confessionId: createdConfession.confessionId,
 								channelId: data.channelId,
 								parentMessageId: createdConfession.parentMessageId,
 								title: data.threadTitle,
@@ -178,7 +176,7 @@ export const processConfessionSubmission = inngest.createFunction(
 							await editInteractionResponse(
 								DiscordClient,
 								data,
-								threadResult.content,
+								`${createdConfession.channel.label} #${createdConfession.confessionId} has been submitted, but ${threadResult.reason}.`,
 							);
 						},
 					);

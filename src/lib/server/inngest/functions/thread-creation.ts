@@ -19,7 +19,8 @@ interface CreatedThreadResult {
 
 interface FailedThreadCreationResult {
 	ok: false;
-	content: string;
+	/** Completes a sentence, such as "… has been submitted, but". */
+	reason: string;
 }
 
 export type ThreadCreationResult = CreatedThreadResult | FailedThreadCreationResult;
@@ -31,8 +32,6 @@ interface ThreadCreationContext {
 }
 
 interface ConfessionThreadRequest {
-	label: string;
-	confessionId: string;
 	channelId: Snowflake;
 	/** The message that the thread starts from, or `null` for a standalone thread. */
 	parentMessageId: Snowflake | null;
@@ -42,7 +41,7 @@ interface ConfessionThreadRequest {
 /** Creates the public thread that a confession starts, or reuses the thread of its parent message. */
 export async function createConfessionThread(
 	{ discord, logger, eventName }: ThreadCreationContext,
-	{ label, confessionId, channelId, parentMessageId, title }: ConfessionThreadRequest,
+	{ channelId, parentMessageId, title }: ConfessionThreadRequest,
 ): Promise<ThreadCreationResult> {
 	try {
 		const { id } =
@@ -57,11 +56,7 @@ export async function createConfessionThread(
 	} catch (error) {
 		if (!(error instanceof DiscordError)) throw error;
 
-		const recovery = recoverThreadCreation(error.code, {
-			label,
-			confessionId,
-			parentMessageId,
-		});
+		const recovery = recoverThreadCreation(error.code, parentMessageId);
 		if (recovery === null) throw error;
 
 		logger.warn(`Recovered Discord thread creation failure code ${error.code}.`, eventName, {
@@ -72,15 +67,10 @@ export async function createConfessionThread(
 	}
 }
 
-type ThreadRecoveryContext = Pick<
-	ConfessionThreadRequest,
-	'confessionId' | 'label' | 'parentMessageId'
->;
-
 /** Decides how to continue after Discord refuses to create a thread, or returns `null` for an unexpected failure. */
 export function recoverThreadCreation(
 	code: number,
-	{ label, confessionId, parentMessageId }: ThreadRecoveryContext,
+	parentMessageId: Snowflake | null,
 ): ThreadCreationResult | null {
 	switch (code) {
 		case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
@@ -97,25 +87,22 @@ export function recoverThreadCreation(
 			return null;
 	}
 
-	return { ok: false, content: getThreadCreationErrorMessage(code, { label, confessionId }) };
+	return { ok: false, reason: getThreadCreationFailureReason(code) };
 }
 
-function getThreadCreationErrorMessage(
-	code: ThreadCreationErrorCode,
-	{ label, confessionId }: Pick<ThreadRecoveryContext, 'confessionId' | 'label'>,
-) {
+function getThreadCreationFailureReason(code: ThreadCreationErrorCode) {
 	switch (code) {
 		case ERROR_UNKNOWN_CHANNEL:
-			return `${label} #${confessionId} has been submitted, but the channel for the Discord thread no longer exists.`;
+			return 'the channel for the Discord thread no longer exists';
 		case ERROR_MISSING_ACCESS:
-			return `${label} #${confessionId} has been submitted, but Spectro cannot access the channel to create a thread.`;
+			return 'Spectro cannot access the channel to create a thread';
 		case ERROR_MISSING_PERMISSIONS:
-			return `${label} #${confessionId} has been submitted, but Spectro does not have permission to create the thread.`;
+			return 'Spectro does not have permission to create the thread';
 		case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-			return `${label} #${confessionId} has been submitted, but Discord already has a thread for the selected message.`;
+			return 'Discord already has a thread for the selected message';
 		case ERROR_THREAD_LOCKED:
-			return `${label} #${confessionId} has been submitted, but Discord rejected the thread because it is locked.`;
+			return 'Discord rejected the thread because it is locked';
 		case ERROR_MAX_ACTIVE_THREADS_REACHED:
-			return `${label} #${confessionId} has been submitted, but Discord has reached the maximum number of active threads for this server.`;
+			return 'Discord has reached the maximum number of active threads for this server';
 	}
 }
