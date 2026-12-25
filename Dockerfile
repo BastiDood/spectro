@@ -1,13 +1,17 @@
 # syntax=docker/dockerfile:1.29.0
 
-FROM ghcr.io/pnpm/pnpm:12.29.0 AS base
+FROM ghcr.io/pnpm/pnpm:12.30.1 AS base
 
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
-    pnpm install --store-dir /var/cache/pnpm --frozen-lockfile
+# Keep installed files in the image. The default `globalVirtualStoreDir` is inside
+# the cache mount, which is absent from the final image.
+ENV PNPM_CONFIG_GLOBAL_VIRTUAL_STORE_DIR=$PNPM_HOME/links
+
+RUN --mount=type=cache,id=pnpm,target=$PNPM_HOME/store \
+    pnpm install --frozen-lockfile
 
 COPY . .
 
