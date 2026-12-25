@@ -1,6 +1,6 @@
 import { ok } from 'node:assert/strict';
 
-import { aliasedTable, and, eq, sql } from 'drizzle-orm';
+import { aliasedTable, eq, sql } from 'drizzle-orm';
 
 import { assertSingle } from '#lib/server/assert.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
@@ -46,8 +46,17 @@ export async function resolveApprovedChannelThread(
 			await loadApprovedChannelThreadResolution(db, { threadId, confessionInternalId }),
 		);
 		if (existing !== null) {
-			span.setAttribute('spectro.approved_channel_thread.resolution', existing.resolution);
-			return existing.approved;
+			const { resolution, approved } = existing;
+			span.setAttribute('spectro.approved_channel_thread.resolution', resolution);
+			if (approved.pendingChannelThreadId !== pendingChannelThreadId) {
+				// Another `pending_channel_thread` has this `thread_id`, such as after a user created the thread in Discord.
+				await mergePendingChannelThread(
+					db,
+					pendingChannelThreadId,
+					approved.pendingChannelThreadId,
+				);
+			}
+			return approved;
 		}
 
 		const { rowCount = null } = await db.insert(schema.approvedChannelThread).values({
@@ -92,6 +101,23 @@ export function selectApprovedThread({
 	return approvedForThread === null
 		? null
 		: { resolution: 'existing-thread', approved: approvedForThread };
+}
+
+/** Points every `pending_channel_thread_title` of one `pending_channel_thread` at another. */
+async function mergePendingChannelThread(db: Interface, from: bigint, into: bigint) {
+	await tracer.asyncSpan('merge-pending-channel-thread', async span => {
+		span.setAttributes({
+			'spectro.pending.channel.thread.id': from.toString(),
+			'spectro.pending.channel.thread.merged_into.id': into.toString(),
+		});
+
+		const { rowCount = null } = await db
+			.update(schema.pendingChannelThreadTitle)
+			.set({ pendingChannelThreadId: into })
+			.where(eq(schema.pendingChannelThreadTitle.pendingChannelThreadId, from));
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
+	});
 }
 
 async function loadApprovedChannelThreadResolution(
@@ -166,16 +192,7 @@ async function loadApprovedChannelThreadResolution(
 						approvedThreadForPending.pendingChannelThreadId,
 					),
 				)
-				.leftJoin(
-					approvedThreadForThread,
-					and(
-						eq(
-							schema.pendingChannelThreadTitle.pendingChannelThreadId,
-							approvedThreadForThread.pendingChannelThreadId,
-						),
-						eq(approvedThreadForThread.threadId, threadId),
-					),
-				)
+				.leftJoin(approvedThreadForThread, eq(approvedThreadForThread.threadId, threadId))
 				.where(
 					eq(schema.pendingChannelThreadTitle.confessionInternalId, confessionInternalId),
 				)
