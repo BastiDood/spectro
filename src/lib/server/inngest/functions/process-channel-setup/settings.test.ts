@@ -1,8 +1,6 @@
-import { ok } from 'node:assert/strict';
-
 import { is, SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import { describe, expect, test } from 'vitest';
+import { assert, describe, expect, test } from 'vitest';
 
 import type { NewChannel } from '#lib/server/database/models/index.ts';
 
@@ -96,7 +94,7 @@ function renderUpdate(settings: NewChannel) {
 	const dialect = new PgDialect();
 	const rendered: Record<string, string> = {};
 	for (const [name, value] of Object.entries(createChannelUpdate(settings))) {
-		ok(is(value, SQL));
+		assert(is(value, SQL));
 		const { sql } = dialect.sqlToQuery(value);
 		rendered[name] = sql;
 	}
