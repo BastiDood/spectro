@@ -113,6 +113,20 @@
       "when": 1778927018607,
       "tag": "0015_thread-support-overhaul",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798218060108,
+      "tag": "0016_add-confession-threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798218062074,
+      "tag": "0017_backfill-confession-threads",
+      "breakpoints": true
     }
   ]
 }

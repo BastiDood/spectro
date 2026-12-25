@@ -132,6 +132,21 @@ export const approvedChannelThread = app.table('approved_channel_thread', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export type ConfessionThread = typeof confessionThread.$inferSelect;
+export type NewConfessionThread = typeof confessionThread.$inferInsert;
+/** A confession without a row here publishes to its channel. */
+export const confessionThread = app.table('confession_thread', {
+	confessionInternalId: bigint('confession_internal_id', { mode: 'bigint' })
+		.notNull()
+		.primaryKey()
+		.references(() => confession.internalId, { onDelete: 'cascade' }),
+	/** The title that the author submitted, which can differ from the title in Discord. */
+	// eslint-disable-next-line slopstopper/no-repeated-calls -- `pending_channel_thread_title` has the same column until it is dropped.
+	title: text('title').notNull(),
+	/** The Discord thread, or `null` until Spectro creates it. */
+	threadId: bigint('thread_id', { mode: 'bigint' }),
+});
+
 const ATTACHMENT_COLUMNS = {
 	filename: text('filename').notNull(),
 	contentType: text('content_type'),
