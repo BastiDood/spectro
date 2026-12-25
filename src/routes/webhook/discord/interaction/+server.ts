@@ -1,9 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict';
-import { Buffer } from 'node:buffer';
 
 import { DISCORD_PUBLIC_KEY } from '$app/env/private';
-import { verifyAsync } from '@noble/ed25519';
-import { error } from '@sveltejs/kit';
 import { parse } from 'valibot';
 
 import { hasAllFlags } from '#lib/bits.ts';
@@ -59,6 +56,7 @@ import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/b
 import { MANAGE_CHANNELS, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+import { verifyWebhookRequest } from '#lib/server/webhook/verify.ts';
 
 import {
 	UnexpectedApplicationCommandChatInputNameError,
@@ -71,53 +69,18 @@ const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
 
 export async function POST({ request, url }) {
-	const ed25519 = request.headers.get('X-Signature-Ed25519');
-	if (ed25519 === null) {
-		logger.error(
-			'Missing Ed25519 signature header',
-			'spectro.discord.interaction.signature_header_missing',
-		);
-		error(400);
-	}
-
-	const timestamp = request.headers.get('X-Signature-Timestamp');
-	if (timestamp === null) {
-		logger.error(
-			'Missing timestamp header',
-			'spectro.discord.interaction.timestamp_header_missing',
-		);
-		error(400);
-	}
-
-	const datetime = new Date(Math.trunc(Number(timestamp)) * 1000);
-
-	const contentType = request.headers.get('Content-Type');
-	if (contentType === null || contentType !== 'application/json') {
-		logger.error(
-			'Invalid content type header',
-			'spectro.discord.interaction.content_type_invalid',
-		);
-		error(400);
-	}
-
-	const text = await request.text();
-	// eslint-disable-next-line @typescript-eslint/restrict-plus-operands -- Type-aware lints cannot see the `.svelte-kit/` request types.
-	const message = Buffer.from(timestamp + text);
-	const signature = Buffer.from(ed25519, 'hex');
-	const isVerified = await verifyAsync(signature, message, DISCORD_PUBLIC_KEY);
-	if (!isVerified) {
-		logger.error('Invalid signature', 'spectro.discord.interaction.invalid_signature');
-		error(401);
-	}
-
-	const interaction = parse(Interaction, JSON.parse(text));
+	const { timestamp, payload } = await verifyWebhookRequest(
+		{ logger, publicKey: DISCORD_PUBLIC_KEY, webhook: 'interaction' },
+		request,
+	);
+	const interaction = parse(Interaction, payload);
 	const response = await tracer.asyncSpan('handle-interaction', async span => {
 		span.setAttributes({
 			'spectro.discord.interaction.type': interaction.type,
 			'spectro.discord.interaction.id': interaction.id,
 			'spectro.discord.application.id': interaction.application_id,
 		});
-		const handled = await handleInteraction(url.origin, datetime, interaction);
+		const handled = await handleInteraction(url.origin, timestamp, interaction);
 		span.setAttribute('spectro.discord.interaction.response.type', handled.type);
 		return handled;
 	});
