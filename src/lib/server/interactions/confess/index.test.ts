@@ -16,7 +16,7 @@ import { handleConfess } from '.';
 
 describe(handleConfess, () => {
 	test('rejects missing channel message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{
@@ -36,7 +36,7 @@ describe(handleConfess, () => {
 	});
 
 	test('opens a channel confession modal', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{
@@ -56,7 +56,7 @@ describe(handleConfess, () => {
 	});
 
 	test('opens a voice channel confession modal', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{
@@ -76,7 +76,7 @@ describe(handleConfess, () => {
 	});
 
 	test('rejects missing thread message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{
@@ -98,7 +98,7 @@ describe(handleConfess, () => {
 	});
 
 	test('rejects locked threads without manage thread permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{
@@ -120,7 +120,7 @@ describe(handleConfess, () => {
 	});
 
 	test('opens an unlocked thread confession modal with thread message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{
@@ -142,7 +142,7 @@ describe(handleConfess, () => {
 	});
 
 	test('opens a thread confession modal', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleConfess(
 				{

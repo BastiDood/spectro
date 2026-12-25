@@ -16,7 +16,7 @@ const THREAD_PERMISSIONS = 309_237_645_312n;
 
 describe(handleThread, () => {
 	test('rejects thread creation inside threads', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThread(
 				{
@@ -36,7 +36,7 @@ describe(handleThread, () => {
 	});
 
 	test('rejects thread creation in voice channels', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThread(
 				{
@@ -56,7 +56,7 @@ describe(handleThread, () => {
 	});
 
 	test('rejects missing public thread creation permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThread(
 				{
@@ -76,7 +76,7 @@ describe(handleThread, () => {
 	});
 
 	test('rejects missing thread message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThread(
 				{
@@ -96,7 +96,7 @@ describe(handleThread, () => {
 	});
 
 	test('opens a thread confession modal in root channels', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThread(
 				{

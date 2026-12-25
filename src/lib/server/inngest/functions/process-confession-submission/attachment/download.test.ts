@@ -10,7 +10,7 @@ import {
 
 describe(downloadDiscordAttachment, () => {
 	test('downloads a valid response exactly equal to the max size', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = createResponse([createChunk(2), createChunk(3)], '5');
 
 		await expect(downloadDiscordAttachment(response, 5)).resolves.toHaveProperty(
@@ -20,7 +20,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects a non-OK response', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '1', 404);
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
@@ -29,7 +29,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects a null response body', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = new Response(null, { headers: { 'Content-Length': '0' } });
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
@@ -38,7 +38,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects a missing Content-Length header', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = new Response(createStream([createChunk(1)]));
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
@@ -47,7 +47,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects a malformed Content-Length header', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '1.5');
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
@@ -56,7 +56,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects an unsafe-integer Content-Length header', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '9007199254740992');
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
@@ -65,7 +65,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects over-limit Content-Length', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '6');
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
@@ -74,7 +74,7 @@ describe(downloadDiscordAttachment, () => {
 	});
 
 	test('rejects when the stream exceeds the max size', async () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const response = createResponse([createChunk(3), createChunk(3)], '5');
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(

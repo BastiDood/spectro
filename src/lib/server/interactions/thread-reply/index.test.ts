@@ -22,7 +22,7 @@ const THREAD_REPLY_PERMISSIONS = combineMasks(
 
 describe(handleThreadReplyModal, () => {
 	test('rejects recursive thread replies', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -45,7 +45,7 @@ describe(handleThreadReplyModal, () => {
 	});
 
 	test('rejects thread replies in voice channels', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -67,7 +67,7 @@ describe(handleThreadReplyModal, () => {
 	});
 
 	test('rejects target channel mismatches', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -90,7 +90,7 @@ describe(handleThreadReplyModal, () => {
 	});
 
 	test('rejects missing channel message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -113,7 +113,7 @@ describe(handleThreadReplyModal, () => {
 	});
 
 	test('rejects missing public thread creation permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -136,7 +136,7 @@ describe(handleThreadReplyModal, () => {
 	});
 
 	test('rejects missing thread message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -159,7 +159,7 @@ describe(handleThreadReplyModal, () => {
 	});
 
 	test('opens a thread reply modal in root channels', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleThreadReplyModal({
 				destination: {

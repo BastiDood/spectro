@@ -16,7 +16,7 @@ import { handleReplyModal } from '.';
 
 describe(handleReplyModal, () => {
 	test('rejects target channel mismatches', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {
@@ -39,7 +39,7 @@ describe(handleReplyModal, () => {
 	});
 
 	test('rejects missing channel message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {
@@ -62,7 +62,7 @@ describe(handleReplyModal, () => {
 	});
 
 	test('opens a channel reply modal', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {
@@ -84,7 +84,7 @@ describe(handleReplyModal, () => {
 	});
 
 	test('opens a voice channel reply modal', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {
@@ -106,7 +106,7 @@ describe(handleReplyModal, () => {
 	});
 
 	test('rejects missing thread message permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {
@@ -131,7 +131,7 @@ describe(handleReplyModal, () => {
 	});
 
 	test('rejects locked threads without manage thread permission', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {
@@ -156,7 +156,7 @@ describe(handleReplyModal, () => {
 	});
 
 	test('opens a thread reply modal', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			handleReplyModal({
 				destination: {

@@ -37,7 +37,7 @@ const logConfession = {
 
 describe(createConfessionPayload, () => {
 	test('serializes image attachments as embed images', () => {
-		expect.hasAssertions();
+		expect.assertions(2);
 		const { embeds } = createConfessionPayload({
 			...confession,
 			attachment: {
@@ -60,7 +60,7 @@ describe(createConfessionPayload, () => {
 	});
 
 	test('serializes non-image attachments as embed fields', () => {
-		expect.hasAssertions();
+		expect.assertions(2);
 		const { embeds } = createConfessionPayload({
 			...confession,
 			attachment: {
@@ -83,7 +83,7 @@ describe(createConfessionPayload, () => {
 	});
 
 	test('omits attachment rendering when no attachment exists', () => {
-		expect.hasAssertions();
+		expect.assertions(2);
 		const { embeds } = createConfessionPayload({
 			...confession,
 			attachment: null,
@@ -96,7 +96,7 @@ describe(createConfessionPayload, () => {
 
 describe(createLogPayload, () => {
 	test('orders thread reply log fields', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const { embeds } = createLogPayload(
 			{
 				...logConfession,
@@ -140,7 +140,7 @@ describe(createLogPayload, () => {
 	});
 
 	test('orders resent thread log fields', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const { embeds } = createLogPayload(
 			{
 				...logConfession,
@@ -187,7 +187,7 @@ describe(createLogPayload, () => {
 	});
 
 	test('orders pending thread log fields before the Discord thread exists', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const { embeds } = createLogPayload(
 			{
 				...logConfession,
@@ -223,7 +223,7 @@ describe(createLogPayload, () => {
 	});
 
 	test('omits thread-only fields for channel logs', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const { embeds } = createLogPayload(logConfession, { type: 'published' });
 		const { fields } = getEmbed(embeds);
 
@@ -242,7 +242,7 @@ describe(createLogPayload, () => {
 	});
 
 	test('orders verdict channel log fields', () => {
-		expect.hasAssertions();
+		expect.assertions(3);
 		const { components, embeds } = createLogPayload(logConfession, {
 			type: 'verdict-deleted',
 			moderatorId: 100_000_000_000_000_006n,
@@ -271,7 +271,7 @@ describe(createLogPayload, () => {
 	});
 
 	test('orders verdict thread log fields with the resolved thread channel', () => {
-		expect.hasAssertions();
+		expect.assertions(2);
 		const { components, embeds } = createLogPayload(
 			{
 				...logConfession,
@@ -325,7 +325,7 @@ function getEmbed(embeds: CreateMessage['embeds']) {
 
 describe(getThreadCreationErrorMessage, () => {
 	test('explains when Discord already has a thread for the selected message', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			getThreadCreationErrorMessage(ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE, {
 				label: 'Confession',
@@ -337,7 +337,7 @@ describe(getThreadCreationErrorMessage, () => {
 	});
 
 	test('explains when Spectro cannot create more active threads', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			getThreadCreationErrorMessage(ERROR_MAX_ACTIVE_THREADS_REACHED, {
 				label: 'Confession',
@@ -349,7 +349,7 @@ describe(getThreadCreationErrorMessage, () => {
 	});
 
 	test('explains when Spectro lacks Discord permissions to create a thread', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			getThreadCreationErrorMessage(ERROR_MISSING_PERMISSIONS, {
 				label: 'Confession',

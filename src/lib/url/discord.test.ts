@@ -4,7 +4,7 @@ import { normalizeDiscordAttachmentUrl, parseDiscordAttachmentCdnUrl } from './d
 
 describe(parseDiscordAttachmentCdnUrl, () => {
 	test('parses signed Discord attachment CDN URLs', () => {
-		expect.hasAssertions();
+		expect.assertions(2);
 		const parsed = parseDiscordAttachmentCdnUrl(
 			'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/my_image.png?ex=65d903de&is=65c68ede&hm=2481f30dd67f503f54d020ae3b5533b9987fae4e55f2b4e3926e08a3fa3ee24f&',
 		);
@@ -21,7 +21,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('parses signed Discord ephemeral attachment CDN URLs', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const parsed = parseDiscordAttachmentCdnUrl(
 			'https://cdn.discordapp.com/ephemeral-attachments/1012345678900020080/1234567891233211234/my_image.png?ex=65d903de&is=65c68ede&hm=2481f30dd67f503f54d020ae3b5533b9987fae4e55f2b4e3926e08a3fa3ee24f&',
 		);
@@ -35,7 +35,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects non-HTTPS URLs', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'http://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/my_image.png',
@@ -44,7 +44,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects non-CDN hosts', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://discord.com/attachments/1012345678900020080/1234567891233211234/my_image.png',
@@ -53,7 +53,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects non-attachment CDN paths', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://cdn.discordapp.com/avatars/374495340902088704/aa236a66d815d3d204b28806e6305064.png',
@@ -62,7 +62,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects unknown attachment namespaces', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://cdn.discordapp.com/permanent-attachments/1012345678900020080/1234567891233211234/my_image.png',
@@ -71,7 +71,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects attachment paths with missing channel IDs', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://cdn.discordapp.com/attachments//1234567891233211234/my_image.png',
@@ -80,7 +80,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects attachment paths with missing attachment IDs', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://cdn.discordapp.com/attachments/1012345678900020080//my_image.png',
@@ -89,7 +89,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects attachment paths with missing filenames', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/',
@@ -98,7 +98,7 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects attachment paths with extra segments', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			parseDiscordAttachmentCdnUrl(
 				'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/my_image.png/extra',
@@ -107,14 +107,14 @@ describe(parseDiscordAttachmentCdnUrl, () => {
 	});
 
 	test('rejects malformed URLs', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(parseDiscordAttachmentCdnUrl('not a url')).toBeNull();
 	});
 });
 
 describe(normalizeDiscordAttachmentUrl, () => {
 	test('removes query parameters', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			normalizeDiscordAttachmentUrl(
 				'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/my_image.png?ex=65d903de&is=65c68ede&hm=2481f30dd67f503f54d020ae3b5533b9987fae4e55f2b4e3926e08a3fa3ee24f&',

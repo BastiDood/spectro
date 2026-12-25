@@ -13,7 +13,7 @@ const baseMessage = {
 
 describe(extractDurableAttachmentMetadata, () => {
 	test('extracts durable metadata from returned message attachments', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const message = {
 			...baseMessage,
 			attachments: [
@@ -44,7 +44,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	});
 
 	test('extracts durable metadata from returned embed images', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -77,7 +77,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	});
 
 	test('returns null when no durable attachment shape is present', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -88,7 +88,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	});
 
 	test('rejects multiple returned attachments', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const message = {
 			...baseMessage,
 			attachments: [
@@ -115,7 +115,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	});
 
 	test('rejects embed image URLs outside the durable attachment CDN namespace', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -134,7 +134,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	});
 
 	test('rejects embed images owned by a different channel', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const message = {
 			...baseMessage,
 			attachments: [],

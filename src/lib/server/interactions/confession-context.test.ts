@@ -17,7 +17,7 @@ import {
 
 describe(resolveConfessionChannelId, () => {
 	test('uses the text channel as the configured confession channel', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
@@ -28,7 +28,7 @@ describe(resolveConfessionChannelId, () => {
 	});
 
 	test('uses the voice channel as the configured confession channel', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
@@ -41,7 +41,7 @@ describe(resolveConfessionChannelId, () => {
 	test.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
 		'uses the parent of thread type %s as the configured confession channel',
 		type => {
-			expect.hasAssertions();
+			expect.assertions(1);
 			expect(
 				resolveConfessionChannelId({
 					id: '2012345678900020080',
@@ -53,7 +53,7 @@ describe(resolveConfessionChannelId, () => {
 	);
 
 	test('rejects unsupported channel types', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(() =>
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
@@ -66,7 +66,7 @@ describe(resolveConfessionChannelId, () => {
 
 describe(resolveConfessionDestination, () => {
 	test('resolves text channels as channel destinations', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			resolveConfessionDestination({
 				id: '1012345678900020080',
@@ -81,7 +81,7 @@ describe(resolveConfessionDestination, () => {
 	});
 
 	test('resolves voice channels as regular confession destinations', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		expect(
 			resolveConfessionDestination({
 				id: '1012345678900020080',
@@ -98,7 +98,7 @@ describe(resolveConfessionDestination, () => {
 	test.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
 		'preserves the state of thread destination type %s',
 		type => {
-			expect.hasAssertions();
+			expect.assertions(1);
 			expect(
 				resolveConfessionDestination({
 					id: '2012345678900020080',

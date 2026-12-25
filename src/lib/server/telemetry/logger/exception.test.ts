@@ -26,7 +26,7 @@ class CharacterizedError extends Error {
 
 describe(serializeErrorToException, () => {
 	test('serializes the outer identity and excludes unrelated error fields', () => {
-		expect.hasAssertions();
+		expect.assertions(2);
 		const error = new CharacterizedError('DiscordApiError', 'Discord rejected the request');
 		const { code, ...identity } = serializeErrorToException(error);
 		expect(code).toBeUndefined();
@@ -37,7 +37,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test.for([50_035, 'INVALID_FORM_BODY'])('preserves the outer code %s', code => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const error = new CharacterizedError('DiscordApiError', 'Request failed');
 		error.code = code;
 
@@ -45,20 +45,20 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('omits stack when no error has a defined stack', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const cause = new CharacterizedError('CauseError', 'Cause failed');
 		const error = new CharacterizedError('RequestError', 'Request failed', { cause });
 		expect(serializeErrorToException(error)).not.toHaveProperty('stack');
 	});
 
 	test('preserves an empty outer stack', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const error = new CharacterizedError('RequestError', 'Request failed', { stack: '' });
 		expect(serializeErrorToException(error)).toHaveProperty('stack', '');
 	});
 
 	test('joins cause stacks in outer-to-inner order with blank lines', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const rootCause = new CharacterizedError('NetworkError', 'Network failed', {
 			stack: 'root stack',
 		});
@@ -78,7 +78,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('continues through a stackless cause', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const rootCause = new CharacterizedError('NetworkError', 'Network failed', {
 			stack: 'root stack',
 		});
@@ -94,7 +94,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('stops at a non-Error cause', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const error = new CharacterizedError('RequestError', 'Request failed', {
 			stack: 'outer stack',
 		});
@@ -104,7 +104,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('does not repeat a self-referential cause', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const error = new CharacterizedError('RequestError', 'Request failed', {
 			stack: 'outer stack',
 		});
@@ -114,7 +114,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('stops at a repeated error in a longer cycle', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const first = new CharacterizedError('FirstError', 'First failed', {
 			stack: 'first stack',
 		});
@@ -135,7 +135,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('includes the outer error and 15 causes and omits the 16th', () => {
-		expect.hasAssertions();
+		expect.assertions(3);
 		let cause = new CharacterizedError('Cause17', 'Cause 17 failed', {
 			stack: 'cause 17 stack',
 		});
@@ -157,7 +157,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('preserves only the outer code', () => {
-		expect.hasAssertions();
+		expect.assertions(1);
 		const cause = new CharacterizedError('CauseError', 'Cause failed', {
 			stack: 'cause stack',
 		});
@@ -172,7 +172,7 @@ describe(serializeErrorToException, () => {
 	});
 
 	test('does not mutate the error chain', () => {
-		expect.hasAssertions();
+		expect.assertions(4);
 		const cause = new CharacterizedError('CauseError', 'Cause failed', {
 			stack: 'cause stack',
 		});
