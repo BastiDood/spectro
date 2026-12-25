@@ -130,3 +130,46 @@ export function resolveConfessionChannelId({ type, id, parent_id }: ChannelRefIn
 			UnsupportedConfessionChannelError.throwNew(type);
 	}
 }
+
+export interface ModalChannelContext {
+	channelId: Snowflake;
+	/** Both are `null` outside threads. */
+	isLockedThread: boolean | null;
+	threadTitle: string | null;
+}
+
+/** Describes the channel that a modal was submitted from. */
+export function resolveModalChannel({
+	type,
+	thread_metadata,
+	name,
+	id,
+}: Pick<Channel, 'id' | 'name' | 'thread_metadata' | 'type'>): ModalChannelContext {
+	switch (type) {
+		case CHANNEL_ANNOUNCEMENT_THREAD:
+		case CHANNEL_PUBLIC_THREAD:
+		case CHANNEL_PRIVATE_THREAD:
+			ok(typeof thread_metadata !== 'undefined');
+			ok(typeof name === 'string');
+			return {
+				channelId: id,
+				isLockedThread: thread_metadata.locked,
+				threadTitle: name,
+			};
+		case CHANNEL_DIRECT_MESSAGE:
+		case CHANNEL_GROUP_DIRECT_MESSAGE:
+		case CHANNEL_GUILD_ANNOUNCEMENT:
+		case CHANNEL_GUILD_CATEGORY:
+		case CHANNEL_GUILD_DIRECTORY:
+		case CHANNEL_GUILD_FORUM:
+		case CHANNEL_GUILD_MEDIA:
+		case CHANNEL_GUILD_STAGE_VOICE:
+		case CHANNEL_GUILD_TEXT:
+		case CHANNEL_GUILD_VOICE:
+			return {
+				channelId: id,
+				isLockedThread: null,
+				threadTitle: null,
+			};
+	}
+}

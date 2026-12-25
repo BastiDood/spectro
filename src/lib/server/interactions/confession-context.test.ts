@@ -3,6 +3,13 @@ import { describe, expect, test } from 'vitest';
 import {
 	CHANNEL_ANNOUNCEMENT_THREAD,
 	CHANNEL_DIRECT_MESSAGE,
+	CHANNEL_GROUP_DIRECT_MESSAGE,
+	CHANNEL_GUILD_ANNOUNCEMENT,
+	CHANNEL_GUILD_CATEGORY,
+	CHANNEL_GUILD_DIRECTORY,
+	CHANNEL_GUILD_FORUM,
+	CHANNEL_GUILD_MEDIA,
+	CHANNEL_GUILD_STAGE_VOICE,
 	CHANNEL_GUILD_TEXT,
 	CHANNEL_GUILD_VOICE,
 	CHANNEL_PRIVATE_THREAD,
@@ -12,8 +19,20 @@ import {
 import {
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
+	resolveModalChannel,
 	UnsupportedConfessionChannelError,
 } from './confession-context.ts';
+
+const UNSUPPORTED = [
+	CHANNEL_DIRECT_MESSAGE,
+	CHANNEL_GROUP_DIRECT_MESSAGE,
+	CHANNEL_GUILD_ANNOUNCEMENT,
+	CHANNEL_GUILD_CATEGORY,
+	CHANNEL_GUILD_DIRECTORY,
+	CHANNEL_GUILD_FORUM,
+	CHANNEL_GUILD_MEDIA,
+	CHANNEL_GUILD_STAGE_VOICE,
+] as const;
 
 describe(resolveConfessionChannelId, () => {
 	test('uses the text channel as the configured confession channel', () => {
@@ -52,15 +71,14 @@ describe(resolveConfessionChannelId, () => {
 		},
 	);
 
-	test('rejects unsupported channel types', () => {
-		expect.assertions(1);
-		expect(() =>
-			resolveConfessionChannelId({
-				id: '1012345678900020080',
-				parent_id: null,
-				type: CHANNEL_DIRECT_MESSAGE,
-			}),
-		).toThrow(UnsupportedConfessionChannelError);
+	test.for(UNSUPPORTED)('rejects the unsupported channel type %i', type => {
+		expect.assertions(2);
+		expect(() => resolveConfessionChannelId({ id: '100', type })).toThrow(
+			new UnsupportedConfessionChannelError(type),
+		);
+		expect(() => resolveConfessionDestination({ id: '100', type })).toThrow(
+			new UnsupportedConfessionChannelError(type),
+		);
 	});
 });
 
@@ -114,6 +132,35 @@ describe(resolveConfessionDestination, () => {
 				isLocked: true,
 				title: 'Anonymous discussion',
 			});
+		},
+	);
+});
+
+describe(resolveModalChannel, () => {
+	test.for([CHANNEL_GUILD_TEXT, CHANNEL_GUILD_VOICE, ...UNSUPPORTED] as const)(
+		'describes the channel type %i without a thread',
+		type => {
+			expect.assertions(1);
+			expect(resolveModalChannel({ id: '100', type })).toStrictEqual({
+				channelId: '100',
+				isLockedThread: null,
+				threadTitle: null,
+			});
+		},
+	);
+
+	test.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
+		'describes the thread type %s',
+		type => {
+			expect.assertions(1);
+			expect(
+				resolveModalChannel({
+					id: '200',
+					name: 'Title',
+					thread_metadata: { archived: false, locked: true },
+					type,
+				}),
+			).toStrictEqual({ channelId: '200', isLockedThread: true, threadTitle: 'Title' });
 		},
 	);
 });

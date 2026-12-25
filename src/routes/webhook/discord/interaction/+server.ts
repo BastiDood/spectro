@@ -10,6 +10,7 @@ import { handleModalSubmit } from '#lib/server/interactions/confess/submit.ts';
 import {
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
+	resolveModalChannel,
 } from '#lib/server/interactions/confession-context.ts';
 import { handleHelp } from '#lib/server/interactions/help/index.ts';
 import { handleInfo } from '#lib/server/interactions/info/index.ts';
@@ -19,22 +20,6 @@ import { handleResend } from '#lib/server/interactions/resend/index.ts';
 import { handleSetup } from '#lib/server/interactions/setup/index.ts';
 import { handleThreadReplyModal } from '#lib/server/interactions/thread-reply/index.ts';
 import { handleThread } from '#lib/server/interactions/thread/index.ts';
-import {
-	CHANNEL_ANNOUNCEMENT_THREAD,
-	CHANNEL_DIRECT_MESSAGE,
-	CHANNEL_GROUP_DIRECT_MESSAGE,
-	CHANNEL_GUILD_ANNOUNCEMENT,
-	CHANNEL_GUILD_CATEGORY,
-	CHANNEL_GUILD_DIRECTORY,
-	CHANNEL_GUILD_FORUM,
-	CHANNEL_GUILD_MEDIA,
-	CHANNEL_GUILD_STAGE_VOICE,
-	CHANNEL_GUILD_TEXT,
-	CHANNEL_GUILD_VOICE,
-	CHANNEL_PRIVATE_THREAD,
-	CHANNEL_PUBLIC_THREAD,
-	type Channel,
-} from '#lib/server/models/discord/channel.ts';
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 	RESPONSE_PONG,
@@ -251,46 +236,11 @@ async function handleInteraction(
 				interactionToken: interaction.token,
 				interactionId: interaction.id,
 				customId: interaction.data.custom_id,
-				channel: getModalChannelContext(interaction.channel),
+				channel: resolveModalChannel(interaction.channel),
 				authorId: interaction.member.user.id,
 				permissions: interaction.member.permissions,
 				components: interaction.data.components,
 				resolvedAttachments: interaction.data.resolved?.attachments,
 			});
-	}
-}
-
-function getModalChannelContext({
-	type,
-	thread_metadata,
-	name,
-	id,
-}: Pick<Channel, 'id' | 'name' | 'thread_metadata' | 'type'>) {
-	switch (type) {
-		case CHANNEL_ANNOUNCEMENT_THREAD:
-		case CHANNEL_PUBLIC_THREAD:
-		case CHANNEL_PRIVATE_THREAD:
-			ok(typeof thread_metadata !== 'undefined');
-			ok(typeof name === 'string');
-			return {
-				channelId: id,
-				isLockedThread: thread_metadata.locked,
-				threadTitle: name,
-			};
-		case CHANNEL_DIRECT_MESSAGE:
-		case CHANNEL_GROUP_DIRECT_MESSAGE:
-		case CHANNEL_GUILD_ANNOUNCEMENT:
-		case CHANNEL_GUILD_CATEGORY:
-		case CHANNEL_GUILD_DIRECTORY:
-		case CHANNEL_GUILD_FORUM:
-		case CHANNEL_GUILD_MEDIA:
-		case CHANNEL_GUILD_STAGE_VOICE:
-		case CHANNEL_GUILD_TEXT:
-		case CHANNEL_GUILD_VOICE:
-			return {
-				channelId: id,
-				isLockedThread: null,
-				threadTitle: null,
-			};
 	}
 }
