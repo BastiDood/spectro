@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
+import {
+	CREATE_PUBLIC_THREADS,
+	SEND_MESSAGES_IN_THREADS,
+} from '#lib/server/models/discord/permission.ts';
 
 import { handleThread } from '.';
 
 const THREAD_PERMISSIONS = BigInt(309237645312);
-const CREATE_PUBLIC_THREADS = 1n << 35n;
-const SEND_MESSAGES_IN_THREADS = 1n << 38n;
 
 describe('handleThread', () => {
 	it('rejects thread creation inside threads', () => {
@@ -24,7 +26,7 @@ describe('handleThread', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'Use `/confess` to post anonymously inside this thread.',
 			},
 		});
@@ -43,7 +45,7 @@ describe('handleThread', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'Anonymous threads are not supported in voice channels.',
 			},
 		});
@@ -62,7 +64,7 @@ describe('handleThread', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'You do not have permission to create public threads in this channel.',
 			},
 		});
@@ -81,7 +83,7 @@ describe('handleThread', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'You do not have permission to send messages in threads.',
 			},
 		});

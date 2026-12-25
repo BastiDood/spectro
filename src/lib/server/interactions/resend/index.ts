@@ -6,7 +6,7 @@ import { InteractionResponseType } from '#lib/server/models/discord/interaction-
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { InteractionApplicationCommandChatInputOptionType } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 import type { InteractionApplicationCommandChatInputOption } from '#lib/server/models/discord/interaction/application-command/chat-input/option/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -53,7 +53,7 @@ export async function handleResend(
 
 		return {
 			type: InteractionResponseType.DeferredChannelMessageWithSource,
-			data: { flags: MessageFlags.Ephemeral },
+			data: { flags: EPHEMERAL },
 		};
 	});
 }

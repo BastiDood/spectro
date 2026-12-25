@@ -2,7 +2,7 @@ import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ChannelLockdownEvent } from '#lib/server/inngest/functions/process-channel-lockdown/schema.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -38,7 +38,7 @@ export async function handleLockdown(
 
 		return {
 			type: InteractionResponseType.DeferredChannelMessageWithSource,
-			data: { flags: MessageFlags.Ephemeral },
+			data: { flags: EPHEMERAL },
 		};
 	});
 }

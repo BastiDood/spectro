@@ -20,7 +20,7 @@ import {
 	DiscordErrorCode,
 	parseDiscordErrorCode,
 } from '#lib/server/models/discord/errors.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -200,7 +200,7 @@ export const processConfessionVerdict = inngest.createFunction(
 								event.data.interactionToken,
 								{
 									content: verdictResult,
-									flags: MessageFlags.Ephemeral,
+									flags: EPHEMERAL,
 								},
 							);
 						} catch (cause) {
@@ -615,7 +615,7 @@ export const processConfessionVerdict = inngest.createFunction(
 							event.data.interactionToken,
 							{
 								content: result,
-								flags: MessageFlags.Ephemeral,
+								flags: EPHEMERAL,
 							},
 						);
 					} catch (cause) {

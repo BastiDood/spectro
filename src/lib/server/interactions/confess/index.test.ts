@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import { combineMasks } from '#lib/bits.ts';
 import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
+import {
+	SEND_MESSAGES,
+	SEND_MESSAGES_IN_THREADS,
+	MANAGE_THREADS,
+} from '#lib/server/models/discord/permission.ts';
 
 import { handleConfess } from '.';
-
-const SEND_MESSAGES = 1n << 11n;
-const SEND_MESSAGES_IN_THREADS = 1n << 38n;
-const MANAGE_THREADS = 1n << 34n;
 
 describe('handleConfess', () => {
 	it('rejects missing channel message permission', () => {
@@ -24,7 +26,7 @@ describe('handleConfess', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'You do not have permission to send confessions in this channel.',
 			},
 		});
@@ -83,7 +85,7 @@ describe('handleConfess', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'You do not have permission to send confessions in this thread.',
 			},
 		});
@@ -104,7 +106,7 @@ describe('handleConfess', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'You do not have permission to post anonymously in this locked thread.',
 			},
 		});
@@ -141,7 +143,7 @@ describe('handleConfess', () => {
 					isLocked: true,
 				},
 				'4012345678900020080',
-				SEND_MESSAGES_IN_THREADS | MANAGE_THREADS,
+				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
 			),
 		).toMatchObject({
 			type: InteractionResponseType.Modal,

@@ -5,7 +5,7 @@ import { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Channel } from '#lib/server/models/discord/channel.ts';
 import { Embed } from '#lib/server/models/discord/embed.ts';
 
-import { MessageBase, MessageFlags } from './base.ts';
+import { MessageBase } from './base.ts';
 import type { MessageComponent } from './component/index.ts';
 import type { MessageReference } from './reference/index.ts';
 
@@ -36,8 +36,8 @@ export interface CreateMessage {
 	content?: string;
 	nonce?: string;
 	enforce_nonce?: boolean;
-	/** Bitwise OR of {@linkcode MessageFlags} members. */
-	flags?: MessageFlags | (number & {});
+	/** Bitwise OR of the flags in `flags.ts`. */
+	flags?: number;
 	allowed_mentions?: Partial<AllowedMentions>;
 	embeds?: Embed[];
 	components?: MessageComponent[];

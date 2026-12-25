@@ -1,11 +1,16 @@
 import { strictEqual } from 'node:assert/strict';
 
+import { combineFlags } from '#lib/bits.ts';
 import { parsePublic } from '#lib/server/interactions/response-visibility.ts';
 import { InteractionApplicationCommandChatInputOption } from '#lib/server/models/discord/interaction/application-command/chat-input/option/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
 import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
 import { MessageComponentButtonStyle } from '#lib/server/models/discord/message/component/button/base.ts';
 import type { MessageComponent } from '#lib/server/models/discord/message/component/index.ts';
+import {
+	EPHEMERAL,
+	IS_COMPONENTS_V2,
+	SUPPRESS_NOTIFICATIONS,
+} from '#lib/server/models/discord/message/flags.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -111,11 +116,10 @@ export function handleHelp(
 			},
 		];
 
-		let flags = MessageFlags.IsComponentsV2 | MessageFlags.SuppressNotifications;
-		if (!isPublic) flags |= MessageFlags.Ephemeral;
+		const flags = combineFlags(IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS);
 
 		return {
-			flags,
+			flags: isPublic ? flags : combineFlags(flags, EPHEMERAL),
 			components,
 		};
 	});

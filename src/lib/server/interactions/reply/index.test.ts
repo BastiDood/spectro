@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import { combineMasks } from '#lib/bits.ts';
 import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
+import {
+	SEND_MESSAGES,
+	MANAGE_THREADS,
+	SEND_MESSAGES_IN_THREADS,
+} from '#lib/server/models/discord/permission.ts';
 
 import { handleReplyModal } from '.';
-
-const SEND_MESSAGES = 1n << 11n;
-const MANAGE_THREADS = 1n << 34n;
-const SEND_MESSAGES_IN_THREADS = 1n << 38n;
 
 describe('handleReplyModal', () => {
 	it('rejects target channel mismatches', () => {
@@ -26,7 +28,7 @@ describe('handleReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Reply channel 1012345678900020080 does not match target channel 4012345678900020080.',
 			},
@@ -48,7 +50,7 @@ describe('handleReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Permission failure send-messages: You do not have permission to send anonymous replies in this channel.',
 			},
@@ -114,7 +116,7 @@ describe('handleReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Permission failure send-messages-in-threads: You do not have permission to send anonymous replies in this thread.',
 			},
@@ -138,7 +140,7 @@ describe('handleReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Permission failure manage-threads: You do not have permission to reply anonymously in this locked thread.',
 			},
@@ -157,7 +159,7 @@ describe('handleReplyModal', () => {
 				'2012345678900020080',
 				'3012345678900020080',
 				'2012345678900020080',
-				SEND_MESSAGES_IN_THREADS | MANAGE_THREADS,
+				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
 			),
 		).toMatchObject({
 			type: InteractionResponseType.Modal,

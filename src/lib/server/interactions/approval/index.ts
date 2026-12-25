@@ -9,7 +9,7 @@ import {
 import { MalformedCustomIdFormatError } from '#lib/server/interactions/errors.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -54,7 +54,7 @@ export async function handleApproval(
 			return {
 				type: InteractionResponseType.ChannelMessageWithSource,
 				data: {
-					flags: MessageFlags.Ephemeral,
+					flags: EPHEMERAL,
 					content:
 						'You need the **"Manage Messages"** permission to approve/reject confessions.',
 				},

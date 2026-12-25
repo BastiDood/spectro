@@ -11,9 +11,9 @@ import {
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
 import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
 import type { ModalComponents } from '#lib/server/models/discord/message/component/modal/index.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	ATTACH_FILES,
 	MANAGE_THREADS,
@@ -153,7 +153,7 @@ export async function handleModalSubmit(
 				return {
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: {
-						flags: MessageFlags.Ephemeral,
+						flags: EPHEMERAL,
 						content: 'You do not have permission to send confessions in this channel.',
 					},
 				};
@@ -163,7 +163,7 @@ export async function handleModalSubmit(
 				return {
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: {
-						flags: MessageFlags.Ephemeral,
+						flags: EPHEMERAL,
 						content: 'You do not have permission to send confessions in this thread.',
 					},
 				};
@@ -171,7 +171,7 @@ export async function handleModalSubmit(
 				return {
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: {
-						flags: MessageFlags.Ephemeral,
+						flags: EPHEMERAL,
 						content: 'Spectro cannot confirm whether this thread is available.',
 					},
 				};
@@ -179,7 +179,7 @@ export async function handleModalSubmit(
 				return {
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: {
-						flags: MessageFlags.Ephemeral,
+						flags: EPHEMERAL,
 						content:
 							'You do not have permission to post anonymously in this locked thread.',
 					},
@@ -283,7 +283,7 @@ export async function handleModalSubmit(
 		span.setAttribute('spectro.inngest.event.ids', ids);
 		return {
 			type: InteractionResponseType.DeferredChannelMessageWithSource,
-			data: { flags: MessageFlags.Ephemeral },
+			data: { flags: EPHEMERAL },
 		};
 	});
 }

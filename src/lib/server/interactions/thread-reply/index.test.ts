@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
+import { combineMasks } from '#lib/bits.ts';
 import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
+import {
+	SEND_MESSAGES,
+	CREATE_PUBLIC_THREADS,
+	SEND_MESSAGES_IN_THREADS,
+} from '#lib/server/models/discord/permission.ts';
 
 import { handleThreadReplyModal } from '.';
 
-const SEND_MESSAGES = 1n << 11n;
-const CREATE_PUBLIC_THREADS = 1n << 35n;
-const SEND_MESSAGES_IN_THREADS = 1n << 38n;
-const THREAD_REPLY_PERMISSIONS = SEND_MESSAGES | CREATE_PUBLIC_THREADS | SEND_MESSAGES_IN_THREADS;
+const THREAD_REPLY_PERMISSIONS = combineMasks(
+	SEND_MESSAGES,
+	CREATE_PUBLIC_THREADS,
+	SEND_MESSAGES_IN_THREADS,
+);
 
 describe('handleThreadReplyModal', () => {
 	it('rejects recursive thread replies', () => {
@@ -28,7 +35,7 @@ describe('handleThreadReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'Use `/confess` to post anonymously inside this thread.',
 			},
 		});
@@ -49,7 +56,7 @@ describe('handleThreadReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content: 'Anonymous threads are not supported in voice channels.',
 			},
 		});
@@ -70,7 +77,7 @@ describe('handleThreadReplyModal', () => {
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Thread reply channel 1012345678900020080 does not match target channel 4012345678900020080.',
 			},
@@ -87,12 +94,12 @@ describe('handleThreadReplyModal', () => {
 				'1012345678900020080',
 				'3012345678900020080',
 				'1012345678900020080',
-				CREATE_PUBLIC_THREADS | SEND_MESSAGES_IN_THREADS,
+				combineMasks(CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS),
 			),
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Permission failure send-messages: You do not have permission to send anonymous replies in this channel.',
 			},
@@ -109,12 +116,12 @@ describe('handleThreadReplyModal', () => {
 				'1012345678900020080',
 				'3012345678900020080',
 				'1012345678900020080',
-				SEND_MESSAGES | SEND_MESSAGES_IN_THREADS,
+				combineMasks(SEND_MESSAGES, SEND_MESSAGES_IN_THREADS),
 			),
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Permission failure create-public-threads: You do not have permission to create public threads in this channel.',
 			},
@@ -131,12 +138,12 @@ describe('handleThreadReplyModal', () => {
 				'1012345678900020080',
 				'3012345678900020080',
 				'1012345678900020080',
-				SEND_MESSAGES | CREATE_PUBLIC_THREADS,
+				combineMasks(SEND_MESSAGES, CREATE_PUBLIC_THREADS),
 			),
 		).toEqual({
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
-				flags: MessageFlags.Ephemeral,
+				flags: EPHEMERAL,
 				content:
 					'Permission failure send-messages-in-threads: You do not have permission to send messages in threads.',
 			},

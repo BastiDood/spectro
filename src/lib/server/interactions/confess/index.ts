@@ -9,7 +9,7 @@ import {
 } from '#lib/server/interactions/confession-context.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	MANAGE_THREADS,
 	SEND_MESSAGES,
@@ -46,7 +46,7 @@ export function handleConfess(
 						return {
 							type: InteractionResponseType.ChannelMessageWithSource,
 							data: {
-								flags: MessageFlags.Ephemeral,
+								flags: EPHEMERAL,
 								content:
 									'You do not have permission to send confessions in this channel.',
 							},
@@ -59,7 +59,7 @@ export function handleConfess(
 						return {
 							type: InteractionResponseType.ChannelMessageWithSource,
 							data: {
-								flags: MessageFlags.Ephemeral,
+								flags: EPHEMERAL,
 								content:
 									'You do not have permission to send confessions in this thread.',
 							},
@@ -68,7 +68,7 @@ export function handleConfess(
 						return {
 							type: InteractionResponseType.ChannelMessageWithSource,
 							data: {
-								flags: MessageFlags.Ephemeral,
+								flags: EPHEMERAL,
 								content:
 									'You do not have permission to post anonymously in this locked thread.',
 							},
@@ -86,7 +86,7 @@ export function handleConfess(
 		if (error instanceof UnsupportedConfessionChannelError)
 			return {
 				type: InteractionResponseType.ChannelMessageWithSource,
-				data: { flags: MessageFlags.Ephemeral, content: error.message },
+				data: { flags: EPHEMERAL, content: error.message },
 			};
 		throw error;
 	}

@@ -9,10 +9,10 @@ import {
 import { DiscordErrorCode } from '#lib/server/models/discord/errors.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseModal } from '#lib/server/models/discord/interaction-response/modal/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
 import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
 import { MessageComponentButtonStyle } from '#lib/server/models/discord/message/component/button/base.ts';
 import { MessageComponentTextInputStyle } from '#lib/server/models/discord/message/component/text-input/index.ts';
+import { SUPPRESS_NOTIFICATIONS } from '#lib/server/models/discord/message/flags.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 import { MessageReferenceType } from '#lib/server/models/discord/message/reference/base.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
@@ -447,7 +447,7 @@ export function createLogPayload(
 	}
 
 	const params: CreateMessage = {
-		flags: MessageFlags.SuppressNotifications,
+		flags: SUPPRESS_NOTIFICATIONS,
 		allowed_mentions: { parse: [AllowedMentionType.Users] },
 		embeds: [
 			{

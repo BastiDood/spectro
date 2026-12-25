@@ -8,7 +8,7 @@ import {
 } from '#lib/server/interactions/confession-context.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseMessage } from '#lib/server/models/discord/interaction-response/message/index.ts';
-import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	CREATE_PUBLIC_THREADS,
 	SEND_MESSAGES,
@@ -140,7 +140,7 @@ function renderThreadReplyModal(
 				return {
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: {
-						flags: MessageFlags.Ephemeral,
+						flags: EPHEMERAL,
 						content: 'Anonymous threads are not supported in voice channels.',
 					},
 				} satisfies InteractionResponseMessage;
@@ -191,7 +191,7 @@ export function handleThreadReplyModal(
 			);
 			return {
 				type: InteractionResponseType.ChannelMessageWithSource,
-				data: { flags: MessageFlags.Ephemeral, content: error.message },
+				data: { flags: EPHEMERAL, content: error.message },
 			} satisfies InteractionResponseMessage;
 		}
 		throw error;
