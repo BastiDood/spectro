@@ -1,3 +1,5 @@
+import { ok } from 'node:assert/strict';
+
 import { aliasedTable, and, eq, sql } from 'drizzle-orm';
 
 import { AssertionError, assertOptional, assertSingle } from '#lib/server/assert.ts';
@@ -253,13 +255,12 @@ export async function discardConfession(
 			'spectro.confession.id': confessionId.toString(),
 		});
 
-		const { rowCount } = await db
+		const { rowCount = null } = await db
 			.delete(schema.confession)
 			.where(eq(schema.confession.internalId, internalId));
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
 			case 0:
 				// An earlier attempt already committed.
 				return;
@@ -391,15 +392,14 @@ async function insertPendingChannelThreadTitle(
 			'spectro.pending.channel.thread.id': pendingChannelThreadId.toString(),
 		});
 
-		const { rowCount } = await db.insert(schema.pendingChannelThreadTitle).values({
+		const { rowCount = null } = await db.insert(schema.pendingChannelThreadTitle).values({
 			confessionInternalId,
 			pendingChannelThreadId,
 			title,
 		});
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
 			case 1:
 				return;
 			default:
@@ -560,7 +560,7 @@ async function insertAttachmentData(
 			'spectro.confession.internal.id': confessionInternalId.toString(),
 		});
 
-		const { rowCount } = await db.insert(schema.ephemeralAttachment).values({
+		const { rowCount = null } = await db.insert(schema.ephemeralAttachment).values({
 			id: BigInt(ephemeralAttachment.id),
 			confessionInternalId,
 			filename: ephemeralAttachment.filename,
@@ -568,10 +568,9 @@ async function insertAttachmentData(
 			url: ephemeralAttachment.url,
 			proxyUrl: ephemeralAttachment.proxy_url,
 		});
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
 			case 1:
 				break;
 			default:
@@ -592,7 +591,7 @@ export async function upsertDurableAttachmentData(
 			'spectro.durable.message.id': durableAttachment.messageId,
 			'spectro.durable.channel.id': durableAttachment.channelId,
 		});
-		const { rowCount } = await db
+		const { rowCount = null } = await db
 			.insert(schema.durableAttachment)
 			.values({
 				id: BigInt(durableAttachment.id),
@@ -620,6 +619,7 @@ export async function upsertDurableAttachmentData(
 					width: sql`excluded.${sql.raw(schema.durableAttachment.width.name)}`,
 				},
 			});
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 	});
 }

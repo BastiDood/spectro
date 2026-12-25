@@ -1,3 +1,5 @@
+import { ok } from 'node:assert/strict';
+
 import { eq } from 'drizzle-orm';
 
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
@@ -15,14 +17,13 @@ export async function resetLogChannel(db: Interface, channelId: bigint) {
 	return await tracer.asyncSpan('reset-log-channel', async span => {
 		span.setAttribute('spectro.channel.id', channelId.toString());
 
-		const { rowCount } = await db
+		const { rowCount = null } = await db
 			.update(schema.channel)
 			.set({ logChannelId: null })
 			.where(eq(schema.channel.id, channelId));
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
 			case 0:
 				span.setAttribute('spectro.log_channel.reset', false);
 				logger.debug(

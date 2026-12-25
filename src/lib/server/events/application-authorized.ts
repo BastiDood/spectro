@@ -1,3 +1,5 @@
+import { ok } from 'node:assert/strict';
+
 import { db } from '#lib/server/database/index.ts';
 import { guild } from '#lib/server/database/models/schema.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
@@ -11,13 +13,12 @@ export async function handleApplicationAuthorized(createdAt: Date, guildId: Snow
 		span.setAttribute('spectro.discord.guild.id', guildId);
 		await tracer.asyncSpan('insert-guild', async span => {
 			span.setAttribute('spectro.discord.guild.id', guildId);
-			const { rowCount } = await db
+			const { rowCount = null } = await db
 				.insert(guild)
 				.values({ id: BigInt(guildId), createdAt })
 				.onConflictDoNothing({ target: guild.id });
-			if (rowCount !== null) {
-				span.setAttribute('spectro.database.affected_row_count', rowCount);
-			}
+			ok(rowCount !== null);
+			span.setAttribute('spectro.database.affected_row_count', rowCount);
 		});
 	});
 }

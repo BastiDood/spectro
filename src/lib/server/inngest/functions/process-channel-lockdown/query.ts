@@ -1,3 +1,5 @@
+import { ok } from 'node:assert/strict';
+
 import { eq } from 'drizzle-orm';
 
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
@@ -18,14 +20,13 @@ export async function disableConfessionChannel(db: Interface, channelId: bigint,
 			'spectro.channel.disabled_at': disabledAt.toISOString(),
 		});
 
-		const { rowCount } = await db
+		const { rowCount = null } = await db
 			.update(schema.channel)
 			.set({ disabledAt })
 			.where(eq(schema.channel.id, channelId));
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
 			case 0:
 				span.setAttribute('spectro.confession_channel.disabled', false);
 				logger.debug(

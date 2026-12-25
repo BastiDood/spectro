@@ -2,9 +2,9 @@ import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 
 import type * as schema from './schema.ts';
 
-/** The only driver-specific result that queries may read. */
+/** The only driver-specific result that queries may read. Drivers report no count for statements such as `SET`. */
 interface QueryResultHKT extends PgQueryResultHKT {
-	type: { rowCount: number | null };
+	type: { rowCount?: number | null };
 }
 
 /** A client for any PostgreSQL driver. */

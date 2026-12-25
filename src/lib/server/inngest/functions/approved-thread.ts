@@ -1,3 +1,5 @@
+import { ok } from 'node:assert/strict';
+
 import { aliasedTable, and, eq, sql } from 'drizzle-orm';
 
 import { assertSingle } from '#lib/server/assert.ts';
@@ -48,14 +50,13 @@ export async function resolveApprovedChannelThread(
 			return existing.approved;
 		}
 
-		const { rowCount } = await db.insert(schema.approvedChannelThread).values({
+		const { rowCount = null } = await db.insert(schema.approvedChannelThread).values({
 			confessionInternalId,
 			threadId,
 		});
-		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		ok(rowCount !== null);
+		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
-			case null:
-				return UnexpectedRowCountDatabaseError.throwNew();
 			case 1:
 				span.setAttribute('spectro.approved_channel_thread.resolution', 'created');
 				return {
