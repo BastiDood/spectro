@@ -1,6 +1,5 @@
 import type { InteractionApplicationCommandType } from '#lib/server/models/discord/interaction/application-command/base.ts';
 import type { InteractionApplicationCommandChatInputOptionType } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
-import type { MessageComponentButtonStyle } from '#lib/server/models/discord/message/component/button/base.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 const SERVICE_NAME = 'webhook.interaction.error';
@@ -104,49 +103,6 @@ export class UnexpectedSetupOptionTypeError extends Error {
 			error.message,
 			'spectro.discord.interaction.command_option_type.unexpected.exception',
 			{ attributes: { 'spectro.discord.command_option.type': error.optionType }, error },
-		);
-		throw error;
-	}
-}
-
-export class UnexpectedDiscordErrorCodeError extends Error {
-	override name = 'UnexpectedDiscordErrorCodeError';
-	readonly code: number;
-
-	constructor(code: number, options?: ErrorOptions) {
-		super(`Unexpected Discord error code: ${code}.`, options);
-		this.code = code;
-	}
-
-	static throwNew(code: number): never {
-		const error = new UnexpectedDiscordErrorCodeError(code);
-		logger.error(
-			error.message,
-			'spectro.discord.interaction.discord_error_code.unexpected.exception',
-			{ attributes: { 'spectro.discord.error.code': error.code }, error },
-		);
-		throw error;
-	}
-}
-
-export class UnexpectedMessageComponentButtonStyleError extends Error {
-	override name = 'UnexpectedMessageComponentButtonStyleError';
-	readonly style: MessageComponentButtonStyle;
-
-	constructor(style: MessageComponentButtonStyle, options?: ErrorOptions) {
-		super(`Unexpected message component button style: ${style}.`, options);
-		this.style = style;
-	}
-
-	static throwNew(style: MessageComponentButtonStyle): never {
-		const error = new UnexpectedMessageComponentButtonStyleError(style);
-		logger.error(
-			error.message,
-			'spectro.discord.interaction.message_component_button_style.unexpected.exception',
-			{
-				attributes: { 'spectro.discord.message_component_button.style': error.style },
-				error,
-			},
 		);
 		throw error;
 	}
