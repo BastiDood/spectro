@@ -3,11 +3,13 @@ import { ok } from 'node:assert/strict';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ChannelSetupEvent } from '#lib/server/inngest/functions/process-channel-setup/schema.ts';
 import type { ChannelRefInput } from '#lib/server/interactions/confession-context.ts';
+import { assertPermission } from '#lib/server/interactions/permission.ts';
 import type { Channel } from '#lib/server/models/discord/channel.ts';
 import { RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import type { InteractionApplicationCommandChatInputOption } from '#lib/server/models/discord/interaction/application-command/chat-input/option/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
+import { MANAGE_CHANNELS } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -21,6 +23,7 @@ interface SetupRequest {
 	applicationId: Snowflake;
 	interactionToken: string;
 	interactionId: Snowflake;
+	permissions: bigint;
 	resolvedChannels: Record<string, Pick<Channel, 'type'>>;
 	guildId: Snowflake;
 	channel: ChannelRefInput;
@@ -33,6 +36,7 @@ export async function handleSetup({
 	applicationId,
 	interactionToken,
 	interactionId,
+	permissions,
 	resolvedChannels,
 	guildId,
 	channel,
@@ -45,6 +49,8 @@ export async function handleSetup({
 			'spectro.discord.channel.id': channel.id,
 			'spectro.moderator.id': moderatorId,
 		});
+
+		assertPermission(permissions, MANAGE_CHANNELS);
 
 		const {
 			logChannelId,

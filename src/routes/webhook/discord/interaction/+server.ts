@@ -3,7 +3,6 @@ import { ok, strictEqual } from 'node:assert/strict';
 import { DISCORD_PUBLIC_KEY } from '$app/env/private';
 import { parse } from 'valibot';
 
-import { hasAllFlags } from '#lib/bits.ts';
 import { handleApproval } from '#lib/server/interactions/approval/index.ts';
 import { handleConfess } from '#lib/server/interactions/confess/index.ts';
 import { handleModalSubmit } from '#lib/server/interactions/confess/submit.ts';
@@ -39,7 +38,6 @@ import {
 } from '#lib/server/models/discord/interaction/base.ts';
 import { Interaction } from '#lib/server/models/discord/interaction/index.ts';
 import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/base.ts';
-import { MANAGE_CHANNELS, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 import { verifyWebhookRequest } from '#lib/server/webhook/verify.ts';
@@ -117,12 +115,12 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-							ok(hasAllFlags(interaction.member.permissions, MANAGE_CHANNELS));
 							return await handleSetup({
 								timestamp,
 								applicationId: interaction.application_id,
 								interactionToken: interaction.token,
 								interactionId: interaction.id,
+								permissions: interaction.member.permissions,
 								resolvedChannels: interaction.data.resolved.channels,
 								guildId: interaction.guild_id,
 								channel: interaction.channel,
@@ -133,12 +131,12 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-							ok(hasAllFlags(interaction.member.permissions, MANAGE_CHANNELS));
 							return await handleLockdown({
 								timestamp,
 								applicationId: interaction.application_id,
 								interactionToken: interaction.token,
 								interactionId: interaction.id,
+								permissions: interaction.member.permissions,
 								channelId: resolveConfessionChannelId(interaction.channel),
 								moderatorId: interaction.member.user.id,
 							});
@@ -146,7 +144,6 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-							ok(hasAllFlags(interaction.member.permissions, MANAGE_MESSAGES));
 							return await handleResend({
 								timestamp,
 								applicationId: interaction.application_id,

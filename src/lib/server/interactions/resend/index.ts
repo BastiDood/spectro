@@ -1,9 +1,11 @@
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ConfessionResendEvent } from '#lib/server/inngest/functions/process-confession-resend/schema.ts';
+import { assertPermission } from '#lib/server/interactions/permission.ts';
 import { RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import type { InteractionApplicationCommandChatInputOption } from '#lib/server/models/discord/interaction/application-command/chat-input/option/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
+import { MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -34,6 +36,8 @@ export async function handleResend({
 	options,
 }: ResendRequest) {
 	return await tracer.asyncSpan('handle-resend', async span => {
+		assertPermission(permissions, MANAGE_MESSAGES);
+
 		const confessionId = parseConfessionId(options);
 		span.setAttributes({
 			'spectro.discord.channel.id': channelId,
