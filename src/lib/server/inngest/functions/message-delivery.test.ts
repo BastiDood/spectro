@@ -8,7 +8,11 @@ import {
 	ERROR_UNKNOWN_WEBHOOK,
 } from '#lib/server/models/discord/errors.ts';
 
-import { classifyDeliveryFailure, describeLogFailure } from './message-delivery.ts';
+import {
+	classifyDeliveryFailure,
+	describeLogFailure,
+	getUndeliverableMessage,
+} from './message-delivery.ts';
 
 describe(classifyDeliveryFailure, () => {
 	test.for([ERROR_UNKNOWN_CHANNEL, ERROR_MISSING_ACCESS, ERROR_MISSING_PERMISSIONS])(
@@ -58,5 +62,26 @@ describe(describeLogFailure, () => {
 				'Confession #42 has been published, but Spectro cannot access the log channel.',
 			resetLogChannelId: null,
 		});
+	});
+});
+
+describe(getUndeliverableMessage, () => {
+	test.for([
+		{ code: ERROR_UNKNOWN_CHANNEL, reason: 'the confession channel no longer exists' },
+		{ code: ERROR_MISSING_ACCESS, reason: 'Spectro cannot access the confession channel' },
+		{
+			code: ERROR_MISSING_PERMISSIONS,
+			reason: "Spectro doesn't have permission to send messages in the confession channel",
+		},
+	] as const)('explains code $code', ({ code, reason }) => {
+		expect.assertions(1);
+		expect(
+			getUndeliverableMessage(code, {
+				label: 'Confession',
+				confessionId: '42',
+				channel: 'confession channel',
+				status: 'submitted',
+			}),
+		).toBe(`Confession #42 has been submitted, but ${reason}.`);
 	});
 });

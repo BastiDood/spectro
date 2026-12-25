@@ -314,6 +314,151 @@ describe(createLogPayload, () => {
 	});
 });
 
+const IMAGE = {
+	id: '700',
+	filename: 'photo.png',
+	contentType: 'image/png',
+	url: 'https://cdn.discordapp.com/attachments/1/700/photo.png',
+	proxyUrl: 'https://media.discordapp.net/attachments/1/700/photo.png',
+	height: 20,
+	width: 10,
+};
+
+describe('confession embeds', () => {
+	test('converts the stored color bits', () => {
+		expect.assertions(1);
+		const channel = { ...confession.channel, color: '000000001111111100000000' };
+		const { embeds } = createConfessionPayload({ ...confession, channel, attachment: null });
+		const { color } = getEmbed(embeds);
+		expect(color).toBe(0x00_ff_00);
+	});
+
+	test('replies to the parent message', () => {
+		expect.assertions(1);
+		const { message_reference } = createConfessionPayload({
+			...confession,
+			parentMessageId: '600',
+			attachment: null,
+		});
+		expect(message_reference).toStrictEqual({
+			type: 0,
+			message_id: '600',
+			fail_if_not_exists: false,
+		});
+	});
+
+	test('omits unknown image dimensions', () => {
+		expect.assertions(1);
+		const attachment = { ...IMAGE, height: null, width: null };
+		const { embeds } = createConfessionPayload({ ...confession, attachment });
+		const { image } = getEmbed(embeds);
+		expect(image).toStrictEqual({ url: IMAGE.url });
+	});
+
+	test('links an attachment without a content type', () => {
+		expect.assertions(1);
+		const attachment = { ...IMAGE, contentType: null };
+		const { embeds } = createConfessionPayload({ ...confession, attachment });
+		const { fields } = getEmbed(embeds);
+		expect(fields).toStrictEqual([{ name: 'Attachment', value: IMAGE.url, inline: true }]);
+	});
+});
+
+describe('log embeds', () => {
+	const timestamp = new Date('2026-05-16T00:00:00.000Z');
+
+	test.for([
+		{
+			mode: { type: 'pending', internalId: 9n },
+			color: 0xf7_95_1d,
+			dated: confession.createdAt,
+		},
+		{ mode: { type: 'published' }, color: 0x2d_7d_46, dated: confession.createdAt },
+		{
+			mode: { type: 'resent', moderatorId: 8n, timestamp },
+			color: 0x63_67_b5,
+			dated: timestamp.toISOString(),
+		},
+		{
+			mode: { type: 'verdict-approved', moderatorId: 8n, timestamp },
+			color: 0x2d_7d_46,
+			dated: timestamp.toISOString(),
+		},
+		{
+			mode: { type: 'verdict-deleted', moderatorId: 8n, timestamp },
+			color: 0xed_42_45,
+			dated: timestamp.toISOString(),
+		},
+	] as const)('colors and dates a $mode.type log', ({ mode, color, dated }) => {
+		expect.assertions(1);
+		const { embeds } = createLogPayload(logConfession, mode);
+		expect(getEmbed(embeds)).toMatchObject({ color, timestamp: dated });
+	});
+
+	test('offers the verdict buttons only while a confession is pending', () => {
+		expect.assertions(3);
+		const { components } = createLogPayload(logConfession, { type: 'pending', internalId: 9n });
+		expect(components).toMatchObject([
+			{ components: [{ custom_id: 'publish:9' }, { custom_id: 'delete:9' }] },
+		]);
+
+		const published = createLogPayload(logConfession, { type: 'published' });
+		expect(published).not.toHaveProperty('components');
+
+		const mode = { type: 'resent', moderatorId: 8n, timestamp } as const;
+		expect(createLogPayload(logConfession, mode)).not.toHaveProperty('components');
+	});
+
+	test('shows the durable copy of an image', () => {
+		expect.assertions(1);
+		const { embeds } = createLogPayload(
+			{ ...logConfession, attachment: IMAGE },
+			{ type: 'published' },
+			'attachment://photo.png',
+		);
+		const { image } = getEmbed(embeds);
+		expect(image).toStrictEqual({
+			url: 'attachment://photo.png',
+			height: 20,
+			width: 10,
+		});
+	});
+
+	test('omits unknown dimensions of the durable image', () => {
+		expect.assertions(1);
+		const { embeds } = createLogPayload(
+			{ ...logConfession, attachment: { ...IMAGE, height: null, width: null } },
+			{ type: 'published' },
+			'attachment://photo.png',
+		);
+		const { image } = getEmbed(embeds);
+		expect(image).toStrictEqual({ url: 'attachment://photo.png' });
+	});
+
+	test.for([
+		{ scenario: 'no durable copy', attachment: IMAGE, args: [] },
+		{
+			scenario: 'another file type',
+			attachment: { ...IMAGE, contentType: 'application/pdf' },
+			args: ['attachment://photo.png'],
+		},
+		{
+			scenario: 'no content type',
+			attachment: { ...IMAGE, contentType: null },
+			args: ['attachment://photo.png'],
+		},
+	] as const)('shows no image for an attachment with $scenario', ({ attachment, args }) => {
+		expect.assertions(1);
+		const { embeds } = createLogPayload(
+			{ ...logConfession, attachment },
+			{ type: 'published' },
+			...args,
+		);
+		const { image } = getEmbed(embeds);
+		expect(image).toBeUndefined();
+	});
+});
+
 function getEmbed(embeds: CreateMessage['embeds']) {
 	return assertSingle(embeds ?? []);
 }

@@ -151,4 +151,46 @@ describe(extractDurableAttachmentMetadata, () => {
 
 		expect(() => extractDurableAttachmentMetadata(message)).toThrow(NodeAssertionError);
 	});
+
+	test('keeps unknown details of an attachment unknown', () => {
+		expect.assertions(1);
+		expect(
+			extractDurableAttachmentMetadata({
+				id: '1',
+				channel_id: '2',
+				attachments: [
+					{
+						id: '3',
+						filename: 'notes.txt',
+						size: 5,
+						url: 'https://cdn.discordapp.com/attachments/2/3/notes.txt',
+						proxy_url: 'https://media.discordapp.net/attachments/2/3/notes.txt',
+					},
+				],
+			}),
+		).toMatchObject({ contentType: null, height: null, width: null });
+	});
+
+	test('keeps unknown details of an embed image unknown', () => {
+		expect.assertions(1);
+		expect(
+			extractDurableAttachmentMetadata({
+				id: '1',
+				channel_id: '2',
+				embeds: [
+					{
+						image: {
+							url: 'https://cdn.discordapp.com/attachments/2/3/photo.png',
+							proxy_url: 'https://media.discordapp.net/attachments/2/3/photo.png',
+						},
+					},
+				],
+			}),
+		).toMatchObject({ contentType: null, height: null, width: null });
+	});
+
+	test('finds nothing in a message without attachments and embeds', () => {
+		expect.assertions(1);
+		expect(extractDurableAttachmentMetadata({ id: '1', channel_id: '2' })).toBeNull();
+	});
 });

@@ -2,8 +2,11 @@ import { describe, expect, test } from 'vitest';
 
 import {
 	ERROR_MAX_ACTIVE_THREADS_REACHED,
+	ERROR_MISSING_ACCESS,
 	ERROR_MISSING_PERMISSIONS,
 	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
+	ERROR_THREAD_LOCKED,
+	ERROR_UNKNOWN_CHANNEL,
 	ERROR_UNKNOWN_WEBHOOK,
 } from '#lib/server/models/discord/errors.ts';
 
@@ -37,6 +40,21 @@ describe(recoverThreadCreation, () => {
 			code: ERROR_MISSING_PERMISSIONS,
 			content:
 				'Confession #42 has been submitted, but Spectro does not have permission to create the thread.',
+		},
+		{
+			code: ERROR_UNKNOWN_CHANNEL,
+			content:
+				'Confession #42 has been submitted, but the channel for the Discord thread no longer exists.',
+		},
+		{
+			code: ERROR_MISSING_ACCESS,
+			content:
+				'Confession #42 has been submitted, but Spectro cannot access the channel to create a thread.',
+		},
+		{
+			code: ERROR_THREAD_LOCKED,
+			content:
+				'Confession #42 has been submitted, but Discord rejected the thread because it is locked.',
 		},
 	])('explains the refusal for code $code', ({ code, content }) => {
 		expect.assertions(1);
