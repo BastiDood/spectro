@@ -2,6 +2,7 @@ import { boolean, type InferOutput, nullable, object, optional, string } from 'v
 
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type Emoji = InferOutput<typeof Emoji>;
 export const Emoji = object({
 	id: optional(nullable(Snowflake)),
 	name: nullable(string()),
@@ -10,5 +11,3 @@ export const Emoji = object({
 	animated: optional(boolean()),
 	available: optional(boolean()),
 });
-
-export type Emoji = InferOutput<typeof Emoji>;

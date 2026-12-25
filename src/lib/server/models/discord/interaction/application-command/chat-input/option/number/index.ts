@@ -5,12 +5,11 @@ import {
 	InteractionApplicationCommandChatInputOptionBase,
 } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 
+export type InteractionApplicationCommandChatInputOptionNumber = InferOutput<
+	typeof InteractionApplicationCommandChatInputOptionNumber
+>;
 export const InteractionApplicationCommandChatInputOptionNumber = object({
 	...InteractionApplicationCommandChatInputOptionBase.entries,
 	type: literal(OPTION_NUMBER),
 	value: number(),
 });
-
-export type InteractionApplicationCommandChatInputOptionNumber = InferOutput<
-	typeof InteractionApplicationCommandChatInputOptionNumber
->;

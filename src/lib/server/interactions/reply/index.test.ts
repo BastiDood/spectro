@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
 import {
@@ -14,8 +14,9 @@ import {
 
 import { handleReplyModal } from '.';
 
-describe('handleReplyModal', () => {
-	it('rejects target channel mismatches', () => {
+describe(handleReplyModal, () => {
+	test('rejects target channel mismatches', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {
@@ -27,7 +28,7 @@ describe('handleReplyModal', () => {
 				messageChannelId: '4012345678900020080',
 				permissions: SEND_MESSAGES,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -37,7 +38,8 @@ describe('handleReplyModal', () => {
 		});
 	});
 
-	it('rejects missing channel message permission', () => {
+	test('rejects missing channel message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {
@@ -49,7 +51,7 @@ describe('handleReplyModal', () => {
 				messageChannelId: '1012345678900020080',
 				permissions: 0n,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -59,7 +61,8 @@ describe('handleReplyModal', () => {
 		});
 	});
 
-	it('opens a channel reply modal', () => {
+	test('opens a channel reply modal', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {
@@ -80,7 +83,8 @@ describe('handleReplyModal', () => {
 		});
 	});
 
-	it('opens a voice channel reply modal', () => {
+	test('opens a voice channel reply modal', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {
@@ -101,7 +105,8 @@ describe('handleReplyModal', () => {
 		});
 	});
 
-	it('rejects missing thread message permission', () => {
+	test('rejects missing thread message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {
@@ -115,7 +120,7 @@ describe('handleReplyModal', () => {
 				messageChannelId: '2012345678900020080',
 				permissions: SEND_MESSAGES,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -125,7 +130,8 @@ describe('handleReplyModal', () => {
 		});
 	});
 
-	it('rejects locked threads without manage thread permission', () => {
+	test('rejects locked threads without manage thread permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {
@@ -139,7 +145,7 @@ describe('handleReplyModal', () => {
 				messageChannelId: '2012345678900020080',
 				permissions: SEND_MESSAGES_IN_THREADS,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -149,7 +155,8 @@ describe('handleReplyModal', () => {
 		});
 	});
 
-	it('opens a thread reply modal', () => {
+	test('opens a thread reply modal', () => {
+		expect.hasAssertions();
 		expect(
 			handleReplyModal({
 				destination: {

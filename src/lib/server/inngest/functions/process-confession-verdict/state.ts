@@ -8,9 +8,11 @@ const logger = Logger.byName(SERVICE_NAME);
 
 export class MissingVerdictDispatchConfessionError extends NonRetriableError {
 	override name = 'MissingVerdictDispatchConfessionError';
+	readonly internalId: string;
 
-	constructor(public readonly internalId: string) {
+	constructor(internalId: string) {
 		super(`Confession ${internalId} was not found for dispatch.`);
+		this.internalId = internalId;
 	}
 
 	static throwNew(internalId: string): never {
@@ -26,9 +28,11 @@ export class MissingVerdictDispatchConfessionError extends NonRetriableError {
 
 export class UnavailableApprovedThreadDestinationError extends NonRetriableError {
 	override name = 'UnavailableApprovedThreadDestinationError';
+	readonly confessionId: string;
 
-	constructor(public readonly confessionId: string) {
+	constructor(confessionId: string) {
 		super(`Approved thread destination is unavailable for confession ${confessionId}.`);
+		this.confessionId = confessionId;
 	}
 
 	static throwNew(confessionId: string): never {
@@ -258,14 +262,20 @@ export interface ApprovedConfession {
 	attachment: SerializedAttachment | null;
 }
 
-export function serializeLoadedApprovedConfession(
-	loaded: ApprovedConfessionState,
-): LoadedApprovedConfession {
-	const { pendingThread } = loaded;
-
+export function serializeLoadedApprovedConfession({
+	attachment: loadedAttachment,
+	authorId,
+	channel,
+	channelId,
+	confessionId,
+	content,
+	createdAt,
+	parentMessageId,
+	pendingThread,
+}: ApprovedConfessionState): LoadedApprovedConfession {
 	let attachment: SerializedAttachment | null = null;
-	if (loaded.attachment !== null) {
-		const { durable } = loaded.attachment;
+	if (loadedAttachment !== null) {
+		const { durable } = loadedAttachment;
 		attachment = {
 			id: durable.id.toString(),
 			filename: durable.filename,
@@ -278,25 +288,26 @@ export function serializeLoadedApprovedConfession(
 	}
 
 	let loadedPendingThread: LoadedPendingThread | null = null;
-	if (pendingThread !== null)
+	if (pendingThread !== null) {
 		loadedPendingThread = {
 			id: pendingThread.id.toString(),
 			title: pendingThread.title,
 			parentMessageId: pendingThread.parentMessageId?.toString() ?? null,
 			approvedThreadId: pendingThread.approved?.threadId.toString() ?? null,
 		};
+	}
 
 	return {
-		confessionId: loaded.confessionId.toString(),
-		channelId: loaded.channelId.toString(),
-		authorId: loaded.authorId.toString(),
-		content: loaded.content,
-		createdAt: loaded.createdAt.toISOString(),
-		parentMessageId: loaded.parentMessageId?.toString() ?? null,
+		confessionId: confessionId.toString(),
+		channelId: channelId.toString(),
+		authorId: authorId.toString(),
+		content,
+		createdAt: createdAt.toISOString(),
+		parentMessageId: parentMessageId?.toString() ?? null,
 		channel: {
-			guildId: loaded.channel.guildId.toString(),
-			label: loaded.channel.label,
-			color: loaded.channel.color,
+			guildId: channel.guildId.toString(),
+			label: channel.label,
+			color: channel.color,
 		},
 		pendingThread: loadedPendingThread,
 		attachment,
@@ -304,49 +315,61 @@ export function serializeLoadedApprovedConfession(
 }
 
 export function serializeDeletedLogConfession(
-	confession: ConfessionVerdictConfessionState,
+	{
+		attachment: verdictAttachment,
+		authorId,
+		channelId,
+		color,
+		confessionId,
+		guildId,
+		label,
+		content,
+		parentMessageId,
+		thread: verdictThread,
+	}: ConfessionVerdictConfessionState,
 	createdAt: Date,
 ): ConfessionVerdictLogConfession {
-	let publishChannelId = confession.channelId.toString();
+	let publishChannelId = channelId.toString();
 	let pendingThreadTitle: string | null = null;
 	let thread: ConfessionVerdictLogConfession['thread'] = null;
-	if (confession.thread !== null) {
-		pendingThreadTitle = confession.thread.title;
-		const { threadId } = confession.thread;
+	if (verdictThread !== null) {
+		pendingThreadTitle = verdictThread.title;
+		const { threadId } = verdictThread;
 		if (threadId !== null) {
 			publishChannelId = threadId.toString();
 			thread = {
 				id: publishChannelId,
-				title: confession.thread.title,
+				title: verdictThread.title,
 			};
 		}
 	}
 
 	let attachment: SerializedAttachment | null = null;
-	if (confession.attachment !== null)
+	if (verdictAttachment !== null) {
 		attachment = {
-			id: confession.attachment.id.toString(),
-			filename: confession.attachment.filename,
-			contentType: confession.attachment.contentType,
-			url: confession.attachment.url,
-			proxyUrl: confession.attachment.proxyUrl,
-			height: confession.attachment.height,
-			width: confession.attachment.width,
+			id: verdictAttachment.id.toString(),
+			filename: verdictAttachment.filename,
+			contentType: verdictAttachment.contentType,
+			url: verdictAttachment.url,
+			proxyUrl: verdictAttachment.proxyUrl,
+			height: verdictAttachment.height,
+			width: verdictAttachment.width,
 		};
+	}
 
 	return {
-		confessionId: confession.confessionId.toString(),
-		channelId: confession.channelId.toString(),
+		confessionId: confessionId.toString(),
+		channelId: channelId.toString(),
 		publishChannelId,
-		authorId: confession.authorId.toString(),
-		content: confession.content,
+		authorId: authorId.toString(),
+		content,
 		createdAt: createdAt.toISOString(),
-		parentMessageId: confession.parentMessageId?.toString() ?? null,
+		parentMessageId: parentMessageId?.toString() ?? null,
 		pendingThreadTitle,
 		channel: {
-			guildId: confession.guildId.toString(),
-			label: confession.label,
-			color: confession.color,
+			guildId: guildId.toString(),
+			label,
+			color,
 		},
 		thread,
 		attachment,

@@ -1,7 +1,7 @@
-export const COLOR_SUCCESS = 0x2d7d46;
-export const COLOR_FAILURE = 0xed4245;
-export const COLOR_PENDING = 0xf7951d;
-export const COLOR_REPLAY = 0x6367b5;
+export const COLOR_SUCCESS = 0x2d_7d_46;
+export const COLOR_FAILURE = 0xed_42_45;
+export const COLOR_PENDING = 0xf7_95_1d;
+export const COLOR_REPLAY = 0x63_67_b5;
 
 export type Color =
 	| typeof COLOR_SUCCESS

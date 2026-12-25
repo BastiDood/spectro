@@ -8,6 +8,9 @@ import { InteractionApplicationCommandChatInputOptionSnowflake } from './snowfla
 import { InteractionApplicationCommandChatInputOptionString } from './string/index.ts';
 import { InteractionApplicationCommandChatInputOptionSubCommand } from './subcommand/index.ts';
 
+export type InteractionApplicationCommandChatInputOption = InferOutput<
+	typeof InteractionApplicationCommandChatInputOption
+>;
 export const InteractionApplicationCommandChatInputOption = variant('type', [
 	InteractionApplicationCommandChatInputOptionSubCommand,
 	InteractionApplicationCommandChatInputOptionString,
@@ -17,7 +20,3 @@ export const InteractionApplicationCommandChatInputOption = variant('type', [
 	InteractionApplicationCommandChatInputOptionNumber,
 	InteractionApplicationCommandChatInputOptionAttachment,
 ]);
-
-export type InteractionApplicationCommandChatInputOption = InferOutput<
-	typeof InteractionApplicationCommandChatInputOption
->;

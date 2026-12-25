@@ -24,13 +24,15 @@ export const MentionableSelectDefaultValueRole = object({
 	type: literal('role'),
 });
 
+export type MentionableSelectDefaultValue = InferOutput<typeof MentionableSelectDefaultValue>;
 export const MentionableSelectDefaultValue = variant('type', [
 	MentionableSelectDefaultValueUser,
 	MentionableSelectDefaultValueRole,
 ]);
 
-export type MentionableSelectDefaultValue = InferOutput<typeof MentionableSelectDefaultValue>;
-
+export type MessageComponentMentionableSelect = InferOutput<
+	typeof MessageComponentMentionableSelect
+>;
 /**
  * A select menu for selecting users and roles.
  * Available in messages and modals.
@@ -42,7 +44,3 @@ export const MessageComponentMentionableSelect = object({
 	/** Default selected mentionables. */
 	default_values: optional(array(MentionableSelectDefaultValue)),
 });
-
-export type MessageComponentMentionableSelect = InferOutput<
-	typeof MessageComponentMentionableSelect
->;

@@ -1,4 +1,4 @@
-import assert, { strictEqual } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 
 import { assertOptional } from '#lib/server/assert.ts';
 import type { Message } from '#lib/server/models/discord/message/index.ts';
@@ -21,25 +21,29 @@ export type DurableAttachmentMessage = Pick<
 	'attachments' | 'channel_id' | 'embeds' | 'id'
 >;
 
-export function extractDurableAttachmentMetadata(message: DurableAttachmentMessage) {
-	const attachment = assertOptional(message.attachments ?? []);
-
+export function extractDurableAttachmentMetadata({
+	attachments,
+	embeds,
+	channel_id,
+	id,
+}: DurableAttachmentMessage) {
+	const attachment = assertOptional(attachments ?? []);
 	let durableAttachment: DurableAttachmentMetadata | null = null;
 	if (typeof attachment === 'undefined') {
-		const embed = assertOptional(message.embeds ?? []);
+		const embed = assertOptional(embeds ?? []);
 		if (typeof embed !== 'undefined') {
-			assert(typeof embed.image !== 'undefined');
-			assert(typeof embed.image.proxy_url !== 'undefined');
+			ok(typeof embed.image !== 'undefined');
+			ok(typeof embed.image.proxy_url !== 'undefined');
 
 			const parsedAttachmentUrl = parseDiscordAttachmentCdnUrl(embed.image.url);
-			assert(parsedAttachmentUrl !== null);
+			ok(parsedAttachmentUrl !== null);
 			strictEqual(parsedAttachmentUrl.namespace, 'attachments');
-			strictEqual(parsedAttachmentUrl.channelId, message.channel_id);
+			strictEqual(parsedAttachmentUrl.channelId, channel_id);
 
 			durableAttachment = {
 				id: parsedAttachmentUrl.attachmentId,
-				messageId: message.id,
-				channelId: message.channel_id,
+				messageId: id,
+				channelId: channel_id,
 				filename: parsedAttachmentUrl.filename,
 				url: embed.image.url,
 				proxyUrl: embed.image.proxy_url,
@@ -51,8 +55,8 @@ export function extractDurableAttachmentMetadata(message: DurableAttachmentMessa
 	} else {
 		durableAttachment = {
 			id: attachment.id,
-			messageId: message.id,
-			channelId: message.channel_id,
+			messageId: id,
+			channelId: channel_id,
 			filename: attachment.filename,
 			contentType: attachment.content_type ?? null,
 			url: attachment.url,

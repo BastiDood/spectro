@@ -8,9 +8,11 @@ const logger = Logger.byName(SERVICE_NAME);
 
 export class UnexpectedApplicationCommandChatInputNameError extends Error {
 	override name = 'UnexpectedApplicationCommandChatInputNameError';
+	readonly commandName: string;
 
-	constructor(public readonly commandName: string) {
-		super(`Unexpected application command chat input name: ${commandName}.`);
+	constructor(commandName: string, options?: ErrorOptions) {
+		super(`Unexpected application command chat input name: ${commandName}.`, options);
+		this.commandName = commandName;
 	}
 
 	static throwNew(commandName: string): never {
@@ -26,9 +28,11 @@ export class UnexpectedApplicationCommandChatInputNameError extends Error {
 
 export class UnexpectedApplicationCommandMessageNameError extends Error {
 	override name = 'UnexpectedApplicationCommandMessageNameError';
+	readonly commandName: string;
 
-	constructor(public readonly commandName: string) {
-		super(`Unexpected interaction application command message name: ${commandName}.`);
+	constructor(commandName: string, options?: ErrorOptions) {
+		super(`Unexpected interaction application command message name: ${commandName}.`, options);
+		this.commandName = commandName;
 	}
 
 	static throwNew(commandName: string): never {
@@ -44,9 +48,11 @@ export class UnexpectedApplicationCommandMessageNameError extends Error {
 
 export class UnexpectedApplicationCommandTypeError extends Error {
 	override name = 'UnexpectedApplicationCommandTypeError';
+	readonly commandType: InteractionApplicationCommandType;
 
-	constructor(public readonly commandType: InteractionApplicationCommandType) {
-		super(`Unexpected interaction application command type: ${commandType}.`);
+	constructor(commandType: InteractionApplicationCommandType, options?: ErrorOptions) {
+		super(`Unexpected interaction application command type: ${commandType}.`, options);
+		this.commandType = commandType;
 	}
 
 	static throwNew(commandType: InteractionApplicationCommandType): never {
@@ -62,9 +68,11 @@ export class UnexpectedApplicationCommandTypeError extends Error {
 
 export class UnexpectedSetupArgumentError extends Error {
 	override name = 'UnexpectedSetupArgumentError';
+	readonly argumentName: string;
 
-	constructor(public readonly argumentName: string) {
-		super(`Unexpected setup argument: ${argumentName}.`);
+	constructor(argumentName: string, options?: ErrorOptions) {
+		super(`Unexpected setup argument: ${argumentName}.`, options);
+		this.argumentName = argumentName;
 	}
 
 	static throwNew(argumentName: string): never {
@@ -80,9 +88,14 @@ export class UnexpectedSetupArgumentError extends Error {
 
 export class UnexpectedSetupOptionTypeError extends Error {
 	override name = 'UnexpectedSetupOptionTypeError';
+	readonly optionType: InteractionApplicationCommandChatInputOptionType;
 
-	constructor(public readonly optionType: InteractionApplicationCommandChatInputOptionType) {
-		super(`Unexpected application command option type: ${optionType}.`);
+	constructor(
+		optionType: InteractionApplicationCommandChatInputOptionType,
+		options?: ErrorOptions,
+	) {
+		super(`Unexpected application command option type: ${optionType}.`, options);
+		this.optionType = optionType;
 	}
 
 	static throwNew(optionType: InteractionApplicationCommandChatInputOptionType): never {
@@ -98,9 +111,11 @@ export class UnexpectedSetupOptionTypeError extends Error {
 
 export class UnexpectedDiscordErrorCodeError extends Error {
 	override name = 'UnexpectedDiscordErrorCodeError';
+	readonly code: number;
 
-	constructor(public readonly code: number) {
-		super(`Unexpected Discord error code: ${code}.`);
+	constructor(code: number, options?: ErrorOptions) {
+		super(`Unexpected Discord error code: ${code}.`, options);
+		this.code = code;
 	}
 
 	static throwNew(code: number): never {
@@ -116,9 +131,11 @@ export class UnexpectedDiscordErrorCodeError extends Error {
 
 export class UnexpectedMessageComponentButtonStyleError extends Error {
 	override name = 'UnexpectedMessageComponentButtonStyleError';
+	readonly style: MessageComponentButtonStyle;
 
-	constructor(public readonly style: MessageComponentButtonStyle) {
-		super(`Unexpected message component button style: ${style}.`);
+	constructor(style: MessageComponentButtonStyle, options?: ErrorOptions) {
+		super(`Unexpected message component button style: ${style}.`, options);
+		this.style = style;
 	}
 
 	static throwNew(style: MessageComponentButtonStyle): never {
@@ -137,9 +154,11 @@ export class UnexpectedMessageComponentButtonStyleError extends Error {
 
 export class MalformedCustomIdFormatError extends Error {
 	override name = 'MalformedCustomIdFormatError';
+	readonly key: string;
 
-	constructor(public readonly key: string) {
-		super(`Malformed custom ID contains key: ${key}.`);
+	constructor(key: string, options?: ErrorOptions) {
+		super(`Malformed custom ID contains key: ${key}.`, options);
+		this.key = key;
 	}
 
 	static throwNew(key: string): never {

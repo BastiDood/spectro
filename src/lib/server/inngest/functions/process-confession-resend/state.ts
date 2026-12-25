@@ -81,9 +81,11 @@ type ResendConfessionSource = Pick<
 	| 'pendingThread'
 >;
 
-type ResolvedPendingThread = NonNullable<ResendConfessionState['pendingThread']> & {
-	approved: NonNullable<NonNullable<ResendConfessionState['pendingThread']>['approved']>;
-};
+type PendingThread = NonNullable<ResendConfessionState['pendingThread']>;
+
+interface ResolvedPendingThread extends PendingThread {
+	approved: NonNullable<PendingThread['approved']>;
+}
 
 type DurableAttachment = NonNullable<NonNullable<ResendConfessionState['attachment']>['durable']>;
 
@@ -92,33 +94,83 @@ interface ValidatedResendAttachment {
 	durable: DurableAttachment;
 }
 
+interface ValidatedResendChannel extends Pick<
+	ResendConfessionState['channel'],
+	'color' | 'guildId' | 'label'
+> {
+	logChannelId: bigint;
+}
+
 interface ValidatedResendConfession extends Pick<
 	ResendConfessionState,
 	'authorId' | 'channelId' | 'confessionId' | 'content' | 'createdAt' | 'parentMessageId'
 > {
 	approvedAt: Date;
-	channel: Pick<ResendConfessionState['channel'], 'color' | 'guildId' | 'label'> & {
-		logChannelId: bigint;
-	};
+	channel: ValidatedResendChannel;
 	pendingThread: ResolvedPendingThread | null;
 	attachment: ValidatedResendAttachment | null;
 }
 
-function serializeAttachment(
-	confession: Pick<ValidatedResendConfession, 'attachment'>,
-): SerializedAttachment | null {
-	if (confession.attachment === null) return null;
+export function createResendConfessionState(
+	confession: ResendConfessionSource | undefined,
+	confessionId: bigint,
+	hasAttachmentPermission: boolean,
+) {
+	if (typeof confession === 'undefined') {
+		return `Confession #${confessionId} does not exist in this channel.`;
+	}
 
-	const { durable } = confession.attachment;
-	return {
-		id: durable.id.toString(),
-		filename: durable.filename,
-		contentType: durable.contentType,
-		url: durable.url,
-		proxyUrl: durable.proxyUrl,
-		height: durable.height,
-		width: durable.width,
-	};
+	if (confession.approvedAt === null) {
+		return `Confession #${confessionId} has not yet been approved for publication in this channel.`;
+	}
+
+	if (confession.channel.logChannelId === null) {
+		return 'You cannot resend confessions until a valid confession log channel has been configured.';
+	}
+
+	let pendingThread: ResolvedPendingThread | null = null;
+	if (confession.pendingThread !== null) {
+		const { approved } = confession.pendingThread;
+		if (approved === null) {
+			return `Confession #${confessionId} is associated with a pending thread destination that is not publishable yet.`;
+		}
+		pendingThread = {
+			...confession.pendingThread,
+			approved,
+		};
+	}
+
+	let attachment: ValidatedResendAttachment | null = null;
+	if (confession.attachment !== null) {
+		const { durable } = confession.attachment;
+		if (durable === null) {
+			return `Confession #${confessionId} includes a legacy attachment that is no longer available in the Discord CDN, so it cannot be resent.`;
+		}
+
+		if (!hasAttachmentPermission) {
+			return 'You do not have the permission to resend confessions with attachments in this channel.';
+		}
+
+		attachment = {
+			id: confession.attachment.id,
+			durable,
+		};
+	}
+
+	return serializeResendConfession({
+		authorId: confession.authorId,
+		channelId: confession.channelId,
+		confessionId: confession.confessionId,
+		content: confession.content,
+		createdAt: confession.createdAt,
+		parentMessageId: confession.parentMessageId,
+		channel: {
+			...confession.channel,
+			logChannelId: confession.channel.logChannelId,
+		},
+		pendingThread,
+		attachment,
+	});
 }
 
 function serializeResendConfession(
@@ -136,7 +188,6 @@ function serializeResendConfession(
 	>,
 ): SerializedConfessionForResend {
 	const { pendingThread } = confession;
-
 	let pendingChannelThreadId: string | null = null;
 	let pendingThreadTitle: string | null = null;
 	let approvedThread: ApprovedThreadState | null = null;
@@ -173,58 +224,19 @@ function serializeResendConfession(
 	};
 }
 
-export function createResendConfessionState(
-	confession: ResendConfessionSource | undefined,
-	confessionId: bigint,
-	hasAttachmentPermission: boolean,
-) {
-	if (typeof confession === 'undefined')
-		return `Confession #${confessionId} does not exist in this channel.`;
+function serializeAttachment({
+	attachment,
+}: Pick<ValidatedResendConfession, 'attachment'>): SerializedAttachment | null {
+	if (attachment === null) return null;
 
-	if (confession.approvedAt === null)
-		return `Confession #${confessionId} has not yet been approved for publication in this channel.`;
-
-	if (confession.channel.logChannelId === null)
-		return 'You cannot resend confessions until a valid confession log channel has been configured.';
-
-	let pendingThread: ResolvedPendingThread | null = null;
-	if (confession.pendingThread !== null) {
-		const { approved } = confession.pendingThread;
-		if (approved === null)
-			return `Confession #${confessionId} is associated with a pending thread destination that is not publishable yet.`;
-		pendingThread = {
-			...confession.pendingThread,
-			approved,
-		};
-	}
-
-	let attachment: ValidatedResendAttachment | null = null;
-	if (confession.attachment !== null) {
-		const { durable } = confession.attachment;
-		if (durable === null)
-			return `Confession #${confessionId} includes a legacy attachment that is no longer available in the Discord CDN, so it cannot be resent.`;
-
-		if (!hasAttachmentPermission)
-			return 'You do not have the permission to resend confessions with attachments in this channel.';
-
-		attachment = {
-			id: confession.attachment.id,
-			durable,
-		};
-	}
-
-	return serializeResendConfession({
-		authorId: confession.authorId,
-		channelId: confession.channelId,
-		confessionId: confession.confessionId,
-		content: confession.content,
-		createdAt: confession.createdAt,
-		parentMessageId: confession.parentMessageId,
-		channel: {
-			...confession.channel,
-			logChannelId: confession.channel.logChannelId,
-		},
-		pendingThread,
-		attachment,
-	});
+	const { durable } = attachment;
+	return {
+		id: durable.id.toString(),
+		filename: durable.filename,
+		contentType: durable.contentType,
+		url: durable.url,
+		proxyUrl: durable.proxyUrl,
+		height: durable.height,
+		width: durable.width,
+	};
 }

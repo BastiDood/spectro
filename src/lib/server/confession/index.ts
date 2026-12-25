@@ -57,7 +57,7 @@ export function createConfessionModal({
 	let label: string;
 	let description: string;
 	let placeholder: string;
-
+	let parentKey = '';
 	if (parentMessageId === null) {
 		title = 'Submit Confession';
 		label = 'Confession';
@@ -68,18 +68,13 @@ export function createConfessionModal({
 		label = 'Reply';
 		description = 'Your reply will be posted anonymously in response to the selected message.';
 		placeholder = 'What would you like to say?';
+		parentKey = parentMessageId;
 	}
 
 	return {
 		type: RESPONSE_MODAL,
 		data: {
-			custom_id: [
-				'confess',
-				'message',
-				channelId,
-				threadId ?? '',
-				parentMessageId ?? '',
-			].join(':'),
+			custom_id: ['confess', 'message', channelId, threadId ?? '', parentKey].join(':'),
 			title,
 			components: [
 				{
@@ -314,75 +309,77 @@ interface LogPayloadInput extends ConfessionPayloadInput {
 	} | null;
 }
 
-function deserializeAttachment(attachment: DeserializableAttachment | null) {
-	return attachment === null
-		? null
-		: {
-				id: BigInt(attachment.id),
-				filename: attachment.filename,
-				content_type: attachment.contentType ?? void 0,
-				url: attachment.url,
-				height: attachment.height,
-				width: attachment.width,
-			};
-}
-
 /** Create a confession message payload for the public confession channel */
 export function createConfessionPayload(
-	confession: ConfessionPayloadInput,
+	{
+		attachment: serializedAttachment,
+		channel,
+		confessionId,
+		content,
+		createdAt,
+		parentMessageId,
+	}: ConfessionPayloadInput,
 	timestampOverride?: Date,
 ) {
-	const attachment = deserializeAttachment(confession.attachment);
-
-	let hex: number | undefined;
-	if (confession.channel.color !== null) hex = Number.parseInt(confession.channel.color, 2);
+	const attachment = deserializeAttachment(serializedAttachment);
 
 	const embed: Embed = {
 		type: 'rich',
-		title: `${confession.channel.label} #${confession.confessionId}`,
-		description: confession.content,
-		timestamp: timestampOverride?.toISOString() ?? confession.createdAt,
-		color: hex,
+		title: `${channel.label} #${confessionId}`,
+		description: content,
+		timestamp: timestampOverride?.toISOString() ?? createdAt,
 		footer: {
 			text: "Admins can access Spectro's confession logs",
 			icon_url: APP_ICON_URL,
 		},
 	};
-
-	if (attachment !== null)
-		if (attachment.content_type?.includes('image') === true) {
+	if (channel.color !== null) embed.color = Number.parseInt(channel.color, 2);
+	if (attachment !== null) {
+		if (attachment.contentType?.includes('image') === true) {
 			embed.image = { url: attachment.url };
 			if (typeof attachment.height === 'number') embed.image.height = attachment.height;
 			if (typeof attachment.width === 'number') embed.image.width = attachment.width;
 		} else {
 			embed.fields = [{ name: 'Attachment', value: attachment.url, inline: true }];
 		}
+	}
 
 	const params: CreateMessage = {
 		allowed_mentions: { parse: ['users'] },
 		embeds: [embed],
 	};
 
-	if (confession.parentMessageId !== null)
+	if (parentMessageId !== null) {
 		params.message_reference = {
 			type: REFERENCE_DEFAULT,
-			message_id: confession.parentMessageId,
+			message_id: parentMessageId,
 			fail_if_not_exists: false,
 		};
+	}
 
 	return params;
 }
 
 /** Create a log message payload for the moderator log channel */
 export function createLogPayload(
-	confession: LogPayloadInput,
+	{
+		attachment,
+		authorId,
+		thread,
+		channelId,
+		publishChannelId,
+		parentMessageId,
+		channel,
+		pendingThreadTitle,
+		createdAt,
+		confessionId,
+		content,
+	}: LogPayloadInput,
 	mode: LogPayloadMode,
 	durableAttachmentUrl?: string,
 ) {
-	const ephemeralAttachment = deserializeAttachment(confession.attachment);
-
 	const fields: EmbedField[] = [
-		{ name: 'Authored by', value: `||<@${confession.authorId}>||`, inline: true },
+		{ name: 'Authored by', value: `||<@${authorId}>||`, inline: true },
 	];
 
 	switch (mode.type) {
@@ -400,35 +397,35 @@ export function createLogPayload(
 			break;
 	}
 
-	if (confession.thread !== null)
-		fields.push({ name: 'Parent Channel', value: `<#${confession.channelId}>`, inline: true });
+	if (thread !== null) {
+		fields.push({ name: 'Parent Channel', value: `<#${channelId}>`, inline: true });
+	}
 
-	fields.push({
-		name: 'Thread Channel',
-		value: `<#${confession.publishChannelId}>`,
-		inline: true,
-	});
-
-	if (confession.parentMessageId !== null)
+	fields.push({ name: 'Thread Channel', value: `<#${publishChannelId}>`, inline: true });
+	if (parentMessageId !== null) {
 		fields.push({
 			name: 'Reply To',
-			value: `https://discord.com/channels/${confession.channel.guildId}/${confession.channelId}/${confession.parentMessageId}`,
+			value: `https://discord.com/channels/${channel.guildId}/${channelId}/${parentMessageId}`,
 			inline: true,
 		});
+	}
 
-	const threadTitle = confession.thread?.title ?? confession.pendingThreadTitle;
-	if (threadTitle !== null)
+	const threadTitle = thread?.title ?? pendingThreadTitle;
+	if (threadTitle !== null) {
 		fields.push({ name: 'Thread Title', value: threadTitle, inline: true });
+	}
 
-	let image: EmbedImage | undefined;
+	const ephemeralAttachment = deserializeAttachment(attachment);
+	let image: EmbedImage | null = null;
 	if (
 		ephemeralAttachment !== null &&
 		typeof durableAttachmentUrl !== 'undefined' &&
-		ephemeralAttachment.content_type?.startsWith('image/') === true
+		ephemeralAttachment.contentType?.startsWith('image/') === true
 	) {
 		image = { url: durableAttachmentUrl };
-		if (typeof ephemeralAttachment.height === 'number')
+		if (typeof ephemeralAttachment.height === 'number') {
 			image.height = ephemeralAttachment.height;
+		}
 		if (typeof ephemeralAttachment.width === 'number') image.width = ephemeralAttachment.width;
 	}
 
@@ -463,25 +460,25 @@ export function createLogPayload(
 			break;
 		case 'published':
 		case 'pending':
-			timestamp = confession.createdAt;
+			timestamp = createdAt;
 			break;
 	}
+
+	const embed: Embed = {
+		type: 'rich',
+		title: `${channel.label} #${confessionId}`,
+		color,
+		timestamp,
+		description: content,
+		footer: { text: 'Spectro Logs', icon_url: APP_ICON_URL },
+		fields,
+	};
+	if (image !== null) embed.image = image;
 
 	const params: CreateMessage = {
 		flags: SUPPRESS_NOTIFICATIONS,
 		allowed_mentions: { parse: ['users'] },
-		embeds: [
-			{
-				type: 'rich',
-				title: `${confession.channel.label} #${confession.confessionId}`,
-				color,
-				timestamp,
-				description: confession.content,
-				footer: { text: 'Spectro Logs', icon_url: APP_ICON_URL },
-				fields,
-				image,
-			},
-		],
+		embeds: [embed],
 	};
 
 	switch (mode.type) {
@@ -520,6 +517,13 @@ export function createLogPayload(
 	}
 
 	return params;
+}
+
+function deserializeAttachment(attachment: DeserializableAttachment | null) {
+	if (attachment === null) return null;
+
+	const { id, filename, contentType, url, height, width } = attachment;
+	return { id: BigInt(id), filename, contentType, url, height, width };
 }
 
 export function getConfessionErrorMessage(

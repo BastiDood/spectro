@@ -32,6 +32,7 @@ export type ChannelType =
 	| typeof CHANNEL_GUILD_FORUM
 	| typeof CHANNEL_GUILD_MEDIA;
 
+export type Channel = InferOutput<typeof Channel>;
 export const Channel = object({
 	id: Snowflake,
 	name: nullish(string()),
@@ -59,8 +60,6 @@ export const Channel = object({
 		}),
 	),
 });
-
-export type Channel = InferOutput<typeof Channel>;
 
 export interface CreatePublicThread {
 	name: string;

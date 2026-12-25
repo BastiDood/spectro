@@ -17,6 +17,7 @@ import {
 	MessageComponentTextInput,
 } from '#lib/server/models/discord/message/component/text-input/index.ts';
 
+export type LabelChildComponent = InferOutput<typeof LabelChildComponent>;
 /**
  * Inbound Valibot variant for child components that can be wrapped by a Label.
  * Used for parsing modal submission responses.
@@ -31,8 +32,6 @@ export const LabelChildComponent = variant('type', [
 	MessageComponentFileUpload,
 ]);
 
-export type LabelChildComponent = InferOutput<typeof LabelChildComponent>;
-
 /**
  * Outbound type for child components that can be wrapped by a Label.
  * Used for creating modal components.
@@ -41,6 +40,7 @@ export type CreateLabelChildComponent =
 	| CreateMessageComponentTextInput
 	| CreateMessageComponentFileUpload;
 
+export type MessageComponentLabel = InferOutput<typeof MessageComponentLabel>;
 /**
  * Inbound schema for Label component from modal submissions.
  * Only includes fields actually accessed. Discord strips: label, description.
@@ -52,8 +52,6 @@ export const MessageComponentLabel = object({
 	/** The wrapped component. */
 	component: LabelChildComponent,
 });
-
-export type MessageComponentLabel = InferOutput<typeof MessageComponentLabel>;
 
 /**
  * Outbound interface for creating a Label component in a modal.

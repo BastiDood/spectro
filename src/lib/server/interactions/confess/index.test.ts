@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
 import {
@@ -14,8 +14,9 @@ import {
 
 import { handleConfess } from '.';
 
-describe('handleConfess', () => {
-	it('rejects missing channel message permission', () => {
+describe(handleConfess, () => {
+	test('rejects missing channel message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{
@@ -25,7 +26,7 @@ describe('handleConfess', () => {
 				'4012345678900020080',
 				0n,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -34,7 +35,8 @@ describe('handleConfess', () => {
 		});
 	});
 
-	it('opens a channel confession modal', () => {
+	test('opens a channel confession modal', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{
@@ -53,7 +55,8 @@ describe('handleConfess', () => {
 		});
 	});
 
-	it('opens a voice channel confession modal', () => {
+	test('opens a voice channel confession modal', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{
@@ -72,7 +75,8 @@ describe('handleConfess', () => {
 		});
 	});
 
-	it('rejects missing thread message permission', () => {
+	test('rejects missing thread message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{
@@ -84,7 +88,7 @@ describe('handleConfess', () => {
 				'4012345678900020080',
 				SEND_MESSAGES,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -93,7 +97,8 @@ describe('handleConfess', () => {
 		});
 	});
 
-	it('rejects locked threads without manage thread permission', () => {
+	test('rejects locked threads without manage thread permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{
@@ -105,7 +110,7 @@ describe('handleConfess', () => {
 				'4012345678900020080',
 				SEND_MESSAGES_IN_THREADS,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -114,7 +119,8 @@ describe('handleConfess', () => {
 		});
 	});
 
-	it('opens an unlocked thread confession modal with thread message permission', () => {
+	test('opens an unlocked thread confession modal with thread message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{
@@ -135,7 +141,8 @@ describe('handleConfess', () => {
 		});
 	});
 
-	it('opens a thread confession modal', () => {
+	test('opens a thread confession modal', () => {
+		expect.hasAssertions();
 		expect(
 			handleConfess(
 				{

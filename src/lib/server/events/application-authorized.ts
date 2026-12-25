@@ -15,8 +15,9 @@ export async function handleApplicationAuthorized(createdAt: Date, guildId: Snow
 				.insert(guild)
 				.values({ id: BigInt(guildId), createdAt })
 				.onConflictDoNothing({ target: guild.id });
-			if (rowCount !== null)
+			if (rowCount !== null) {
 				span.setAttribute('spectro.database.affected_row_count', rowCount);
+			}
 		});
 	});
 }

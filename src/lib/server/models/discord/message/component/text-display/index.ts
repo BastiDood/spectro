@@ -2,6 +2,7 @@ import { type InferOutput, literal, object, optional, string } from 'valibot';
 
 import { COMPONENT_TEXT_DISPLAY } from '#lib/server/models/discord/message/component/base.ts';
 
+export type MessageComponentTextDisplay = InferOutput<typeof MessageComponentTextDisplay>;
 /**
  * Inbound schema for TextDisplay in modal submissions.
  * Only includes fields actually accessed. Discord strips content on modal submit.
@@ -13,8 +14,6 @@ export const MessageComponentTextDisplay = object({
 	/** The markdown text content. Optional when receiving modal submissions (Discord strips it). */
 	content: optional(string()),
 });
-
-export type MessageComponentTextDisplay = InferOutput<typeof MessageComponentTextDisplay>;
 
 /**
  * Outbound interface for creating a TextDisplay component.

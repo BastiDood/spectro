@@ -36,12 +36,7 @@ const encoder = new TextEncoder();
 interface CreateMessageFile {
 	data: ArrayBuffer;
 	filename: string;
-	contentType?: string;
-}
-
-async function createDiscordNonce(seed: string) {
-	const digest = await crypto.subtle.digest('SHA-256', encoder.encode(seed));
-	return Buffer.from(digest).toString('base64url').slice(0, 25);
+	contentType: string | null;
 }
 
 interface PublicThreadFromMessage {
@@ -104,12 +99,11 @@ export class DiscordClient {
 					} satisfies CreateMessage),
 				);
 
-				for (const [index, file] of files.entries())
-					form.append(
-						`files[${index}]`,
-						new Blob([file.data], { type: file.contentType }),
-						file.filename,
-					);
+				for (const [index, { data, filename, contentType }] of files.entries()) {
+					const options: BlobPropertyBag = {};
+					if (contentType !== null) options.type = contentType;
+					form.append(`files[${index}]`, new Blob([data], options), filename);
+				}
 
 				response = await fetch(`${DiscordClient.#API_ORIGIN}${path}`, {
 					method: HTTP_REQUEST_METHOD_VALUE_POST,
@@ -300,17 +294,22 @@ export class DiscordClient {
 
 			const json: unknown = await response.json();
 			const { code, message } = parse(DiscordErrorResponse, json);
-			if (parseDiscordErrorCode(code) === ERROR_UNKNOWN_WEBHOOK) {
-				// The user can delete the ephemeral message before the job responds, leaving the webhook gone.
-				span.setAttribute('spectro.discord.interaction_response.already_missing', true);
-				logger.warn(
-					'Original interaction response webhook is already gone',
-					'spectro.discord.api.interaction_response_missing',
-					{ attributes: { 'spectro.discord.error.code': code } },
-				);
-				return;
+			if (parseDiscordErrorCode(code) !== ERROR_UNKNOWN_WEBHOOK) {
+				throw new DiscordError(code, message);
 			}
-			throw new DiscordError(code, message);
+
+			// The user can delete the ephemeral message before the job responds, leaving the webhook gone.
+			span.setAttribute('spectro.discord.interaction_response.already_missing', true);
+			logger.warn(
+				'Original interaction response webhook is already gone',
+				'spectro.discord.api.interaction_response_missing',
+				{ attributes: { 'spectro.discord.error.code': code } },
+			);
 		});
 	}
+}
+
+async function createDiscordNonce(seed: string) {
+	const digest = await crypto.subtle.digest('SHA-256', encoder.encode(seed));
+	return Buffer.from(digest).toString('base64url').slice(0, 25);
 }

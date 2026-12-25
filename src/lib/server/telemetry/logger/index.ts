@@ -75,8 +75,9 @@ export class Logger {
 				[ATTR_EXCEPTION_TYPE]: name,
 				[ATTR_EXCEPTION_MESSAGE]: message,
 			};
-			if (typeof stack !== 'undefined')
+			if (typeof stack !== 'undefined') {
 				logRecord.attributes[ATTR_EXCEPTION_STACKTRACE] = stack;
+			}
 		}
 		return logRecord;
 	}

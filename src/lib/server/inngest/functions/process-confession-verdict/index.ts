@@ -60,109 +60,6 @@ interface FailedThreadCreationResult {
 
 type ThreadCreationResult = CreatedThreadResult | FailedThreadCreationResult;
 
-async function submitConfessionVerdict(
-	timestamp: Date,
-	internalId: bigint,
-	moderatorId: string,
-	verdict: ConfessionVerdict,
-) {
-	try {
-		return await tracer.asyncSpan('submit-verdict', async span => {
-			span.setAttributes({
-				'spectro.confession.verdict_at': timestamp.toISOString(),
-				'spectro.confession.verdict': verdict,
-				'spectro.confession.internal.id': internalId.toString(),
-				'spectro.moderator.id': moderatorId,
-			});
-
-			return await db.transaction(
-				async tx => {
-					const confession = await loadVerdictConfession(tx, internalId);
-
-					if (confession.missingAttachmentId !== null && verdict === 'approve')
-						MissingDurableAttachmentApprovalError.throwNew();
-
-					if (confession.missingAttachmentId !== null)
-						logger.warn(
-							'Durable attachment is missing for rejected confession',
-							'spectro.inngest.confession_verdict.durable_attachment_missing',
-							{
-								attributes: {
-									'spectro.attachment.id':
-										confession.missingAttachmentId.toString(),
-								},
-							},
-						);
-
-					if (confession.disabledAt !== null && confession.disabledAt <= timestamp)
-						DisabledChannelConfessError.throwNew(confession.disabledAt);
-
-					if (confession.approvedAt !== null)
-						AlreadyApprovedApprovalError.throwNew(confession.approvedAt);
-
-					switch (verdict) {
-						case 'approve': {
-							const { rowCount } = await tx
-								.update(schema.confession)
-								.set({ approvedAt: timestamp })
-								.where(eq(schema.confession.internalId, internalId));
-							strictEqual(rowCount, 1);
-							span.setAttributes({
-								'spectro.confession.id': confession.confessionId.toString(),
-								'spectro.confession.verdict_applied': true,
-								'spectro.database.affected_row_count': rowCount,
-							});
-							logger.info(
-								'Confession approved',
-								'spectro.inngest.confession_verdict.approved',
-								{
-									attributes: {
-										'spectro.confession.id': confession.confessionId.toString(),
-									},
-								},
-							);
-							return null;
-						}
-						case 'delete': {
-							const deleted = serializeDeletedLogConfession(confession, timestamp);
-							const { rowCount } = await tx
-								.delete(schema.confession)
-								.where(eq(schema.confession.internalId, internalId));
-							strictEqual(rowCount, 1);
-							span.setAttributes({
-								'spectro.confession.id': confession.confessionId.toString(),
-								'spectro.confession.verdict_applied': true,
-								'spectro.database.affected_row_count': rowCount,
-							});
-							logger.info(
-								'Confession rejected',
-								'spectro.inngest.confession_verdict.rejected',
-								{
-									attributes: {
-										'spectro.confession.id': confession.confessionId.toString(),
-									},
-								},
-							);
-							return deleted;
-						}
-					}
-				},
-				{ isolationLevel: 'read committed' },
-			);
-		});
-	} catch (error) {
-		if (error instanceof ConfessionVerdictError) {
-			logger.warn(
-				'Confession verdict failure returned to the moderator',
-				'spectro.inngest.confession_verdict.failure_recovered.exception',
-				{ error },
-			);
-			return error.message;
-		}
-		throw error;
-	}
-}
-
 export const processConfessionVerdict = inngest.createFunction(
 	{
 		id: 'discord/interaction.process-confession-verdict',
@@ -212,21 +109,21 @@ export const processConfessionVerdict = inngest.createFunction(
 									flags: EPHEMERAL,
 								},
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected verdict failure follow-up',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected verdict failure follow-up',
 											'spectro.inngest.confession_verdict.failure_followup.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -243,7 +140,8 @@ export const processConfessionVerdict = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);
@@ -268,21 +166,21 @@ export const processConfessionVerdict = inngest.createFunction(
 									verdictResult.attachment?.url,
 								),
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected rejection log message edit',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected rejection log message edit',
 											'spectro.inngest.confession_verdict.log_message.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -299,7 +197,8 @@ export const processConfessionVerdict = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);
@@ -310,8 +209,9 @@ export const processConfessionVerdict = inngest.createFunction(
 				{ id: 'load-approved-confession', name: 'Load Approved Confession' },
 				async () => {
 					const loaded = await loadApprovedConfession(db, BigInt(event.data.internalId));
-					if (typeof loaded === 'undefined')
+					if (typeof loaded === 'undefined') {
 						MissingVerdictDispatchConfessionError.throwNew(event.data.internalId);
+					}
 
 					return serializeLoadedApprovedConfession(loaded);
 				},
@@ -319,10 +219,12 @@ export const processConfessionVerdict = inngest.createFunction(
 
 			let resolvedThreadId: string | null = null;
 			let pendingChannelThreadId: string | null = null;
+			let pendingThreadTitle: string | null = null;
 			let thread: ApprovedConfession['thread'] = null;
 			if (loaded.pendingThread !== null) {
 				const { pendingThread } = loaded;
 				pendingChannelThreadId = pendingThread.id;
+				pendingThreadTitle = pendingThread.title;
 				resolvedThreadId = pendingThread.approvedThreadId;
 
 				if (resolvedThreadId === null) {
@@ -331,20 +233,20 @@ export const processConfessionVerdict = inngest.createFunction(
 						async (): Promise<ThreadCreationResult> => {
 							try {
 								if (pendingThread.parentMessageId === null) {
-									const thread = await DiscordClient.ENV.createPublicThread(
+									const { id } = await DiscordClient.ENV.createPublicThread(
 										loaded.channelId,
 										pendingThread.title,
 									);
-									return { ok: true, threadId: thread.id };
+									return { ok: true, threadId: id };
 								}
 
-								const thread =
+								const { id } =
 									await DiscordClient.ENV.createPublicThreadFromMessage({
 										channelId: loaded.channelId,
 										messageId: pendingThread.parentMessageId,
 										name: pendingThread.title,
 									});
-								return { ok: true, threadId: thread.id };
+								return { ok: true, threadId: id };
 							} catch (error) {
 								if (error instanceof DiscordError) {
 									const code = parseDiscordErrorCode(error.code);
@@ -360,18 +262,21 @@ export const processConfessionVerdict = inngest.createFunction(
 													error,
 												},
 											);
-											if (pendingThread.parentMessageId !== null)
-												return {
-													ok: true,
-													threadId: pendingThread.parentMessageId,
-												};
-											return {
-												ok: false,
-												content: getThreadCreationErrorMessage(code, {
-													label: loaded.channel.label,
-													confessionId: loaded.confessionId,
-												}),
-											};
+											return pendingThread.parentMessageId === null
+												? {
+														ok: false,
+														content: getThreadCreationErrorMessage(
+															code,
+															{
+																label: loaded.channel.label,
+																confessionId: loaded.confessionId,
+															},
+														),
+													}
+												: {
+														ok: true,
+														threadId: pendingThread.parentMessageId,
+													};
 										case ERROR_UNKNOWN_CHANNEL:
 										case ERROR_MISSING_ACCESS:
 										case ERROR_MISSING_PERMISSIONS:
@@ -406,13 +311,14 @@ export const processConfessionVerdict = inngest.createFunction(
 						},
 					);
 
-					if (!threadResult.ok)
+					if (!threadResult.ok) {
 						UnavailableApprovedThreadDestinationError.throwNew(loaded.confessionId);
+					}
 
 					resolvedThreadId = await step.run(
 						{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
 						async () => {
-							const approved = await db.transaction(
+							const { threadId } = await db.transaction(
 								async tx =>
 									await resolveApprovedChannelThread(
 										tx,
@@ -421,7 +327,7 @@ export const processConfessionVerdict = inngest.createFunction(
 									),
 								{ isolationLevel: 'read committed' },
 							);
-							return approved.threadId.toString();
+							return threadId.toString();
 						},
 					);
 				}
@@ -441,7 +347,7 @@ export const processConfessionVerdict = inngest.createFunction(
 				content: loaded.content,
 				createdAt: loaded.createdAt,
 				parentMessageId: loaded.parentMessageId,
-				pendingThreadTitle: loaded.pendingThread?.title ?? null,
+				pendingThreadTitle,
 				channel: loaded.channel,
 				thread,
 				attachment: loaded.attachment,
@@ -456,15 +362,16 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.discord.channel.id': confession.publishChannelId,
 						});
 						try {
-							const message = await DiscordClient.ENV.createMessage(
-								confession.publishChannelId,
-								createConfessionPayload(confession),
-								`${event.id}:approval`,
-							);
+							const { id, channel_id, timestamp } =
+								await DiscordClient.ENV.createMessage(
+									confession.publishChannelId,
+									createConfessionPayload(confession),
+									`${event.id}:approval`,
+								);
 							span.setAttributes({
-								'spectro.discord.message.id': message.id,
-								'spectro.discord.channel.id': message.channel_id,
-								'spectro.discord.message.timestamp': message.timestamp,
+								'spectro.discord.message.id': id,
+								'spectro.discord.channel.id': channel_id,
+								'spectro.discord.message.timestamp': timestamp,
 							});
 
 							return null;
@@ -543,21 +450,21 @@ export const processConfessionVerdict = inngest.createFunction(
 									confession.attachment?.url,
 								),
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected approval log message edit',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected approval log message edit',
 											'spectro.inngest.confession_verdict.log_message.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -574,7 +481,8 @@ export const processConfessionVerdict = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);
@@ -601,21 +509,21 @@ export const processConfessionVerdict = inngest.createFunction(
 								confession.attachment?.url,
 							),
 						);
-					} catch (cause) {
-						if (cause instanceof DiscordError)
-							switch (parseDiscordErrorCode(cause.code)) {
+					} catch (error) {
+						if (error instanceof DiscordError) {
+							switch (parseDiscordErrorCode(error.code)) {
 								case ERROR_UNKNOWN_WEBHOOK:
 								case ERROR_INVALID_WEBHOOK_TOKEN: {
 									const wrapped = new NonRetriableError(
 										'discord rejected failed approval log message edit',
-										{ cause },
+										{ cause: error },
 									);
 									logger.error(
 										'Discord rejected failed approval log message edit',
 										'spectro.inngest.confession_verdict.log_message.exception',
 										{
 											attributes: {
-												'spectro.discord.error.code': cause.code,
+												'spectro.discord.error.code': error.code,
 											},
 											error: wrapped,
 										},
@@ -632,7 +540,8 @@ export const processConfessionVerdict = inngest.createFunction(
 								case null:
 									break;
 							}
-						throw cause;
+						}
+						throw error;
 					}
 				},
 			);
@@ -649,21 +558,21 @@ export const processConfessionVerdict = inngest.createFunction(
 								flags: EPHEMERAL,
 							},
 						);
-					} catch (cause) {
-						if (cause instanceof DiscordError)
-							switch (parseDiscordErrorCode(cause.code)) {
+					} catch (error) {
+						if (error instanceof DiscordError) {
+							switch (parseDiscordErrorCode(error.code)) {
 								case ERROR_UNKNOWN_WEBHOOK:
 								case ERROR_INVALID_WEBHOOK_TOKEN: {
 									const wrapped = new NonRetriableError(
 										'discord rejected approval failure follow-up',
-										{ cause },
+										{ cause: error },
 									);
 									logger.error(
 										'Discord rejected approval failure follow-up',
 										'spectro.inngest.confession_verdict.failure_followup.exception',
 										{
 											attributes: {
-												'spectro.discord.error.code': cause.code,
+												'spectro.discord.error.code': error.code,
 											},
 											error: wrapped,
 										},
@@ -680,10 +589,112 @@ export const processConfessionVerdict = inngest.createFunction(
 								case null:
 									break;
 							}
-						throw cause;
+						}
+						throw error;
 					}
 				},
 			);
 		});
 	},
 );
+
+async function submitConfessionVerdict(
+	timestamp: Date,
+	internalId: bigint,
+	moderatorId: string,
+	verdict: ConfessionVerdict,
+) {
+	try {
+		return await tracer.asyncSpan('submit-verdict', async span => {
+			span.setAttributes({
+				'spectro.confession.verdict_at': timestamp.toISOString(),
+				'spectro.confession.verdict': verdict,
+				'spectro.confession.internal.id': internalId.toString(),
+				'spectro.moderator.id': moderatorId,
+			});
+
+			return await db.transaction(
+				async tx => {
+					const confession = await loadVerdictConfession(tx, internalId);
+					if (confession.missingAttachmentId !== null) {
+						if (verdict === 'approve') MissingDurableAttachmentApprovalError.throwNew();
+
+						logger.warn(
+							'Durable attachment is missing for rejected confession',
+							'spectro.inngest.confession_verdict.durable_attachment_missing',
+							{
+								attributes: {
+									'spectro.attachment.id':
+										confession.missingAttachmentId.toString(),
+								},
+							},
+						);
+					}
+
+					if (confession.disabledAt !== null && confession.disabledAt <= timestamp) {
+						DisabledChannelConfessError.throwNew(confession.disabledAt);
+					}
+
+					if (confession.approvedAt !== null) {
+						AlreadyApprovedApprovalError.throwNew(confession.approvedAt);
+					}
+
+					switch (verdict) {
+						case 'approve': {
+							const { rowCount } = await tx
+								.update(schema.confession)
+								.set({ approvedAt: timestamp })
+								.where(eq(schema.confession.internalId, internalId));
+							strictEqual(rowCount, 1);
+							span.setAttributes({
+								'spectro.confession.id': confession.confessionId.toString(),
+								'spectro.confession.verdict_applied': true,
+								'spectro.database.affected_row_count': rowCount,
+							});
+							logger.info(
+								'Confession approved',
+								'spectro.inngest.confession_verdict.approved',
+								{
+									attributes: {
+										'spectro.confession.id': confession.confessionId.toString(),
+									},
+								},
+							);
+							return null;
+						}
+						case 'delete': {
+							const { rowCount } = await tx
+								.delete(schema.confession)
+								.where(eq(schema.confession.internalId, internalId));
+							strictEqual(rowCount, 1);
+							span.setAttributes({
+								'spectro.confession.id': confession.confessionId.toString(),
+								'spectro.confession.verdict_applied': true,
+								'spectro.database.affected_row_count': rowCount,
+							});
+							logger.info(
+								'Confession rejected',
+								'spectro.inngest.confession_verdict.rejected',
+								{
+									attributes: {
+										'spectro.confession.id': confession.confessionId.toString(),
+									},
+								},
+							);
+							return serializeDeletedLogConfession(confession, timestamp);
+						}
+					}
+				},
+				{ isolationLevel: 'read committed' },
+			);
+		});
+	} catch (error) {
+		if (!(error instanceof ConfessionVerdictError)) throw error;
+		logger.warn(
+			'Confession verdict failure returned to the moderator',
+			'spectro.inngest.confession_verdict.failure_recovered.exception',
+			{ error },
+		);
+		return error.message;
+	}
+}

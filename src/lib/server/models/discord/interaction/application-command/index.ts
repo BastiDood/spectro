@@ -9,6 +9,7 @@ import { InteractionApplicationCommandChatInput } from './chat-input/index.ts';
 import { InteractionApplicationCommandMessage } from './message/index.ts';
 import { InteractionApplicationCommandUser } from './user/index.ts';
 
+export type InteractionApplicationCommand = InferOutput<typeof InteractionApplicationCommand>;
 export const InteractionApplicationCommand = object({
 	...InteractionBase.entries,
 	type: literal(INTERACTION_APPLICATION_COMMAND),
@@ -18,5 +19,3 @@ export const InteractionApplicationCommand = object({
 		InteractionApplicationCommandUser,
 	]),
 });
-
-export type InteractionApplicationCommand = InferOutput<typeof InteractionApplicationCommand>;

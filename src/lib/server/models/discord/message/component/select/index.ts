@@ -18,6 +18,7 @@ export {
 } from './mentionable/index.ts';
 export { MessageComponentChannelSelect, ChannelSelectDefaultValue } from './channel/index.ts';
 
+export type MessageComponentSelect = InferOutput<typeof MessageComponentSelect>;
 export const MessageComponentSelect = variant('type', [
 	MessageComponentStringSelect,
 	MessageComponentUserSelect,
@@ -25,5 +26,3 @@ export const MessageComponentSelect = variant('type', [
 	MessageComponentMentionableSelect,
 	MessageComponentChannelSelect,
 ]);
-
-export type MessageComponentSelect = InferOutput<typeof MessageComponentSelect>;

@@ -26,7 +26,7 @@ const tracer = Tracer.byName(SERVICE_NAME);
 export function handleInfo(
 	origin: string,
 	[arg, ...otherArgs]: InteractionApplicationCommandChatInputOption[],
-): Partial<CreateMessage> {
+) {
 	return tracer.span('handle-info', span => {
 		strictEqual(otherArgs.length, 0);
 
@@ -35,7 +35,7 @@ export function handleInfo(
 		const components: MessageComponent[] = [
 			{
 				type: COMPONENT_CONTAINER,
-				accent_color: 0xf7951d,
+				accent_color: 0xf7_95_1d,
 				components: [
 					{
 						type: COMPONENT_TEXT_DISPLAY,
@@ -81,10 +81,9 @@ export function handleInfo(
 		];
 
 		const flags = combineFlags(IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS);
-
 		return {
 			flags: isPublic ? flags : combineFlags(flags, EPHEMERAL),
 			components,
-		};
+		} satisfies Partial<CreateMessage>;
 	});
 }

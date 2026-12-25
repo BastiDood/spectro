@@ -32,14 +32,15 @@ abstract class ThreadReplyModalError extends Error {
 
 class ThreadReplyChannelMismatchError extends ThreadReplyModalError {
 	override name = 'ThreadReplyChannelMismatchError';
+	readonly channelId: Snowflake;
+	readonly targetChannelId: Snowflake;
 
-	constructor(
-		public readonly channelId: Snowflake,
-		public readonly targetChannelId: Snowflake,
-	) {
+	constructor(channelId: Snowflake, targetChannelId: Snowflake) {
 		super(
 			`Thread reply channel ${channelId} does not match target channel ${targetChannelId}.`,
 		);
+		this.channelId = channelId;
+		this.targetChannelId = targetChannelId;
 	}
 
 	static throwNew(channelId: Snowflake, targetChannelId: Snowflake): never {
@@ -66,12 +67,11 @@ type MissingThreadReplyPermissionErrorType =
 
 class MissingThreadReplyPermissionError extends ThreadReplyModalError {
 	override name = 'MissingThreadReplyPermissionError';
+	readonly type: MissingThreadReplyPermissionErrorType;
 
-	constructor(
-		public readonly type: MissingThreadReplyPermissionErrorType,
-		message: string,
-	) {
+	constructor(type: MissingThreadReplyPermissionErrorType, message: string) {
 		super(`Permission failure ${type}: ${message}`);
+		this.type = type;
 	}
 
 	static throwNew(type: MissingThreadReplyPermissionErrorType): never {
@@ -87,6 +87,7 @@ class MissingThreadReplyPermissionError extends ThreadReplyModalError {
 				message = 'You do not have permission to send messages in threads.';
 				break;
 		}
+
 		const error = new MissingThreadReplyPermissionError(type, message);
 		logger.error(
 			error.message,
@@ -123,6 +124,35 @@ interface ThreadReplyModalRequest {
 	permissions: bigint;
 }
 
+export function handleThreadReplyModal({
+	destination,
+	currentChannelId,
+	messageId,
+	messageChannelId,
+	permissions,
+}: ThreadReplyModalRequest) {
+	try {
+		return renderThreadReplyModal({
+			destination,
+			currentChannelId,
+			messageId,
+			messageChannelId,
+			permissions,
+		});
+	} catch (error) {
+		if (!(error instanceof ThreadReplyModalError)) throw error;
+		logger.warn(
+			'Thread reply modal failure returned to the user',
+			'spectro.discord.interaction.thread_reply_modal.failure_recovered.exception',
+			{ error },
+		);
+		return {
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+			data: { flags: EPHEMERAL, content: error.message },
+		} satisfies InteractionResponseMessage;
+	}
+}
+
 function renderThreadReplyModal({
 	destination,
 	currentChannelId,
@@ -152,47 +182,19 @@ function renderThreadReplyModal({
 				} satisfies InteractionResponseMessage;
 		}
 
-		if (messageChannelId !== currentChannelId)
+		if (messageChannelId !== currentChannelId) {
 			ThreadReplyChannelMismatchError.throwNew(currentChannelId, messageChannelId);
-
-		if (!hasAllFlags(permissions, SEND_MESSAGES))
-			MissingThreadReplyPermissionError.throwNew('send-messages');
-		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS))
-			MissingThreadReplyPermissionError.throwNew('create-public-threads');
-		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
-			MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
-
-		return createThreadReplyConfessionModal(destination.channelId, messageId);
-	});
-}
-
-export function handleThreadReplyModal({
-	destination,
-	currentChannelId,
-	messageId,
-	messageChannelId,
-	permissions,
-}: ThreadReplyModalRequest) {
-	try {
-		return renderThreadReplyModal({
-			destination,
-			currentChannelId,
-			messageId,
-			messageChannelId,
-			permissions,
-		});
-	} catch (error) {
-		if (error instanceof ThreadReplyModalError) {
-			logger.warn(
-				'Thread reply modal failure returned to the user',
-				'spectro.discord.interaction.thread_reply_modal.failure_recovered.exception',
-				{ error },
-			);
-			return {
-				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-				data: { flags: EPHEMERAL, content: error.message },
-			} satisfies InteractionResponseMessage;
 		}
-		throw error;
-	}
+
+		if (!hasAllFlags(permissions, SEND_MESSAGES)) {
+			MissingThreadReplyPermissionError.throwNew('send-messages');
+		}
+		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS)) {
+			MissingThreadReplyPermissionError.throwNew('create-public-threads');
+		}
+		if (hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
+			return createThreadReplyConfessionModal(destination.channelId, messageId);
+		}
+		MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
+	});
 }

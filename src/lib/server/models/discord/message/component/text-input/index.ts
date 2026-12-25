@@ -7,6 +7,7 @@ export const TEXT_INPUT_LONG = 2;
 
 export type MessageComponentTextInputStyle = typeof TEXT_INPUT_SHORT | typeof TEXT_INPUT_LONG;
 
+export type MessageComponentTextInput = InferOutput<typeof MessageComponentTextInput>;
 /**
  * Inbound schema for TextInput - only fields Discord returns on modal submit.
  * Discord strips: style, label, min_length, max_length, required, placeholder.
@@ -16,8 +17,6 @@ export const MessageComponentTextInput = object({
 	custom_id: string(),
 	value: optional(string()),
 });
-
-export type MessageComponentTextInput = InferOutput<typeof MessageComponentTextInput>;
 
 /**
  * Outbound interface for creating a TextInput in modals.

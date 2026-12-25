@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
 import {
@@ -20,8 +20,9 @@ const THREAD_REPLY_PERMISSIONS = combineMasks(
 	SEND_MESSAGES_IN_THREADS,
 );
 
-describe('handleThreadReplyModal', () => {
-	it('rejects recursive thread replies', () => {
+describe(handleThreadReplyModal, () => {
+	test('rejects recursive thread replies', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -34,7 +35,7 @@ describe('handleThreadReplyModal', () => {
 				messageChannelId: '2012345678900020080',
 				permissions: THREAD_REPLY_PERMISSIONS,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -43,7 +44,8 @@ describe('handleThreadReplyModal', () => {
 		});
 	});
 
-	it('rejects thread replies in voice channels', () => {
+	test('rejects thread replies in voice channels', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -55,7 +57,7 @@ describe('handleThreadReplyModal', () => {
 				messageChannelId: '1012345678900020080',
 				permissions: THREAD_REPLY_PERMISSIONS,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -64,7 +66,8 @@ describe('handleThreadReplyModal', () => {
 		});
 	});
 
-	it('rejects target channel mismatches', () => {
+	test('rejects target channel mismatches', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -76,7 +79,7 @@ describe('handleThreadReplyModal', () => {
 				messageChannelId: '4012345678900020080',
 				permissions: THREAD_REPLY_PERMISSIONS,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -86,7 +89,8 @@ describe('handleThreadReplyModal', () => {
 		});
 	});
 
-	it('rejects missing channel message permission', () => {
+	test('rejects missing channel message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -98,7 +102,7 @@ describe('handleThreadReplyModal', () => {
 				messageChannelId: '1012345678900020080',
 				permissions: combineMasks(CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS),
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -108,7 +112,8 @@ describe('handleThreadReplyModal', () => {
 		});
 	});
 
-	it('rejects missing public thread creation permission', () => {
+	test('rejects missing public thread creation permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -120,7 +125,7 @@ describe('handleThreadReplyModal', () => {
 				messageChannelId: '1012345678900020080',
 				permissions: combineMasks(SEND_MESSAGES, SEND_MESSAGES_IN_THREADS),
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -130,7 +135,8 @@ describe('handleThreadReplyModal', () => {
 		});
 	});
 
-	it('rejects missing thread message permission', () => {
+	test('rejects missing thread message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {
@@ -142,7 +148,7 @@ describe('handleThreadReplyModal', () => {
 				messageChannelId: '1012345678900020080',
 				permissions: combineMasks(SEND_MESSAGES, CREATE_PUBLIC_THREADS),
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -152,7 +158,8 @@ describe('handleThreadReplyModal', () => {
 		});
 	});
 
-	it('opens a thread reply modal in root channels', () => {
+	test('opens a thread reply modal in root channels', () => {
+		expect.hasAssertions();
 		expect(
 			handleThreadReplyModal({
 				destination: {

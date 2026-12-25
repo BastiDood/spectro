@@ -1,4 +1,4 @@
-import assert, { strictEqual } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 
 import { hasAllFlags } from '#lib/bits.ts';
 import { assertDefined, assertOptional } from '#lib/server/assert.ts';
@@ -6,6 +6,7 @@ import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
 	ConfessionSubmitEvent,
 	parseConfessionSubmitMode,
+	type RequestedAttachmentData,
 } from '#lib/server/inngest/functions/process-confession-submission/schema.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
@@ -55,12 +56,234 @@ interface ModalChannelContext {
 	threadTitle: string | null;
 }
 
+interface ModalSubmitRequest {
+	timestamp: Date;
+	applicationId: Snowflake;
+	interactionToken: string;
+	interactionId: Snowflake;
+	customId: string;
+	channel: ModalChannelContext;
+	authorId: Snowflake;
+	permissions: bigint;
+	components: ModalComponents;
+	resolvedAttachments: Record<string, Attachment> | undefined;
+}
+
+export async function handleModalSubmit({
+	timestamp,
+	applicationId,
+	interactionToken,
+	interactionId,
+	customId,
+	channel,
+	authorId,
+	permissions,
+	components,
+	resolvedAttachments,
+}: ModalSubmitRequest) {
+	return await tracer.asyncSpan('handle-confess-submit', async span => {
+		const { channelId, mode, threadId, parentMessageId } = parseModalState(customId);
+		span.setAttributes({
+			'spectro.discord.channel.id': channelId,
+			'spectro.author.id': authorId,
+			'spectro.confession.mode': mode,
+		});
+
+		type ModalComponent = ModalComponents[number];
+		let contentLabel: ModalComponent;
+		let attachmentLabel: ModalComponent;
+		let disclaimerDisplay: ModalComponent;
+		let threadTitle: string | null = null;
+		switch (mode) {
+			case 'message': {
+				const [content, attachment, disclaimer, ...rest] = components;
+				strictEqual(rest.length, 0);
+				contentLabel = assertDefined(content);
+				attachmentLabel = assertDefined(attachment);
+				disclaimerDisplay = assertDefined(disclaimer);
+				break;
+			}
+			case 'new-thread':
+			case 'new-thread-reply': {
+				const [title, content, attachment, disclaimer, ...rest] = components;
+				strictEqual(rest.length, 0);
+				const titleLabel = assertDefined(title);
+				strictEqual(titleLabel.type, COMPONENT_LABEL);
+				const { component: titleComponent } = titleLabel;
+				strictEqual(titleComponent.type, COMPONENT_TEXT_INPUT);
+				strictEqual(titleComponent.custom_id, 'title');
+				ok(typeof titleComponent.value !== 'undefined');
+				threadTitle = titleComponent.value;
+				contentLabel = assertDefined(content);
+				attachmentLabel = assertDefined(attachment);
+				disclaimerDisplay = assertDefined(disclaimer);
+				break;
+			}
+		}
+
+		strictEqual(disclaimerDisplay.type, COMPONENT_TEXT_DISPLAY);
+		strictEqual(contentLabel.type, COMPONENT_LABEL);
+
+		const { component: contentComponent } = contentLabel;
+		strictEqual(contentComponent.type, COMPONENT_TEXT_INPUT);
+		strictEqual(contentComponent.custom_id, 'content');
+		ok(typeof contentComponent.value !== 'undefined');
+		strictEqual(attachmentLabel.type, COMPONENT_LABEL);
+
+		const { component: attachmentComponent } = attachmentLabel;
+		strictEqual(attachmentComponent.type, COMPONENT_FILE_UPLOAD);
+		strictEqual(attachmentComponent.custom_id, 'attachment');
+
+		if (threadId === null) {
+			if (!hasAllFlags(permissions, SEND_MESSAGES)) {
+				return {
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content: 'You do not have permission to send confessions in this channel.',
+					},
+				} satisfies InteractionResponse;
+			}
+		} else {
+			span.setAttribute('spectro.discord.thread.id', threadId);
+			if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
+				return {
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content: 'You do not have permission to send confessions in this thread.',
+					},
+				} satisfies InteractionResponse;
+			}
+			if (channel.isLockedThread === null) {
+				return {
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content: 'Spectro cannot confirm whether this thread is available.',
+					},
+				} satisfies InteractionResponse;
+			}
+			if (channel.isLockedThread && !hasAllFlags(permissions, MANAGE_THREADS)) {
+				return {
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content:
+							'You do not have permission to post anonymously in this locked thread.',
+					},
+				} satisfies InteractionResponse;
+			}
+		}
+
+		const attachmentId = assertOptional(attachmentComponent.values ?? []);
+		let attachment: RequestedAttachmentData | null = null;
+		if (typeof attachmentId !== 'undefined') {
+			ok(hasAllFlags(permissions, ATTACH_FILES));
+			ok(typeof resolvedAttachments !== 'undefined');
+			const attachmentData = resolvedAttachments[attachmentId];
+			ok(typeof attachmentData !== 'undefined');
+			attachment = {
+				id: attachmentData.id,
+				filename: attachmentData.filename,
+				contentType: attachmentData.content_type ?? null,
+				url: attachmentData.url,
+				proxyUrl: attachmentData.proxy_url,
+			};
+		}
+
+		switch (mode) {
+			case 'message':
+				if (threadId !== null) {
+					ok(channel.channelId === threadId);
+					const { threadTitle: existingThreadTitle } = channel;
+					ok(existingThreadTitle !== null);
+					threadTitle = existingThreadTitle;
+				}
+				break;
+			case 'new-thread':
+			case 'new-thread-reply':
+				break;
+		}
+
+		let ids: string[];
+		switch (mode) {
+			case 'message':
+				({ ids } = await inngest.send(
+					ConfessionSubmitEvent.create(
+						{
+							applicationId,
+							interactionId,
+							interactionToken,
+							channelId,
+							authorId,
+							content: contentComponent.value,
+							attachment,
+							mode: 'message',
+							threadId,
+							threadTitle,
+							parentMessageId,
+						},
+						{ id: interactionId, ts: timestamp.valueOf() },
+					),
+				));
+				break;
+			case 'new-thread':
+				ok(threadTitle !== null);
+				({ ids } = await inngest.send(
+					ConfessionSubmitEvent.create(
+						{
+							applicationId,
+							interactionId,
+							interactionToken,
+							channelId,
+							authorId,
+							content: contentComponent.value,
+							attachment,
+							mode: 'new-thread',
+							threadTitle,
+						},
+						{ id: interactionId, ts: timestamp.valueOf() },
+					),
+				));
+				break;
+			case 'new-thread-reply':
+				ok(threadTitle !== null);
+				ok(parentMessageId !== null);
+				({ ids } = await inngest.send(
+					ConfessionSubmitEvent.create(
+						{
+							applicationId,
+							interactionId,
+							interactionToken,
+							channelId,
+							authorId,
+							content: contentComponent.value,
+							attachment,
+							mode: 'new-thread-reply',
+							threadTitle,
+							parentMessageId,
+						},
+						{ id: interactionId, ts: timestamp.valueOf() },
+					),
+				));
+				break;
+		}
+
+		span.setAttribute('spectro.inngest.event.ids', ids);
+		return {
+			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
+			data: { flags: EPHEMERAL },
+		} satisfies InteractionResponse;
+	});
+}
+
 function parseModalState(customId: string): ModalState {
 	const [namespace, mode, channelId, threadId, parentMessageId, ...rest] = customId.split(':');
 	strictEqual(namespace, 'confess');
 	strictEqual(rest.length, 0);
-	assert(typeof mode !== 'undefined');
-	assert(typeof channelId !== 'undefined');
+	ok(typeof mode !== 'undefined');
+	ok(typeof channelId !== 'undefined');
 	const submitMode = parseConfessionSubmitMode(mode);
 	switch (submitMode) {
 		case 'message':
@@ -87,223 +310,4 @@ function parseModalState(customId: string): ModalState {
 		case null:
 			throw new Error('unknown confession modal state');
 	}
-}
-
-interface ModalSubmitRequest {
-	timestamp: Date;
-	applicationId: Snowflake;
-	interactionToken: string;
-	interactionId: Snowflake;
-	customId: string;
-	channel: ModalChannelContext;
-	authorId: Snowflake;
-	permissions: bigint;
-	components: ModalComponents;
-	resolvedAttachments?: Record<string, Attachment>;
-}
-
-export async function handleModalSubmit({
-	timestamp,
-	applicationId,
-	interactionToken,
-	interactionId,
-	customId,
-	channel,
-	authorId,
-	permissions,
-	components,
-	resolvedAttachments,
-}: ModalSubmitRequest): Promise<InteractionResponse> {
-	return await tracer.asyncSpan('handle-confess-submit', async span => {
-		const state = parseModalState(customId);
-		span.setAttributes({
-			'spectro.discord.channel.id': state.channelId,
-			'spectro.author.id': authorId,
-			'spectro.confession.mode': state.mode,
-		});
-
-		type ModalComponent = ModalComponents[number];
-		let contentLabel: ModalComponent;
-		let attachmentLabel: ModalComponent;
-		let disclaimerDisplay: ModalComponent;
-
-		let threadTitle: string | null = null;
-		switch (state.mode) {
-			case 'message': {
-				const [content, attachment, disclaimer, ...rest] = components;
-				strictEqual(rest.length, 0);
-				contentLabel = assertDefined(content);
-				attachmentLabel = assertDefined(attachment);
-				disclaimerDisplay = assertDefined(disclaimer);
-				break;
-			}
-			case 'new-thread':
-			case 'new-thread-reply': {
-				const [title, content, attachment, disclaimer, ...rest] = components;
-				strictEqual(rest.length, 0);
-				const titleLabel = assertDefined(title);
-				strictEqual(titleLabel.type, COMPONENT_LABEL);
-				const { component: titleComponent } = titleLabel;
-				strictEqual(titleComponent.type, COMPONENT_TEXT_INPUT);
-				strictEqual(titleComponent.custom_id, 'title');
-				assert(typeof titleComponent.value !== 'undefined');
-				threadTitle = titleComponent.value;
-				contentLabel = assertDefined(content);
-				attachmentLabel = assertDefined(attachment);
-				disclaimerDisplay = assertDefined(disclaimer);
-				break;
-			}
-		}
-
-		strictEqual(disclaimerDisplay.type, COMPONENT_TEXT_DISPLAY);
-		strictEqual(contentLabel.type, COMPONENT_LABEL);
-
-		const { component: contentComponent } = contentLabel;
-		strictEqual(contentComponent.type, COMPONENT_TEXT_INPUT);
-		strictEqual(contentComponent.custom_id, 'content');
-		assert(typeof contentComponent.value !== 'undefined');
-		strictEqual(attachmentLabel.type, COMPONENT_LABEL);
-
-		const { component: attachmentComponent } = attachmentLabel;
-		strictEqual(attachmentComponent.type, COMPONENT_FILE_UPLOAD);
-		strictEqual(attachmentComponent.custom_id, 'attachment');
-
-		if (state.threadId === null) {
-			if (!hasAllFlags(permissions, SEND_MESSAGES))
-				return {
-					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-					data: {
-						flags: EPHEMERAL,
-						content: 'You do not have permission to send confessions in this channel.',
-					},
-				};
-		} else {
-			span.setAttribute('spectro.discord.thread.id', state.threadId);
-			if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
-				return {
-					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-					data: {
-						flags: EPHEMERAL,
-						content: 'You do not have permission to send confessions in this thread.',
-					},
-				};
-			if (channel.isLockedThread === null)
-				return {
-					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-					data: {
-						flags: EPHEMERAL,
-						content: 'Spectro cannot confirm whether this thread is available.',
-					},
-				};
-			if (channel.isLockedThread && !hasAllFlags(permissions, MANAGE_THREADS))
-				return {
-					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-					data: {
-						flags: EPHEMERAL,
-						content:
-							'You do not have permission to post anonymously in this locked thread.',
-					},
-				};
-		}
-
-		const attachmentId = assertOptional(attachmentComponent.values ?? []);
-		let attachment = null;
-		if (typeof attachmentId !== 'undefined') {
-			assert(hasAllFlags(permissions, ATTACH_FILES));
-			assert(typeof resolvedAttachments !== 'undefined');
-			const attachmentData = resolvedAttachments[attachmentId];
-			assert(typeof attachmentData !== 'undefined');
-			attachment = {
-				id: attachmentData.id,
-				filename: attachmentData.filename,
-				contentType: attachmentData.content_type ?? null,
-				url: attachmentData.url,
-				proxyUrl: attachmentData.proxy_url,
-			};
-		}
-
-		switch (state.mode) {
-			case 'message':
-				if (state.threadId !== null) {
-					assert(channel.channelId === state.threadId);
-					const { threadTitle: existingThreadTitle } = channel;
-					assert(existingThreadTitle !== null);
-					threadTitle = existingThreadTitle;
-				}
-				break;
-			case 'new-thread':
-			case 'new-thread-reply':
-				break;
-		}
-
-		let ids: string[];
-		switch (state.mode) {
-			case 'message':
-				({ ids } = await inngest.send(
-					ConfessionSubmitEvent.create(
-						{
-							applicationId,
-							interactionId,
-							interactionToken,
-							channelId: state.channelId,
-							authorId,
-							content: contentComponent.value,
-							attachment,
-							mode: 'message',
-							threadId: state.threadId,
-							threadTitle,
-							parentMessageId: state.parentMessageId,
-						},
-						{ id: interactionId, ts: timestamp.valueOf() },
-					),
-				));
-				break;
-			case 'new-thread':
-				assert(threadTitle !== null);
-				({ ids } = await inngest.send(
-					ConfessionSubmitEvent.create(
-						{
-							applicationId,
-							interactionId,
-							interactionToken,
-							channelId: state.channelId,
-							authorId,
-							content: contentComponent.value,
-							attachment,
-							mode: 'new-thread',
-							threadTitle,
-						},
-						{ id: interactionId, ts: timestamp.valueOf() },
-					),
-				));
-				break;
-			case 'new-thread-reply':
-				assert(threadTitle !== null);
-				assert(state.parentMessageId !== null);
-				({ ids } = await inngest.send(
-					ConfessionSubmitEvent.create(
-						{
-							applicationId,
-							interactionId,
-							interactionToken,
-							channelId: state.channelId,
-							authorId,
-							content: contentComponent.value,
-							attachment,
-							mode: 'new-thread-reply',
-							threadTitle,
-							parentMessageId: state.parentMessageId,
-						},
-						{ id: interactionId, ts: timestamp.valueOf() },
-					),
-				));
-				break;
-		}
-
-		span.setAttribute('spectro.inngest.event.ids', ids);
-		return {
-			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
-			data: { flags: EPHEMERAL },
-		};
-	});
 }

@@ -1,4 +1,4 @@
-import assert, { strictEqual } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ChannelSetupEvent } from '#lib/server/inngest/functions/process-channel-setup/schema.ts';
@@ -69,7 +69,7 @@ export async function handleSetup({
 	defaultTargetChannelId,
 	moderatorId,
 	options,
-}: SetupRequest): Promise<InteractionResponse> {
+}: SetupRequest) {
 	return await tracer.asyncSpan('handle-setup', async span => {
 		span.setAttributes({
 			'spectro.discord.guild.id': guildId,
@@ -82,8 +82,7 @@ export async function handleSetup({
 		let label: string | null = null;
 		let color: string | null = null;
 		let isApprovalRequired: boolean | null = null;
-
-		for (const option of options)
+		for (const option of options) {
 			switch (option.type) {
 				case OPTION_CHANNEL:
 					switch (option.name) {
@@ -123,12 +122,13 @@ export async function handleSetup({
 				case OPTION_USER:
 					UnexpectedSetupOptionTypeError.throwNew(option.type);
 			}
+		}
 
-		assert(logChannelId !== null);
+		ok(logChannelId !== null);
 		const effectiveTargetChannelId = targetChannelId ?? defaultTargetChannelId;
 
 		const logChannel = resolvedChannels[logChannelId];
-		assert(typeof logChannel !== 'undefined');
+		ok(typeof logChannel !== 'undefined');
 		switch (logChannel.type) {
 			case CHANNEL_GUILD_TEXT:
 			case CHANNEL_GUILD_VOICE:
@@ -147,8 +147,9 @@ export async function handleSetup({
 				strictEqual(logChannel.type, CHANNEL_GUILD_TEXT);
 		}
 
-		if (targetChannelId !== null)
+		if (targetChannelId !== null) {
 			span.setAttribute('spectro.discord.target_channel.id', targetChannelId);
+		}
 		span.setAttributes({
 			'spectro.discord.log_channel.id': logChannelId,
 			'spectro.discord.effective_channel.id': effectiveTargetChannelId,
@@ -177,6 +178,6 @@ export async function handleSetup({
 		return {
 			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL },
-		};
+		} satisfies InteractionResponse;
 	});
 }

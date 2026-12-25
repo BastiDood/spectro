@@ -7,16 +7,18 @@ import type {
 } from '#lib/server/database/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
-import type { loadConfessionSubmissionChannel } from './query.ts';
+import type { ConfessionSubmissionChannelRow } from './query.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission.state';
 const logger = Logger.byName(SERVICE_NAME);
 
 export class InvalidSubmissionChannelStateError extends NonRetriableError {
 	override name = 'InvalidSubmissionChannelStateError';
+	readonly channelId: string;
 
-	constructor(public readonly channelId: string) {
+	constructor(channelId: string) {
 		super(`Confession channel ${channelId} is invalid for creation.`);
+		this.channelId = channelId;
 	}
 
 	static throwNew(channelId: string): never {
@@ -32,9 +34,11 @@ export class InvalidSubmissionChannelStateError extends NonRetriableError {
 
 export class InvalidUploadedAttachmentStateError extends NonRetriableError {
 	override name = 'InvalidUploadedAttachmentStateError';
+	readonly attachmentId: string;
 
-	constructor(public readonly attachmentId: string) {
+	constructor(attachmentId: string) {
 		super(`Uploaded attachment ${attachmentId} has an invalid URL.`);
+		this.attachmentId = attachmentId;
 	}
 
 	static throwNew(attachmentId: string): never {
@@ -128,14 +132,24 @@ export type LoggedConfessionResult =
 
 export type LogConfessionResult = FailedLogConfessionResult | LoggedConfessionResult;
 
-type ConfessionSubmissionChannelRow = Awaited<ReturnType<typeof loadConfessionSubmissionChannel>>;
 type RequestedAttachment = Pick<
 	SerializedAttachment,
 	'contentType' | 'filename' | 'id' | 'proxyUrl' | 'url'
 >;
 
+export function assertConfessionSubmissionChannel(
+	row: ConfessionSubmissionChannelRow,
+	submittedAt: Date,
+	channelId: string,
+) {
+	const channel = mapConfessionSubmissionChannel(row, submittedAt);
+	return typeof channel === 'string'
+		? InvalidSubmissionChannelStateError.throwNew(channelId)
+		: channel;
+}
+
 export function mapConfessionSubmissionChannel(
-	row: ConfessionSubmissionChannelRow | undefined,
+	row: ConfessionSubmissionChannelRow,
 	submittedAt: Date,
 ): LoadedConfessionSubmissionChannel | string {
 	if (typeof row === 'undefined') return 'This channel has not been set up for confessions yet.';
@@ -145,52 +159,55 @@ export function mapConfessionSubmissionChannel(
 		return `This channel has temporarily disabled confessions since <t:${timestamp}:R>.`;
 	}
 
-	if (row.logChannelId === null)
-		return 'Spectro cannot submit confessions until the moderators have configured a confession log.';
-
-	return { ...row, logChannelId: row.logChannelId };
+	return row.logChannelId === null
+		? 'Spectro cannot submit confessions until the moderators have configured a confession log.'
+		: { ...row, logChannelId: row.logChannelId };
 }
 
-export function assertConfessionSubmissionChannel(
-	row: ConfessionSubmissionChannelRow | undefined,
-	submittedAt: Date,
-	channelId: string,
-) {
-	const channel = mapConfessionSubmissionChannel(row, submittedAt);
-	if (typeof channel === 'string') return InvalidSubmissionChannelStateError.throwNew(channelId);
-	return channel;
-}
-
-export function serializeDurableAttachment(
-	durableAttachment: PersistableDurableAttachment,
-): SerializedAttachment {
+export function serializeDurableAttachment({
+	id,
+	filename,
+	contentType,
+	url,
+	proxyUrl,
+	height,
+	width,
+}: PersistableDurableAttachment): SerializedAttachment {
 	return {
-		id: durableAttachment.id,
-		filename: durableAttachment.filename,
-		contentType: durableAttachment.contentType,
-		url: durableAttachment.url,
-		proxyUrl: durableAttachment.proxyUrl,
-		height: durableAttachment.height,
-		width: durableAttachment.width,
+		id,
+		filename,
+		contentType,
+		url,
+		proxyUrl,
+		height,
+		width,
 	};
 }
 
 export function serializeRequestedAttachment(
 	attachment: RequestedAttachment | null,
 ): InsertableAttachment | null {
-	return attachment === null
-		? null
-		: {
-				id: attachment.id,
-				filename: attachment.filename,
-				content_type: attachment.contentType ?? void 0,
-				url: attachment.url,
-				proxy_url: attachment.proxyUrl,
-			};
+	if (attachment === null) return null;
+
+	const { id, filename, contentType, url, proxyUrl } = attachment;
+	const insertable: InsertableAttachment = { id, filename, url, proxy_url: proxyUrl };
+	if (contentType !== null) insertable.content_type = contentType;
+	return insertable;
 }
 
 export function createPublicConfession(
-	confession: Pick<
+	{
+		confessionId,
+		channelId,
+		pendingChannelThreadId,
+		publishChannelId,
+		content,
+		createdAt,
+		parentMessageId,
+		pendingThreadTitle,
+		channel,
+		thread,
+	}: Pick<
 		SerializedConfessionForProcess,
 		| 'channel'
 		| 'channelId'
@@ -206,20 +223,20 @@ export function createPublicConfession(
 	attachment: SerializedAttachment | null,
 ): SerializedConfessionForDispatch {
 	return {
-		confessionId: confession.confessionId,
-		channelId: confession.channelId,
-		pendingChannelThreadId: confession.pendingChannelThreadId,
-		publishChannelId: confession.publishChannelId,
-		content: confession.content,
-		createdAt: confession.createdAt,
-		parentMessageId: confession.parentMessageId,
-		pendingThreadTitle: confession.pendingThreadTitle,
+		confessionId,
+		channelId,
+		pendingChannelThreadId,
+		publishChannelId,
+		content,
+		createdAt,
+		parentMessageId,
+		pendingThreadTitle,
 		channel: {
-			guildId: confession.channel.guildId,
-			label: confession.channel.label,
-			color: confession.channel.color,
+			guildId: channel.guildId,
+			label: channel.label,
+			color: channel.color,
 		},
-		thread: confession.thread,
+		thread,
 		attachment,
 	};
 }

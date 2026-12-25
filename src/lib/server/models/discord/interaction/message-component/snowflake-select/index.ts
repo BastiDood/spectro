@@ -8,6 +8,7 @@ import {
 } from '#lib/server/models/discord/message/component/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type InteractionDataSnowflakeSelect = InferOutput<typeof InteractionDataSnowflakeSelect>;
 /**
  * Inbound schema for snowflake select interaction data (user, role, mentionable, channel).
  * Uses variant for component_type since these all share the same values structure.
@@ -22,5 +23,3 @@ export const InteractionDataSnowflakeSelect = object({
 	custom_id: string(),
 	values: array(Snowflake),
 });
-
-export type InteractionDataSnowflakeSelect = InferOutput<typeof InteractionDataSnowflakeSelect>;

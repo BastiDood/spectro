@@ -41,20 +41,19 @@ export function handleConfess(
 			switch (destination.type) {
 				case 'channel':
 				case 'voice':
-					if (!hasAllFlags(permissions, SEND_MESSAGES))
-						return {
-							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-							data: {
-								flags: EPHEMERAL,
-								content:
-									'You do not have permission to send confessions in this channel.',
-							},
-						};
-					break;
+					if (hasAllFlags(permissions, SEND_MESSAGES)) break;
+					return {
+						type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+						data: {
+							flags: EPHEMERAL,
+							content:
+								'You do not have permission to send confessions in this channel.',
+						},
+					};
 				case 'thread':
 					({ threadId } = destination);
 					span.setAttribute('spectro.discord.thread.id', threadId);
-					if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
+					if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
 						return {
 							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 							data: {
@@ -63,16 +62,16 @@ export function handleConfess(
 									'You do not have permission to send confessions in this thread.',
 							},
 						};
-					if (destination.isLocked && !hasAllFlags(permissions, MANAGE_THREADS))
-						return {
-							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-							data: {
-								flags: EPHEMERAL,
-								content:
-									'You do not have permission to post anonymously in this locked thread.',
-							},
-						};
-					break;
+					}
+					if (!destination.isLocked || hasAllFlags(permissions, MANAGE_THREADS)) break;
+					return {
+						type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+						data: {
+							flags: EPHEMERAL,
+							content:
+								'You do not have permission to post anonymously in this locked thread.',
+						},
+					};
 			}
 
 			return createConfessionModal({
@@ -82,11 +81,10 @@ export function handleConfess(
 			});
 		});
 	} catch (error) {
-		if (error instanceof UnsupportedConfessionChannelError)
-			return {
-				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-				data: { flags: EPHEMERAL, content: error.message },
-			};
-		throw error;
+		if (!(error instanceof UnsupportedConfessionChannelError)) throw error;
+		return {
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+			data: { flags: EPHEMERAL, content: error.message },
+		};
 	}
 }

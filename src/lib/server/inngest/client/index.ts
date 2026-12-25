@@ -14,7 +14,7 @@ class DiscordStepErrorMiddlewareError extends Middleware.BaseMiddleware {
 	// eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Inngest calls this instance hook for failed steps.
 	override onStepError({ error, stepInfo }: Middleware.OnStepErrorArgs) {
 		// Step handlers record the errors they recover from or translate. Record bare Discord errors here.
-		if (error instanceof DiscordError)
+		if (error instanceof DiscordError) {
 			DiscordStepErrorMiddlewareError.#logger.error(
 				'Discord rejected the request',
 				'spectro.inngest.step.discord_request.exception',
@@ -26,6 +26,7 @@ class DiscordStepErrorMiddlewareError extends Middleware.BaseMiddleware {
 					error,
 				},
 			);
+		}
 	}
 }
 
@@ -34,7 +35,11 @@ const logger = new InngestLogger({});
 export const inngest = new Inngest({
 	id: 'spectro',
 	checkpointing: { maxRuntime: '50s' },
-	middleware: [extendedTracesMiddleware({ behaviour: 'off' }), DiscordStepErrorMiddlewareError],
+	middleware: [
+		// @ts-expect-error -- `inngest` does not declare its optional context fields for `exactOptionalPropertyTypes`.
+		extendedTracesMiddleware({ behaviour: 'off' }),
+		DiscordStepErrorMiddlewareError,
+	],
 	appVersion: version,
 	logger,
 	internalLogger: logger,

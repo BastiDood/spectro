@@ -33,7 +33,7 @@ export async function handleResend({
 	channelId,
 	moderatorId,
 	options: [option, ...options],
-}: ResendRequest): Promise<InteractionResponse> {
+}: ResendRequest) {
 	return await tracer.asyncSpan('handle-resend', async span => {
 		strictEqual(options.length, 0);
 		strictEqual(option?.type, OPTION_INTEGER);
@@ -65,6 +65,6 @@ export async function handleResend({
 		return {
 			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL },
-		};
+		} satisfies InteractionResponse;
 	});
 }

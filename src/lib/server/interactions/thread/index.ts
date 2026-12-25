@@ -18,7 +18,7 @@ export function handleThread(
 	destination: Pick<ConfessionDestination, 'channelId' | 'type'>,
 	authorId: Snowflake,
 	permissions: bigint,
-): InteractionResponse {
+) {
 	return tracer.span('handle-thread', span => {
 		span.setAttributes({
 			'spectro.discord.channel.id': destination.channelId,
@@ -35,7 +35,7 @@ export function handleThread(
 						flags: EPHEMERAL,
 						content: 'Use `/confess` to post anonymously inside this thread.',
 					},
-				};
+				} satisfies InteractionResponse;
 			case 'voice':
 				return {
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
@@ -43,27 +43,27 @@ export function handleThread(
 						flags: EPHEMERAL,
 						content: 'Anonymous threads are not supported in voice channels.',
 					},
-				};
+				} satisfies InteractionResponse;
 		}
 
-		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS))
+		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS)) {
 			return {
 				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: {
 					flags: EPHEMERAL,
 					content: 'You do not have permission to create public threads in this channel.',
 				},
-			};
+			} satisfies InteractionResponse;
+		}
 
-		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
-			return {
-				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-				data: {
-					flags: EPHEMERAL,
-					content: 'You do not have permission to send messages in threads.',
-				},
-			};
-
-		return createThreadConfessionModal(destination.channelId);
+		return hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)
+			? createThreadConfessionModal(destination.channelId)
+			: ({
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						flags: EPHEMERAL,
+						content: 'You do not have permission to send messages in threads.',
+					},
+				} satisfies InteractionResponse);
 	});
 }

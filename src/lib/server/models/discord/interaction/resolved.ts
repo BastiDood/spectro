@@ -6,6 +6,7 @@ import { GuildMember } from '#lib/server/models/discord/interaction/guild-member
 import { Message } from '#lib/server/models/discord/message/index.ts';
 import { User } from '#lib/server/models/discord/user.ts';
 
+export type Resolved = InferOutput<typeof Resolved>;
 export const Resolved = partial(
 	object({
 		users: record(string(), User),
@@ -16,5 +17,3 @@ export const Resolved = partial(
 		attachments: record(string(), Attachment),
 	}),
 );
-
-export type Resolved = InferOutput<typeof Resolved>;

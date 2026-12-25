@@ -25,7 +25,7 @@ export async function handleLockdown({
 	interactionId,
 	channelId,
 	moderatorId,
-}: LockdownRequest): Promise<InteractionResponse> {
+}: LockdownRequest) {
 	return await tracer.asyncSpan('handle-lockdown', async span => {
 		span.setAttributes({
 			'spectro.discord.channel.id': channelId,
@@ -48,6 +48,6 @@ export async function handleLockdown({
 		return {
 			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL },
-		};
+		} satisfies InteractionResponse;
 	});
 }

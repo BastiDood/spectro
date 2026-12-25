@@ -13,6 +13,8 @@ import {
 
 export const app = pgSchema('app');
 
+export type Guild = typeof guild.$inferSelect;
+export type NewGuild = typeof guild.$inferInsert;
 export const guild = app.table('guild', {
 	id: bigint('id', { mode: 'bigint' }).notNull().primaryKey(),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
@@ -23,9 +25,8 @@ export const guild = app.table('guild', {
 		.default(0 as unknown as bigint),
 });
 
-export type Guild = typeof guild.$inferSelect;
-export type NewGuild = typeof guild.$inferInsert;
-
+export type Channel = typeof channel.$inferSelect;
+export type NewChannel = typeof channel.$inferInsert;
 export const channel = app.table(
 	'channel',
 	{
@@ -43,15 +44,14 @@ export const channel = app.table(
 	({ guildId }) => [index('channel_guild_id_idx').on(guildId)],
 );
 
-export type Channel = typeof channel.$inferSelect;
-export type NewChannel = typeof channel.$inferInsert;
-
+export type PendingChannelThreadKind = (typeof pendingChannelThreadKind.enumValues)[number];
 export const pendingChannelThreadKind = app.enum('pending_channel_thread_kind', [
 	'new-thread',
 	'new-thread-reply',
 ]);
-export type PendingChannelThreadKind = (typeof pendingChannelThreadKind.enumValues)[number];
 
+export type PendingChannelThread = typeof pendingChannelThread.$inferSelect;
+export type NewPendingChannelThread = typeof pendingChannelThread.$inferInsert;
 export const pendingChannelThread = app.table(
 	'pending_channel_thread',
 	{
@@ -71,9 +71,8 @@ export const pendingChannelThread = app.table(
 	],
 );
 
-export type PendingChannelThread = typeof pendingChannelThread.$inferSelect;
-export type NewPendingChannelThread = typeof pendingChannelThread.$inferInsert;
-
+export type Confession = typeof confession.$inferSelect;
+export type NewConfession = typeof confession.$inferInsert;
 export const confession = app.table(
 	'confession',
 	{
@@ -101,9 +100,8 @@ export const confession = app.table(
 	],
 );
 
-export type Confession = typeof confession.$inferSelect;
-export type NewConfession = typeof confession.$inferInsert;
-
+export type PendingChannelThreadTitle = typeof pendingChannelThreadTitle.$inferSelect;
+export type NewPendingChannelThreadTitle = typeof pendingChannelThreadTitle.$inferInsert;
 export const pendingChannelThreadTitle = app.table(
 	'pending_channel_thread_title',
 	{
@@ -123,9 +121,8 @@ export const pendingChannelThreadTitle = app.table(
 	],
 );
 
-export type PendingChannelThreadTitle = typeof pendingChannelThreadTitle.$inferSelect;
-export type NewPendingChannelThreadTitle = typeof pendingChannelThreadTitle.$inferInsert;
-
+export type ApprovedChannelThread = typeof approvedChannelThread.$inferSelect;
+export type NewApprovedChannelThread = typeof approvedChannelThread.$inferInsert;
 export const approvedChannelThread = app.table('approved_channel_thread', {
 	threadId: bigint('thread_id', { mode: 'bigint' }).notNull().primaryKey(),
 	confessionInternalId: bigint('confession_internal_id', { mode: 'bigint' })
@@ -135,24 +132,26 @@ export const approvedChannelThread = app.table('approved_channel_thread', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export type ApprovedChannelThread = typeof approvedChannelThread.$inferSelect;
-export type NewApprovedChannelThread = typeof approvedChannelThread.$inferInsert;
+const ATTACHMENT_COLUMNS = {
+	filename: text('filename').notNull(),
+	contentType: text('content_type'),
+	url: text('url').notNull(),
+	proxyUrl: text('proxy_url').notNull(),
+};
 
+export type EphemeralAttachment = typeof ephemeralAttachment.$inferSelect;
+export type NewEphemeralAttachment = typeof ephemeralAttachment.$inferInsert;
 export const ephemeralAttachment = app.table('ephemeral_attachment', {
 	id: bigint('id', { mode: 'bigint' }).notNull().primaryKey(),
 	confessionInternalId: bigint('confession_internal_id', { mode: 'bigint' })
 		.notNull()
 		.references(() => confession.internalId, { onDelete: 'cascade' })
 		.unique(),
-	filename: text('filename').notNull(),
-	contentType: text('content_type'),
-	url: text('url').notNull(),
-	proxyUrl: text('proxy_url').notNull(),
+	...ATTACHMENT_COLUMNS,
 });
 
-export type EphemeralAttachment = typeof ephemeralAttachment.$inferSelect;
-export type NewEphemeralAttachment = typeof ephemeralAttachment.$inferInsert;
-
+export type DurableAttachment = typeof durableAttachment.$inferSelect;
+export type NewDurableAttachment = typeof durableAttachment.$inferInsert;
 export const durableAttachment = app.table('durable_attachment', {
 	id: bigint('id', { mode: 'bigint' }).notNull().primaryKey(),
 	ephemeralAttachmentId: bigint('ephemeral_attachment_id', { mode: 'bigint' })
@@ -161,16 +160,10 @@ export const durableAttachment = app.table('durable_attachment', {
 		.unique(),
 	messageId: bigint('message_id', { mode: 'bigint' }).notNull(),
 	channelId: bigint('channel_id', { mode: 'bigint' }).notNull(),
-	filename: text('filename').notNull(),
-	contentType: text('content_type'),
-	url: text('url').notNull(),
-	proxyUrl: text('proxy_url').notNull(),
+	...ATTACHMENT_COLUMNS,
 	height: integer('height'),
 	width: integer('width'),
 });
-
-export type DurableAttachment = typeof durableAttachment.$inferSelect;
-export type NewDurableAttachment = typeof durableAttachment.$inferInsert;
 
 export const confessionRelations = relations(confession, ({ one }) => ({
 	channel: one(channel, { fields: [confession.channelId], references: [channel.id] }),

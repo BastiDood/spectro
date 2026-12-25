@@ -76,21 +76,21 @@ export const processChannelLockdown = inngest.createFunction(
 								content,
 							},
 						);
-					} catch (cause) {
-						if (cause instanceof DiscordError)
-							switch (parseDiscordErrorCode(cause.code)) {
+					} catch (error) {
+						if (error instanceof DiscordError) {
+							switch (parseDiscordErrorCode(error.code)) {
 								case ERROR_UNKNOWN_WEBHOOK:
 								case ERROR_INVALID_WEBHOOK_TOKEN: {
 									const wrapped = new NonRetriableError(
 										'discord rejected original interaction response edit',
-										{ cause },
+										{ cause: error },
 									);
 									logger.error(
 										'Discord rejected original interaction response edit',
 										'spectro.inngest.channel_lockdown.interaction_response.exception',
 										{
 											attributes: {
-												'spectro.discord.error.code': cause.code,
+												'spectro.discord.error.code': error.code,
 											},
 											error: wrapped,
 										},
@@ -107,7 +107,8 @@ export const processChannelLockdown = inngest.createFunction(
 								case null:
 									break;
 							}
-						throw cause;
+						}
+						throw error;
 					}
 				},
 			);

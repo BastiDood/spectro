@@ -1,4 +1,4 @@
-import assert, { strictEqual } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 
 import { DISCORD_PUBLIC_KEY } from '$app/env/private';
@@ -7,7 +7,6 @@ import { error } from '@sveltejs/kit';
 import { parse } from 'valibot';
 
 import { hasAllFlags } from '#lib/bits.ts';
-import { UnreachableCodeError } from '#lib/server/assert.ts';
 import { handleApproval } from '#lib/server/interactions/approval/index.ts';
 import { handleConfess } from '#lib/server/interactions/confess/index.ts';
 import { handleModalSubmit } from '#lib/server/interactions/confess/submit.ts';
@@ -70,36 +69,59 @@ const SERVICE_NAME = 'webhook.interaction';
 const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
 
-function getModalChannelContext(
-	channel: Pick<Channel, 'id' | 'name' | 'thread_metadata' | 'type'>,
-) {
-	switch (channel.type) {
-		case CHANNEL_ANNOUNCEMENT_THREAD:
-		case CHANNEL_PUBLIC_THREAD:
-		case CHANNEL_PRIVATE_THREAD:
-			assert(typeof channel.thread_metadata !== 'undefined');
-			assert(typeof channel.name === 'string');
-			return {
-				channelId: channel.id,
-				isLockedThread: channel.thread_metadata.locked,
-				threadTitle: channel.name,
-			};
-		case CHANNEL_DIRECT_MESSAGE:
-		case CHANNEL_GROUP_DIRECT_MESSAGE:
-		case CHANNEL_GUILD_ANNOUNCEMENT:
-		case CHANNEL_GUILD_CATEGORY:
-		case CHANNEL_GUILD_DIRECTORY:
-		case CHANNEL_GUILD_FORUM:
-		case CHANNEL_GUILD_MEDIA:
-		case CHANNEL_GUILD_STAGE_VOICE:
-		case CHANNEL_GUILD_TEXT:
-		case CHANNEL_GUILD_VOICE:
-			return {
-				channelId: channel.id,
-				isLockedThread: null,
-				threadTitle: null,
-			};
+export async function POST({ request, url }) {
+	const ed25519 = request.headers.get('X-Signature-Ed25519');
+	if (ed25519 === null) {
+		logger.error(
+			'Missing Ed25519 signature header',
+			'spectro.discord.interaction.signature_header_missing',
+		);
+		error(400);
 	}
+
+	const timestamp = request.headers.get('X-Signature-Timestamp');
+	if (timestamp === null) {
+		logger.error(
+			'Missing timestamp header',
+			'spectro.discord.interaction.timestamp_header_missing',
+		);
+		error(400);
+	}
+
+	const datetime = new Date(Math.trunc(Number(timestamp)) * 1000);
+
+	const contentType = request.headers.get('Content-Type');
+	if (contentType === null || contentType !== 'application/json') {
+		logger.error(
+			'Invalid content type header',
+			'spectro.discord.interaction.content_type_invalid',
+		);
+		error(400);
+	}
+
+	const text = await request.text();
+	// eslint-disable-next-line @typescript-eslint/restrict-plus-operands -- Type-aware lints cannot see the `.svelte-kit/` request types.
+	const message = Buffer.from(timestamp + text);
+	const signature = Buffer.from(ed25519, 'hex');
+	const isVerified = await verifyAsync(signature, message, DISCORD_PUBLIC_KEY);
+	if (!isVerified) {
+		logger.error('Invalid signature', 'spectro.discord.interaction.invalid_signature');
+		error(401);
+	}
+
+	const interaction = parse(Interaction, JSON.parse(text));
+	const response = await tracer.asyncSpan('handle-interaction', async span => {
+		span.setAttributes({
+			'spectro.discord.interaction.type': interaction.type,
+			'spectro.discord.interaction.id': interaction.id,
+			'spectro.discord.application.id': interaction.application_id,
+		});
+		const handled = await handleInteraction(url.origin, datetime, interaction);
+		span.setAttribute('spectro.discord.interaction.response.type', handled.type);
+		return handled;
+	});
+
+	return Response.json(response);
 }
 
 async function handleInteraction(
@@ -115,18 +137,18 @@ async function handleInteraction(
 				case COMMAND_CHAT_INPUT:
 					switch (interaction.data.name) {
 						case 'confess':
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.user !== 'undefined');
-							assert(typeof interaction.member.permissions !== 'undefined');
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.user !== 'undefined');
+							ok(typeof interaction.member.permissions !== 'undefined');
 							return handleConfess(
 								resolveConfessionDestination(interaction.channel),
 								interaction.member.user.id,
 								interaction.member.permissions,
 							);
 						case 'thread':
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.user !== 'undefined');
-							assert(typeof interaction.member.permissions !== 'undefined');
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.user !== 'undefined');
+							ok(typeof interaction.member.permissions !== 'undefined');
 							return handleThread(
 								resolveConfessionDestination(interaction.channel),
 								interaction.member.user.id,
@@ -138,12 +160,12 @@ async function handleInteraction(
 								data: handleHelp(origin, interaction.data.options ?? []),
 							};
 						case 'setup':
-							assert(typeof interaction.data.resolved?.channels !== 'undefined');
-							assert(typeof interaction.guild_id !== 'undefined');
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.user?.id !== 'undefined');
-							assert(typeof interaction.member.permissions !== 'undefined');
-							assert(hasAllFlags(interaction.member.permissions, MANAGE_CHANNELS));
+							ok(typeof interaction.data.resolved?.channels !== 'undefined');
+							ok(typeof interaction.guild_id !== 'undefined');
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.user?.id !== 'undefined');
+							ok(typeof interaction.member.permissions !== 'undefined');
+							ok(hasAllFlags(interaction.member.permissions, MANAGE_CHANNELS));
 							return await handleSetup({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -159,10 +181,10 @@ async function handleInteraction(
 								options: interaction.data.options ?? [],
 							});
 						case 'lockdown':
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.user?.id !== 'undefined');
-							assert(typeof interaction.member.permissions !== 'undefined');
-							assert(hasAllFlags(interaction.member.permissions, MANAGE_CHANNELS));
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.user?.id !== 'undefined');
+							ok(typeof interaction.member.permissions !== 'undefined');
+							ok(hasAllFlags(interaction.member.permissions, MANAGE_CHANNELS));
 							return await handleLockdown({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -172,10 +194,10 @@ async function handleInteraction(
 								moderatorId: interaction.member.user.id,
 							});
 						case 'resend':
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.user?.id !== 'undefined');
-							assert(typeof interaction.member.permissions !== 'undefined');
-							assert(hasAllFlags(interaction.member.permissions, MANAGE_MESSAGES));
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.user?.id !== 'undefined');
+							ok(typeof interaction.member.permissions !== 'undefined');
+							ok(hasAllFlags(interaction.member.permissions, MANAGE_MESSAGES));
 							return await handleResend({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -200,13 +222,13 @@ async function handleInteraction(
 				case COMMAND_MESSAGE:
 					switch (interaction.data.name) {
 						case 'Reply Anonymously':
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.permissions !== 'undefined');
-							assert(typeof interaction.data.resolved?.messages !== 'undefined');
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.permissions !== 'undefined');
+							ok(typeof interaction.data.resolved?.messages !== 'undefined');
 							{
 								const message =
 									interaction.data.resolved.messages[interaction.data.target_id];
-								assert(typeof message !== 'undefined');
+								ok(typeof message !== 'undefined');
 								return handleReplyModal({
 									destination: resolveConfessionDestination(interaction.channel),
 									currentChannelId: interaction.channel.id,
@@ -216,13 +238,13 @@ async function handleInteraction(
 								});
 							}
 						case 'Reply as Anonymous Thread':
-							assert(typeof interaction.channel !== 'undefined');
-							assert(typeof interaction.member?.permissions !== 'undefined');
-							assert(typeof interaction.data.resolved?.messages !== 'undefined');
+							ok(typeof interaction.channel !== 'undefined');
+							ok(typeof interaction.member?.permissions !== 'undefined');
+							ok(typeof interaction.data.resolved?.messages !== 'undefined');
 							{
 								const message =
 									interaction.data.resolved.messages[interaction.data.target_id];
-								assert(typeof message !== 'undefined');
+								ok(typeof message !== 'undefined');
 								return handleThreadReplyModal({
 									destination: resolveConfessionDestination(interaction.channel),
 									currentChannelId: interaction.channel.id,
@@ -242,9 +264,9 @@ async function handleInteraction(
 			}
 			return UnexpectedApplicationCommandTypeError.throwNew(interaction.data.type);
 		case INTERACTION_MESSAGE_COMPONENT:
-			assert(typeof interaction.message !== 'undefined');
-			assert(typeof interaction.member?.user !== 'undefined');
-			assert(typeof interaction.member.permissions !== 'undefined');
+			ok(typeof interaction.message !== 'undefined');
+			ok(typeof interaction.member?.user !== 'undefined');
+			ok(typeof interaction.member.permissions !== 'undefined');
 			strictEqual(interaction.data.component_type, COMPONENT_BUTTON);
 			return await handleApproval({
 				timestamp,
@@ -256,9 +278,9 @@ async function handleInteraction(
 				permissions: interaction.member.permissions,
 			});
 		case INTERACTION_MODAL_SUBMIT:
-			assert(typeof interaction.member?.user !== 'undefined');
-			assert(typeof interaction.member.permissions !== 'undefined');
-			assert(typeof interaction.channel !== 'undefined');
+			ok(typeof interaction.member?.user !== 'undefined');
+			ok(typeof interaction.member.permissions !== 'undefined');
+			ok(typeof interaction.channel !== 'undefined');
 			return await handleModalSubmit({
 				timestamp,
 				applicationId: interaction.application_id,
@@ -272,60 +294,39 @@ async function handleInteraction(
 				resolvedAttachments: interaction.data.resolved?.attachments,
 			});
 	}
-	return UnreachableCodeError.throwNew();
 }
 
-export async function POST({ request, url }) {
-	const ed25519 = request.headers.get('X-Signature-Ed25519');
-	if (ed25519 === null) {
-		logger.error(
-			'Missing Ed25519 signature header',
-			'spectro.discord.interaction.signature_header_missing',
-		);
-		error(400);
+function getModalChannelContext({
+	type,
+	thread_metadata,
+	name,
+	id,
+}: Pick<Channel, 'id' | 'name' | 'thread_metadata' | 'type'>) {
+	switch (type) {
+		case CHANNEL_ANNOUNCEMENT_THREAD:
+		case CHANNEL_PUBLIC_THREAD:
+		case CHANNEL_PRIVATE_THREAD:
+			ok(typeof thread_metadata !== 'undefined');
+			ok(typeof name === 'string');
+			return {
+				channelId: id,
+				isLockedThread: thread_metadata.locked,
+				threadTitle: name,
+			};
+		case CHANNEL_DIRECT_MESSAGE:
+		case CHANNEL_GROUP_DIRECT_MESSAGE:
+		case CHANNEL_GUILD_ANNOUNCEMENT:
+		case CHANNEL_GUILD_CATEGORY:
+		case CHANNEL_GUILD_DIRECTORY:
+		case CHANNEL_GUILD_FORUM:
+		case CHANNEL_GUILD_MEDIA:
+		case CHANNEL_GUILD_STAGE_VOICE:
+		case CHANNEL_GUILD_TEXT:
+		case CHANNEL_GUILD_VOICE:
+			return {
+				channelId: id,
+				isLockedThread: null,
+				threadTitle: null,
+			};
 	}
-
-	const timestamp = request.headers.get('X-Signature-Timestamp');
-	if (timestamp === null) {
-		logger.error(
-			'Missing timestamp header',
-			'spectro.discord.interaction.timestamp_header_missing',
-		);
-		error(400);
-	}
-
-	const datetime = new Date(Number.parseInt(timestamp, 10) * 1000);
-
-	const contentType = request.headers.get('Content-Type');
-	if (contentType === null || contentType !== 'application/json') {
-		logger.error(
-			'Invalid content type header',
-			'spectro.discord.interaction.content_type_invalid',
-		);
-		error(400);
-	}
-
-	const text = await request.text();
-	// eslint-disable-next-line @typescript-eslint/restrict-plus-operands -- Type-aware lints cannot see the `.svelte-kit/` request types.
-	const message = Buffer.from(timestamp + text);
-	const signature = Buffer.from(ed25519, 'hex');
-
-	if (await verifyAsync(signature, message, DISCORD_PUBLIC_KEY)) {
-		const interaction = parse(Interaction, JSON.parse(text));
-		const response = await tracer.asyncSpan('handle-interaction', async span => {
-			span.setAttributes({
-				'spectro.discord.interaction.type': interaction.type,
-				'spectro.discord.interaction.id': interaction.id,
-				'spectro.discord.application.id': interaction.application_id,
-			});
-			const handled = await handleInteraction(url.origin, datetime, interaction);
-			span.setAttribute('spectro.discord.interaction.response.type', handled.type);
-			return handled;
-		});
-
-		return Response.json(response);
-	}
-
-	logger.error('Invalid signature', 'spectro.discord.interaction.invalid_signature');
-	error(401);
 }

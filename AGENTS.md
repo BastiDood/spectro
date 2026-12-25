@@ -19,11 +19,9 @@ pnpm test
 
 ## Code Conventions
 
-- Discriminated unions with explicit `interface` types
-- `switch` for union discrimination, not `if` chains
+ESLint enforces most conventions. These need judgment:
+
 - Literal unions for string constants
 - Constants with a union type for Discord's numeric codes. Never `enum`, which leaves a runtime object
-- Prefer type inference over explicit return types
-- Runtime non-null assertions (no `!` operator)
-- Use `assert` from `node:assert/strict` for runtime checks
-- Avoid double negation in conditional code
+- Named constants for bit flags
+- Use named imports such as `ok` and `strictEqual` from `node:assert/strict` for runtime checks

@@ -10,16 +10,6 @@ export interface DiscordAttachmentCdnUrl {
 	url: URL;
 }
 
-function validateAttachmentNamespace(namespace: string) {
-	switch (namespace) {
-		case 'attachments':
-		case 'ephemeral-attachments':
-			return namespace;
-		default:
-			break;
-	}
-}
-
 export function parseDiscordAttachmentCdnUrl(url: string) {
 	let parsedUrl: URL;
 	try {
@@ -28,14 +18,14 @@ export function parseDiscordAttachmentCdnUrl(url: string) {
 		return null;
 	}
 
-	if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== DISCORD_ATTACHMENT_CDN_HOST)
+	if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== DISCORD_ATTACHMENT_CDN_HOST) {
 		return null;
+	}
 
 	const [root, namespace, channelId, attachmentId, filename, ...rest] =
 		parsedUrl.pathname.split('/');
 
 	if (root !== '') return null;
-
 	if (
 		typeof namespace === 'undefined' ||
 		typeof channelId === 'undefined' ||
@@ -44,20 +34,31 @@ export function parseDiscordAttachmentCdnUrl(url: string) {
 		attachmentId === '' ||
 		typeof filename === 'undefined' ||
 		filename === '' ||
-		rest.length !== 0
-	)
+		rest.length > 0
+	) {
 		return null;
+	}
 
 	const validatedNamespace = validateAttachmentNamespace(namespace);
-	if (typeof validatedNamespace === 'undefined') return null;
+	return typeof validatedNamespace === 'undefined'
+		? null
+		: {
+				attachmentId,
+				channelId,
+				filename,
+				namespace,
+				url: parsedUrl,
+			};
+}
 
-	return {
-		attachmentId,
-		channelId,
-		filename,
-		namespace,
-		url: parsedUrl,
-	};
+function validateAttachmentNamespace(namespace: string) {
+	switch (namespace) {
+		case 'attachments':
+		case 'ephemeral-attachments':
+			return namespace;
+		default:
+			break;
+	}
 }
 
 /** Removes search query parameters from a Discord attachment URL. */

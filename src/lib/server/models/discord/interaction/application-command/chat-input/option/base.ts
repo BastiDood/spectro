@@ -25,8 +25,7 @@ export type InteractionApplicationCommandChatInputOptionType =
 	| typeof OPTION_NUMBER
 	| typeof OPTION_ATTACHMENT;
 
-export const InteractionApplicationCommandChatInputOptionBase = object({ name: string() });
-
 export type InteractionApplicationCommandChatInputOptionBase = InferOutput<
 	typeof InteractionApplicationCommandChatInputOptionBase
 >;
+export const InteractionApplicationCommandChatInputOptionBase = object({ name: string() });

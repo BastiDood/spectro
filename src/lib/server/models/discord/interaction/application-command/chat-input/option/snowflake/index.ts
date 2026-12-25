@@ -9,12 +9,11 @@ import {
 } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type InteractionApplicationCommandChatInputOptionSnowflake = InferOutput<
+	typeof InteractionApplicationCommandChatInputOptionSnowflake
+>;
 export const InteractionApplicationCommandChatInputOptionSnowflake = object({
 	type: picklist([OPTION_USER, OPTION_CHANNEL, OPTION_ROLE, OPTION_MENTIONABLE]),
 	value: Snowflake,
 	...InteractionApplicationCommandChatInputOptionBase.entries,
 });
-
-export type InteractionApplicationCommandChatInputOptionSnowflake = InferOutput<
-	typeof InteractionApplicationCommandChatInputOptionSnowflake
->;

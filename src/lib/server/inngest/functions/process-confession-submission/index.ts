@@ -100,17 +100,11 @@ export const processConfessionSubmission = inngest.createFunction(
 					);
 					if (typeof channel === 'string') return channel;
 
-					switch (data.mode) {
-						case 'message':
-							if (data.threadId !== null && data.threadTitle === null)
-								return 'Spectro cannot submit confessions in this thread without a thread name.';
-						// falls through
-						case 'new-thread':
-						case 'new-thread-reply':
-							break;
-					}
-
-					return null;
+					return data.mode === 'message' &&
+						data.threadId !== null &&
+						data.threadTitle === null
+						? 'Spectro cannot submit confessions in this thread without a thread name.'
+						: null;
 				},
 			);
 
@@ -129,21 +123,21 @@ export const processConfessionSubmission = inngest.createFunction(
 									content: preparationError,
 								},
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -160,7 +154,8 @@ export const processConfessionSubmission = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);
@@ -195,7 +190,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						case 'new-thread':
 						case 'new-thread-reply':
 							newThreadTitle = data.threadTitle;
-						// falls through
+							break;
 						case 'message':
 							break;
 					}
@@ -290,20 +285,20 @@ export const processConfessionSubmission = inngest.createFunction(
 						try {
 							switch (data.mode) {
 								case 'new-thread': {
-									const thread = await DiscordClient.ENV.createPublicThread(
+									const { id } = await DiscordClient.ENV.createPublicThread(
 										data.channelId,
 										data.threadTitle,
 									);
-									return { ok: true, threadId: thread.id };
+									return { ok: true, threadId: id };
 								}
 								case 'new-thread-reply': {
-									const thread =
+									const { id } =
 										await DiscordClient.ENV.createPublicThreadFromMessage({
 											channelId: data.channelId,
 											messageId: data.parentMessageId,
 											name: data.threadTitle,
 										});
-									return { ok: true, threadId: thread.id };
+									return { ok: true, threadId: id };
 								}
 								case 'message':
 									throw new NonRetriableError(
@@ -385,21 +380,21 @@ export const processConfessionSubmission = inngest.createFunction(
 									interactionToken,
 									{ content: threadResult.content },
 								);
-							} catch (cause) {
-								if (cause instanceof DiscordError)
-									switch (parseDiscordErrorCode(cause.code)) {
+							} catch (error) {
+								if (error instanceof DiscordError) {
+									switch (parseDiscordErrorCode(error.code)) {
 										case ERROR_UNKNOWN_WEBHOOK:
 										case ERROR_INVALID_WEBHOOK_TOKEN: {
 											const wrapped = new NonRetriableError(
 												'discord rejected original interaction response edit',
-												{ cause },
+												{ cause: error },
 											);
 											logger.error(
 												'Discord rejected original interaction response edit',
 												'spectro.inngest.confession_submission.interaction_response.exception',
 												{
 													attributes: {
-														'spectro.discord.error.code': cause.code,
+														'spectro.discord.error.code': error.code,
 													},
 													error: wrapped,
 												},
@@ -416,7 +411,8 @@ export const processConfessionSubmission = inngest.createFunction(
 										case null:
 											break;
 									}
-								throw cause;
+								}
+								throw error;
 							}
 						},
 					);
@@ -426,7 +422,7 @@ export const processConfessionSubmission = inngest.createFunction(
 				const threadId = await step.run(
 					{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
 					async () => {
-						const approved = await db.transaction(
+						const { threadId } = await db.transaction(
 							async tx =>
 								await resolveApprovedChannelThread(
 									tx,
@@ -435,7 +431,7 @@ export const processConfessionSubmission = inngest.createFunction(
 								),
 							{ isolationLevel: 'read committed' },
 						);
-						return approved.threadId.toString();
+						return threadId.toString();
 					},
 				);
 
@@ -564,34 +560,28 @@ export const processConfessionSubmission = inngest.createFunction(
 						};
 					}
 
-					const uploadedAttachment = preparedConfession.attachment;
-					const uploadedAttachmentUrl = parseDiscordAttachmentCdnUrl(
-						uploadedAttachment.url,
-					);
-					if (uploadedAttachmentUrl === null)
-						InvalidUploadedAttachmentStateError.throwNew(uploadedAttachment.id);
+					const { url, id, filename, contentType } = preparedConfession.attachment;
+					const uploadedAttachmentUrl = parseDiscordAttachmentCdnUrl(url);
+					if (uploadedAttachmentUrl === null) {
+						InvalidUploadedAttachmentStateError.throwNew(id);
+					}
 
-					const response = await fetch(uploadedAttachment.url);
+					const response = await fetch(url);
 					const file = await downloadDiscordAttachment(
 						response,
 						DISCORD_ATTACHMENT_MAX_BYTES,
 					);
-
 					let message: Message;
 					try {
 						message = await DiscordClient.ENV.createMessage(
 							preparedConfession.channel.logChannelId,
-							createLogPayload(
-								preparedConfession,
-								mode,
-								`attachment://${uploadedAttachment.filename}`,
-							),
+							createLogPayload(preparedConfession, mode, `attachment://${filename}`),
 							`${eventId}:log`,
 							[
 								{
-									contentType: uploadedAttachment.contentType ?? void 0,
+									contentType,
 									data: file,
-									filename: uploadedAttachment.filename,
+									filename,
 								},
 							],
 						);
@@ -678,26 +668,26 @@ export const processConfessionSubmission = inngest.createFunction(
 					}
 
 					const durableAttachment = extractDurableAttachmentMetadata(message);
-					if (durableAttachment === null) {
-						const error = new NonRetriableError('durable attachment not found');
-						logger.error(
-							'Durable attachment was not found after log upload',
-							'spectro.inngest.confession_submission.durable_attachment_missing',
-							{
-								attributes: {
-									'spectro.confession.internal.id': preparedConfession.internalId,
-									'spectro.attachment.id': uploadedAttachment.id,
-								},
-							},
-						);
-						throw error;
+					if (durableAttachment !== null) {
+						return {
+							logged: true,
+							attachmentId: id,
+							durableAttachment,
+						};
 					}
 
-					return {
-						logged: true,
-						attachmentId: uploadedAttachment.id,
-						durableAttachment,
-					};
+					const error = new NonRetriableError('durable attachment not found');
+					logger.error(
+						'Durable attachment was not found after log upload',
+						'spectro.inngest.confession_submission.durable_attachment_missing',
+						{
+							attributes: {
+								'spectro.confession.internal.id': preparedConfession.internalId,
+								'spectro.attachment.id': id,
+							},
+						},
+					);
+					throw error;
 				},
 			);
 
@@ -729,21 +719,21 @@ export const processConfessionSubmission = inngest.createFunction(
 									content: logResult.content,
 								},
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -760,7 +750,8 @@ export const processConfessionSubmission = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);
@@ -768,7 +759,7 @@ export const processConfessionSubmission = inngest.createFunction(
 			}
 
 			const { durableAttachment } = logResult;
-			if (durableAttachment !== null)
+			if (durableAttachment !== null) {
 				await step.run(
 					{
 						id: 'persist-durable-attachment',
@@ -782,6 +773,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						);
 					},
 				);
+			}
 
 			if (preparedConfession.approvedAt === null) {
 				await step.run(
@@ -798,21 +790,21 @@ export const processConfessionSubmission = inngest.createFunction(
 									content: `${preparedConfession.channel.label} #${preparedConfession.confessionId} has been submitted and is pending moderator approval.`,
 								},
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -829,7 +821,8 @@ export const processConfessionSubmission = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);
@@ -925,21 +918,21 @@ export const processConfessionSubmission = inngest.createFunction(
 									content: postResult,
 								},
 							);
-						} catch (cause) {
-							if (cause instanceof DiscordError)
-								switch (parseDiscordErrorCode(cause.code)) {
+						} catch (error) {
+							if (error instanceof DiscordError) {
+								switch (parseDiscordErrorCode(error.code)) {
 									case ERROR_UNKNOWN_WEBHOOK:
 									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
-											{ cause },
+											{ cause: error },
 										);
 										logger.error(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
 												attributes: {
-													'spectro.discord.error.code': cause.code,
+													'spectro.discord.error.code': error.code,
 												},
 												error: wrapped,
 											},
@@ -956,7 +949,8 @@ export const processConfessionSubmission = inngest.createFunction(
 									case null:
 										break;
 								}
-							throw cause;
+							}
+							throw error;
 						}
 					},
 				);

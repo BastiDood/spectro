@@ -13,6 +13,7 @@ import { COMPONENT_CHANNEL_SELECT } from '#lib/server/models/discord/message/com
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type ChannelSelectDefaultValue = InferOutput<typeof ChannelSelectDefaultValue>;
 /**
  * Default value for a channel select menu.
  */
@@ -23,8 +24,7 @@ export const ChannelSelectDefaultValue = object({
 	type: literal('channel'),
 });
 
-export type ChannelSelectDefaultValue = InferOutput<typeof ChannelSelectDefaultValue>;
-
+export type MessageComponentChannelSelect = InferOutput<typeof MessageComponentChannelSelect>;
 /**
  * A select menu for selecting channels.
  * Available in messages and modals.
@@ -38,5 +38,3 @@ export const MessageComponentChannelSelect = object({
 	/** Default selected channels. */
 	default_values: optional(array(ChannelSelectDefaultValue)),
 });
-
-export type MessageComponentChannelSelect = InferOutput<typeof MessageComponentChannelSelect>;

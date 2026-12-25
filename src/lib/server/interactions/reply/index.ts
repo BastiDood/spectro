@@ -32,12 +32,13 @@ abstract class ReplyModalError extends Error {
 
 class ReplyChannelMismatchError extends ReplyModalError {
 	override name = 'ReplyChannelMismatchError';
+	readonly channelId: Snowflake;
+	readonly targetChannelId: Snowflake;
 
-	constructor(
-		public readonly channelId: Snowflake,
-		public readonly targetChannelId: Snowflake,
-	) {
+	constructor(channelId: Snowflake, targetChannelId: Snowflake) {
 		super(`Reply channel ${channelId} does not match target channel ${targetChannelId}.`);
+		this.channelId = channelId;
+		this.targetChannelId = targetChannelId;
 	}
 
 	static throwNew(channelId: Snowflake, targetChannelId: Snowflake): never {
@@ -64,12 +65,11 @@ type MissingReplyPermissionErrorType =
 
 class MissingReplyPermissionError extends ReplyModalError {
 	override name = 'MissingReplyPermissionError';
+	readonly type: MissingReplyPermissionErrorType;
 
-	constructor(
-		public readonly type: MissingReplyPermissionErrorType,
-		message: string,
-	) {
+	constructor(type: MissingReplyPermissionErrorType, message: string) {
 		super(`Permission failure ${type}: ${message}`);
+		this.type = type;
 	}
 
 	static throwNew(type: MissingReplyPermissionErrorType, message: string): never {
@@ -91,55 +91,6 @@ interface ReplyModalRequest {
 	permissions: bigint;
 }
 
-/** @throws {ReplyChannelMismatchError} */
-function renderReplyModal({
-	destination,
-	currentChannelId,
-	messageId,
-	messageChannelId,
-	permissions,
-}: ReplyModalRequest) {
-	return tracer.span('render-reply-modal', span => {
-		span.setAttributes({
-			'spectro.discord.channel.id': destination.channelId,
-			'spectro.discord.message.id': messageId,
-		});
-
-		if (messageChannelId !== currentChannelId)
-			ReplyChannelMismatchError.throwNew(currentChannelId, messageChannelId);
-
-		switch (destination.type) {
-			case 'channel':
-			case 'voice':
-				if (!hasAllFlags(permissions, SEND_MESSAGES))
-					MissingReplyPermissionError.throwNew(
-						'send-messages',
-						'You do not have permission to send anonymous replies in this channel.',
-					);
-				break;
-			case 'thread':
-				span.setAttribute('spectro.discord.thread.id', destination.threadId);
-				if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
-					MissingReplyPermissionError.throwNew(
-						'send-messages-in-threads',
-						'You do not have permission to send anonymous replies in this thread.',
-					);
-				if (destination.isLocked && !hasAllFlags(permissions, MANAGE_THREADS))
-					MissingReplyPermissionError.throwNew(
-						'manage-threads',
-						'You do not have permission to reply anonymously in this locked thread.',
-					);
-				break;
-		}
-
-		return createConfessionModal({
-			channelId: destination.channelId,
-			threadId: destination.type === 'thread' ? destination.threadId : null,
-			parentMessageId: messageId,
-		});
-	});
-}
-
 export function handleReplyModal({
 	destination,
 	currentChannelId,
@@ -156,17 +107,64 @@ export function handleReplyModal({
 			permissions,
 		});
 	} catch (error) {
-		if (error instanceof ReplyModalError) {
-			logger.warn(
-				'Reply modal failure returned to the user',
-				'spectro.discord.interaction.reply_modal.failure_recovered.exception',
-				{ error },
-			);
-			return {
-				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-				data: { flags: EPHEMERAL, content: error.message },
-			} satisfies InteractionResponseMessage;
-		}
-		throw error;
+		if (!(error instanceof ReplyModalError)) throw error;
+		logger.warn(
+			'Reply modal failure returned to the user',
+			'spectro.discord.interaction.reply_modal.failure_recovered.exception',
+			{ error },
+		);
+		return {
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+			data: { flags: EPHEMERAL, content: error.message },
+		} satisfies InteractionResponseMessage;
 	}
+}
+
+/** @throws {ReplyChannelMismatchError} If the message is not in the current channel. */
+function renderReplyModal({
+	destination,
+	currentChannelId,
+	messageId,
+	messageChannelId,
+	permissions,
+}: ReplyModalRequest) {
+	return tracer.span('render-reply-modal', span => {
+		span.setAttributes({
+			'spectro.discord.channel.id': destination.channelId,
+			'spectro.discord.message.id': messageId,
+		});
+
+		if (messageChannelId !== currentChannelId) {
+			ReplyChannelMismatchError.throwNew(currentChannelId, messageChannelId);
+		}
+
+		switch (destination.type) {
+			case 'channel':
+			case 'voice':
+				if (hasAllFlags(permissions, SEND_MESSAGES)) break;
+				return MissingReplyPermissionError.throwNew(
+					'send-messages',
+					'You do not have permission to send anonymous replies in this channel.',
+				);
+			case 'thread':
+				span.setAttribute('spectro.discord.thread.id', destination.threadId);
+				if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
+					MissingReplyPermissionError.throwNew(
+						'send-messages-in-threads',
+						'You do not have permission to send anonymous replies in this thread.',
+					);
+				}
+				if (!destination.isLocked || hasAllFlags(permissions, MANAGE_THREADS)) break;
+				MissingReplyPermissionError.throwNew(
+					'manage-threads',
+					'You do not have permission to reply anonymously in this locked thread.',
+				);
+		}
+
+		return createConfessionModal({
+			channelId: destination.channelId,
+			threadId: destination.type === 'thread' ? destination.threadId : null,
+			parentMessageId: messageId,
+		});
+	});
 }

@@ -67,8 +67,9 @@ export const processChannelSetup = inngest.createFunction(
 					};
 
 					if (data.color !== null) {
-						if (!HEX_COLOR.test(data.color))
+						if (!HEX_COLOR.test(data.color)) {
 							return `\`${data.color}\` is not a valid hex-encoded RGB value.`;
+						}
 						insert.color = Number.parseInt(data.color, 16)
 							.toString(2)
 							.padStart(24, '0');
@@ -85,23 +86,24 @@ export const processChannelSetup = inngest.createFunction(
 						set.isApprovalRequired = sql`excluded.${sql.raw(channel.isApprovalRequired.name)}`;
 					}
 
-					const configured = await db
-						.insert(channel)
-						.values(insert)
-						.onConflictDoUpdate({ target: channel.id, set })
-						.returning({
-							label: channel.label,
-							isApprovalRequired: channel.isApprovalRequired,
-						})
-						.then(assertSingle);
+					const { isApprovalRequired, label } = assertSingle(
+						await db
+							.insert(channel)
+							.values(insert)
+							.onConflictDoUpdate({ target: channel.id, set })
+							.returning({
+								label: channel.label,
+								isApprovalRequired: channel.isApprovalRequired,
+							}),
+					);
 					logger.info(
 						'Confessions enabled',
 						'spectro.inngest.channel_setup.confessions_enabled',
 					);
 
-					return configured.isApprovalRequired
-						? `Only approved confessions (labelled **${configured.label}**) are now enabled for <#${data.targetChannelId}>.`
-						: `Any confessions (labelled **${configured.label}**) are now enabled for <#${data.targetChannelId}>.`;
+					return isApprovalRequired
+						? `Only approved confessions (labelled **${label}**) are now enabled for <#${data.targetChannelId}>.`
+						: `Any confessions (labelled **${label}**) are now enabled for <#${data.targetChannelId}>.`;
 				},
 			);
 
@@ -119,21 +121,21 @@ export const processChannelSetup = inngest.createFunction(
 								content,
 							},
 						);
-					} catch (cause) {
-						if (cause instanceof DiscordError)
-							switch (parseDiscordErrorCode(cause.code)) {
+					} catch (error) {
+						if (error instanceof DiscordError) {
+							switch (parseDiscordErrorCode(error.code)) {
 								case ERROR_UNKNOWN_WEBHOOK:
 								case ERROR_INVALID_WEBHOOK_TOKEN: {
 									const wrapped = new NonRetriableError(
 										'discord rejected original interaction response edit',
-										{ cause },
+										{ cause: error },
 									);
 									logger.error(
 										'Discord rejected original interaction response edit',
 										'spectro.inngest.channel_setup.interaction_response.exception',
 										{
 											attributes: {
-												'spectro.discord.error.code': cause.code,
+												'spectro.discord.error.code': error.code,
 											},
 											error: wrapped,
 										},
@@ -150,7 +152,8 @@ export const processChannelSetup = inngest.createFunction(
 								case null:
 									break;
 							}
-						throw cause;
+						}
+						throw error;
 					}
 				},
 			);

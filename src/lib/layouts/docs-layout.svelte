@@ -4,6 +4,10 @@
 	import type { Snippet } from 'svelte';
 
 	let isSidebarHidden = $state(true);
+	function toggleSidebar() {
+		isSidebarHidden = !isSidebarHidden;
+	}
+
 	function hideSidebar() {
 		isSidebarHidden = true;
 	}
@@ -18,7 +22,7 @@
 
 <button
 	class="btn fixed left-0 mt-10 rounded-l-sm px-1 btn-accent md:hidden"
-	onclick={() => (isSidebarHidden = !isSidebarHidden)}
+	onclick={toggleSidebar}
 >
 	<Icon icon={RoundMenu} height="24" />
 </button>

@@ -20,41 +20,20 @@ const InngestAttributeValue: v.GenericSchema<unknown, AnyValue> = v.lazy(() =>
 	]),
 );
 
+type InngestFields = v.InferOutput<typeof InngestFields>;
 const InngestFields = v.objectWithRest(
 	{ err: v.optional(v.custom<Error>(input => Error.isError(input))) },
 	InngestAttributeValue,
 );
-type InngestFields = v.InferOutput<typeof InngestFields>;
-
-function parseInngestRecord(value: unknown) {
-	let parsed: InngestFields;
-	try {
-		parsed = v.parse(InngestFields, value);
-	} catch (error) {
-		if (!v.isValiError(error)) throw error;
-		logger.warn(
-			'Inngest log attributes failed validation',
-			'spectro.inngest.log_parse.exception',
-			{ error },
-		);
-		return;
-	}
-
-	const { err, ...fields } = parsed;
-	const attributes: AnyValueMap = {};
-	for (const [key, attribute] of Object.entries(fields))
-		attributes[`spectro.inngest.${key}`] = attribute;
-	return { attributes, error: err };
-}
 
 export class InngestLogger {
-	#attributes: AnyValueMap;
+	readonly #attributes: AnyValueMap;
 
 	constructor(attributes: AnyValueMap) {
 		this.#attributes = attributes;
 	}
 
-	child(metadata: Record<string, unknown>) {
+	child(metadata: unknown) {
 		const fields = parseInngestRecord(metadata);
 		return typeof fields === 'undefined'
 			? this
@@ -81,8 +60,7 @@ export class InngestLogger {
 		const attributes = structuredClone(this.#attributes);
 		const strings: string[] = [];
 		let error: Error | undefined;
-
-		for (const argument of args)
+		for (const argument of args) {
 			if (typeof argument === 'string') {
 				strings.push(argument);
 			} else if (Error.isError(argument)) {
@@ -92,19 +70,43 @@ export class InngestLogger {
 				if (typeof record !== 'undefined') {
 					const { attributes: recordAttributes, error: recordError } = record;
 					if (typeof recordError !== 'undefined') error = recordError;
-					for (const [key, attribute] of Object.entries(recordAttributes))
+					for (const [key, attribute] of Object.entries(recordAttributes)) {
 						attributes[key] = attribute;
+					}
 				}
 			}
+		}
 
 		const details: LogDetails = { attributes };
+		let eventName = 'spectro.inngest.log';
+		if (typeof error !== 'undefined') {
+			details.error = error;
+			eventName = 'spectro.inngest.log.exception';
+		}
 
-		if (typeof error !== 'undefined') details.error = error;
-
-		logger[severity](
-			strings.length === 0 ? 'Inngest emitted a log' : strings.join('\n\n'),
-			typeof error === 'undefined' ? 'spectro.inngest.log' : 'spectro.inngest.log.exception',
-			details,
-		);
+		const body = strings.length === 0 ? 'Inngest emitted a log' : strings.join('\n\n');
+		logger[severity](body, eventName, details);
 	}
+}
+
+function parseInngestRecord(value: unknown) {
+	let parsed: InngestFields;
+	try {
+		parsed = v.parse(InngestFields, value);
+	} catch (error) {
+		if (!v.isValiError(error)) throw error;
+		logger.warn(
+			'Inngest log attributes failed validation',
+			'spectro.inngest.log_parse.exception',
+			{ error },
+		);
+		return;
+	}
+
+	const { err, ...fields } = parsed;
+	const attributes: AnyValueMap = {};
+	for (const [key, attribute] of Object.entries(fields)) {
+		attributes[`spectro.inngest.${key}`] = attribute;
+	}
+	return { attributes, error: err };
 }

@@ -13,11 +13,10 @@ export type InteractionApplicationCommandType =
 	| typeof COMMAND_MESSAGE
 	| typeof COMMAND_PRIMARY_ENTRY_POINT;
 
+export type InteractionApplicationCommandBase = InferOutput<
+	typeof InteractionApplicationCommandBase
+>;
 export const InteractionApplicationCommandBase = object({
 	name: string(),
 	resolved: optional(Resolved),
 });
-
-export type InteractionApplicationCommandBase = InferOutput<
-	typeof InteractionApplicationCommandBase
->;

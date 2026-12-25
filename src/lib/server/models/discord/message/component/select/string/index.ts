@@ -15,6 +15,7 @@ import { COMPONENT_STRING_SELECT } from '#lib/server/models/discord/message/comp
 import { Emoji } from '#lib/server/models/discord/message/component/emoji.ts';
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 
+export type StringSelectOption = InferOutput<typeof StringSelectOption>;
 /**
  * An option in a string select menu.
  */
@@ -31,8 +32,7 @@ export const StringSelectOption = object({
 	default: optional(boolean()),
 });
 
-export type StringSelectOption = InferOutput<typeof StringSelectOption>;
-
+export type MessageComponentStringSelect = InferOutput<typeof MessageComponentStringSelect>;
 /**
  * A select menu for picking from defined text options.
  * Available in messages and modals.
@@ -44,5 +44,3 @@ export const MessageComponentStringSelect = object({
 	/** The options to choose from (max 25). */
 	options: pipe(array(StringSelectOption), minLength(1), maxLength(25)),
 });
-
-export type MessageComponentStringSelect = InferOutput<typeof MessageComponentStringSelect>;

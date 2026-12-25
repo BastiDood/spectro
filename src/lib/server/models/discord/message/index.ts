@@ -9,6 +9,7 @@ import { MessageBase } from './base.ts';
 import type { MessageComponent } from './component/index.ts';
 import type { MessageReference } from './reference/index.ts';
 
+export type Message = InferOutput<typeof Message>;
 /**
  * Inbound schema for parsed Message responses.
  * Only includes fields that are actually accessed in the codebase.
@@ -19,8 +20,6 @@ export const Message = object({
 	embeds: optional(array(Embed)),
 	thread: optional(Channel),
 });
-
-export type Message = InferOutput<typeof Message>;
 
 export interface CreateMessageAttachment {
 	id: number | string;

@@ -11,6 +11,9 @@ import { InteractionApplicationCommandChatInputOptionNumber } from '#lib/server/
 import { InteractionApplicationCommandChatInputOptionSnowflake } from '#lib/server/models/discord/interaction/application-command/chat-input/option/snowflake/index.ts';
 import { InteractionApplicationCommandChatInputOptionString } from '#lib/server/models/discord/interaction/application-command/chat-input/option/string/index.ts';
 
+export type InteractionApplicationCommandChatInputOptionSubCommand = InferOutput<
+	typeof InteractionApplicationCommandChatInputOptionSubCommand
+>;
 export const InteractionApplicationCommandChatInputOptionSubCommand = object({
 	...InteractionApplicationCommandChatInputOptionBase.entries,
 	type: picklist([OPTION_SUB_COMMAND, OPTION_SUB_COMMAND_GROUP]),
@@ -25,7 +28,3 @@ export const InteractionApplicationCommandChatInputOptionSubCommand = object({
 		]),
 	),
 });
-
-export type InteractionApplicationCommandChatInputOptionSubCommand = InferOutput<
-	typeof InteractionApplicationCommandChatInputOptionSubCommand
->;

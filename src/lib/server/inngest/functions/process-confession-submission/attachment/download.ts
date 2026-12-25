@@ -50,25 +50,27 @@ export class MissingBodyError extends NonRetriableError {
 
 export class MissingContentLengthHeaderError extends NonRetriableError {
 	override name = 'MissingContentLengthHeaderError';
+	readonly contentLength: string | undefined;
 
-	constructor(public readonly contentLength?: string) {
+	constructor(contentLength?: string) {
 		super(
 			typeof contentLength === 'undefined'
 				? 'The `Content-Length` header is missing.'
 				: `The Content-Length header is malformed: ${contentLength}`,
 		);
+		this.contentLength = contentLength;
 	}
 
 	static throwNew(contentLength?: string): never {
 		const boundedContentLength = contentLength?.slice(0, 128);
 		const error = new MissingContentLengthHeaderError(boundedContentLength);
-		if (typeof boundedContentLength === 'undefined')
+		if (typeof boundedContentLength === 'undefined') {
 			logger.error(
 				error.message,
 				'spectro.inngest.confession_submission.attachment_content_length_missing.exception',
 				{ error },
 			);
-		else
+		} else {
 			logger.error(
 				error.message,
 				'spectro.inngest.confession_submission.attachment_content_length_malformed.exception',
@@ -77,18 +79,20 @@ export class MissingContentLengthHeaderError extends NonRetriableError {
 					error,
 				},
 			);
+		}
 		throw error;
 	}
 }
 
 export class AttachmentTooLargeError extends NonRetriableError {
 	override name = 'AttachmentTooLargeError';
+	readonly contentLength: number;
+	readonly maxBytes: number;
 
-	constructor(
-		public readonly contentLength: number,
-		public readonly maxBytes: number,
-	) {
+	constructor(contentLength: number, maxBytes: number) {
 		super(`Attachment too large: ${contentLength} > ${maxBytes} bytes.`);
+		this.contentLength = contentLength;
+		this.maxBytes = maxBytes;
 	}
 
 	static throwNew(contentLength: number, maxBytes: number): never {
@@ -108,20 +112,10 @@ export class AttachmentTooLargeError extends NonRetriableError {
 	}
 }
 
-function createUploadLimitTransformStream(maxBytes: number) {
-	let receivedBytes = 0;
-	return new TransformStream<Uint8Array, Uint8Array>({
-		transform(chunk, controller) {
-			receivedBytes += chunk.byteLength;
-			if (maxBytes < receivedBytes) AttachmentTooLargeError.throwNew(receivedBytes, maxBytes);
-			controller.enqueue(chunk);
-		},
-	});
-}
-
 const NUMBER_REGEXP = /^(?:0|[1-9]\d*)$/u;
-export function downloadDiscordAttachment(response: Response, maxBytes: number) {
-	return tracer.asyncSpan('download-attachment', async span => {
+
+export async function downloadDiscordAttachment(response: Response, maxBytes: number) {
+	return await tracer.asyncSpan('download-attachment', async span => {
 		span.setAttributes({
 			[ATTR_HTTP_RESPONSE_STATUS_CODE]: response.status,
 			'spectro.attachment.maximum_size_bytes': maxBytes,
@@ -135,17 +129,29 @@ export function downloadDiscordAttachment(response: Response, maxBytes: number) 
 		span.setAttribute(httpResponseHeader('content-length'), [rawContentLength]);
 
 		const trimmedContentLength = rawContentLength.trim();
-		if (!NUMBER_REGEXP.test(trimmedContentLength))
+		if (!NUMBER_REGEXP.test(trimmedContentLength)) {
 			MissingContentLengthHeaderError.throwNew(trimmedContentLength);
+		}
 
-		const contentLength = Number.parseFloat(trimmedContentLength);
-		if (!Number.isSafeInteger(contentLength))
+		const contentLength = Number(trimmedContentLength);
+		if (!Number.isSafeInteger(contentLength)) {
 			MissingContentLengthHeaderError.throwNew(rawContentLength);
+		}
 		if (maxBytes < contentLength) AttachmentTooLargeError.throwNew(contentLength, maxBytes);
 
 		const body = response.body.pipeThrough(createUploadLimitTransformStream(maxBytes));
 		const attachment = await new Response(body).arrayBuffer();
 		span.setAttribute('spectro.attachment.content_length_bytes', attachment.byteLength);
 		return attachment;
+	});
+}
+function createUploadLimitTransformStream(maxBytes: number) {
+	let receivedBytes = 0;
+	return new TransformStream<Uint8Array, Uint8Array>({
+		transform(chunk, controller) {
+			receivedBytes += chunk.byteLength;
+			if (maxBytes < receivedBytes) AttachmentTooLargeError.throwNew(receivedBytes, maxBytes);
+			controller.enqueue(chunk);
+		},
 	});
 }

@@ -9,7 +9,7 @@ import {
 import { ATTR_ERROR_TYPE } from '@opentelemetry/semantic-conventions';
 
 export class Tracer {
-	#tracer: OTelTracer;
+	readonly #tracer: OTelTracer;
 
 	constructor(tracer: OTelTracer) {
 		this.#tracer = tracer;
@@ -17,15 +17,6 @@ export class Tracer {
 
 	static byName(name: string) {
 		return new Tracer(trace.getTracer(name, version));
-	}
-
-	static #recordErrorSpan(span: Span, error: unknown) {
-		const spanStatus: SpanStatus = { code: SpanStatusCode.ERROR };
-		if (Error.isError(error)) {
-			span.setAttribute(ATTR_ERROR_TYPE, error.name);
-			spanStatus.message = error.message;
-		}
-		span.setStatus(spanStatus);
 	}
 
 	span<T>(name: string, fn: (span: Span) => T) {
@@ -56,5 +47,14 @@ export class Tracer {
 				span.end();
 			}
 		});
+	}
+
+	static #recordErrorSpan(span: Span, error: unknown) {
+		const spanStatus: SpanStatus = { code: SpanStatusCode.ERROR };
+		if (Error.isError(error)) {
+			span.setAttribute(ATTR_ERROR_TYPE, error.name);
+			spanStatus.message = error.message;
+		}
+		span.setStatus(spanStatus);
 	}
 }

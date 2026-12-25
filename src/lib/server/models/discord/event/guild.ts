@@ -2,6 +2,7 @@ import { type InferOutput, nullable, object, string } from 'valibot';
 
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type Guild = InferOutput<typeof Guild>;
 export const Guild = object({
 	id: Snowflake,
 	name: string(),
@@ -9,5 +10,3 @@ export const Guild = object({
 	icon: nullable(string()),
 	banner: nullable(string()),
 });
-
-export type Guild = InferOutput<typeof Guild>;

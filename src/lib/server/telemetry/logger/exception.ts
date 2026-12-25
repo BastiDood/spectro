@@ -2,9 +2,22 @@ export interface ErrorWithCode extends Error {
 	code?: string | number | undefined;
 }
 
+export function serializeErrorToException(error: ErrorWithCode) {
+	const causeStack: string[] = [];
+	for (const { stack } of traverseErrorCauseChain(error).take(16))
+	// Skip errors without a stack trace to minimize context noise
+	{
+		if (typeof stack !== 'undefined') causeStack.push(stack);
+	}
+
+	const { name, message, code } = error;
+	return causeStack.length === 0
+		? { name, message, code }
+		: { name, message, code, stack: causeStack.join('\n\n') };
+}
+
 function* traverseErrorCauseChain(error: Error) {
 	const visitedErrors = new WeakSet<Error>([error]);
-
 	let currentError = error;
 	while (true) {
 		yield currentError;
@@ -14,17 +27,4 @@ function* traverseErrorCauseChain(error: Error) {
 
 		currentError = currentError.cause;
 	}
-}
-
-export function serializeErrorToException(error: ErrorWithCode) {
-	const causeStack: string[] = [];
-
-	for (const currentError of traverseErrorCauseChain(error).take(16))
-		// Skip errors without a stack trace to minimize context noise
-		if (typeof currentError.stack !== 'undefined') causeStack.push(currentError.stack);
-
-	const { name, message, code } = error;
-	return causeStack.length === 0
-		? { name, message, code }
-		: { name, message, code, stack: causeStack.join('\n\n') };
 }

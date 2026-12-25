@@ -5,6 +5,7 @@ import { InteractionMessageComponent } from './message-component/index.ts';
 import { InteractionModalSubmit } from './modal-submit/index.ts';
 import { InteractionPing } from './ping/index.ts';
 
+export type Interaction = InferOutput<typeof Interaction>;
 /**
  * Inbound schema for all Discord interactions.
  */
@@ -14,5 +15,3 @@ export const Interaction = variant('type', [
 	InteractionMessageComponent,
 	InteractionModalSubmit,
 ]);
-
-export type Interaction = InferOutput<typeof Interaction>;

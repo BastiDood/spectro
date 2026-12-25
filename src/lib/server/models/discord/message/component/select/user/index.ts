@@ -4,6 +4,7 @@ import { COMPONENT_USER_SELECT } from '#lib/server/models/discord/message/compon
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type UserSelectDefaultValue = InferOutput<typeof UserSelectDefaultValue>;
 /**
  * Default value for a user select menu.
  */
@@ -14,8 +15,7 @@ export const UserSelectDefaultValue = object({
 	type: literal('user'),
 });
 
-export type UserSelectDefaultValue = InferOutput<typeof UserSelectDefaultValue>;
-
+export type MessageComponentUserSelect = InferOutput<typeof MessageComponentUserSelect>;
 /**
  * A select menu for selecting users.
  * Available in messages and modals.
@@ -27,5 +27,3 @@ export const MessageComponentUserSelect = object({
 	/** Default selected users. */
 	default_values: optional(array(UserSelectDefaultValue)),
 });
-
-export type MessageComponentUserSelect = InferOutput<typeof MessageComponentUserSelect>;

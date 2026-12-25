@@ -2,6 +2,7 @@ import { type InferOutput, nullable, number, object, optional, pick, string } fr
 
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type Attachment = InferOutput<typeof Attachment>;
 export const Attachment = object({
 	id: Snowflake,
 	filename: string(),
@@ -15,7 +16,8 @@ export const Attachment = object({
 	width: optional(nullable(number())),
 });
 
-// use this limited attachment when retrieving from db for embedding in a message
+export type EmbedAttachment = InferOutput<typeof EmbedAttachment>;
+// Use this limited attachment when retrieving from db for embedding in a message
 export const EmbedAttachment = pick(Attachment, [
 	'filename',
 	'url',
@@ -23,6 +25,3 @@ export const EmbedAttachment = pick(Attachment, [
 	'height',
 	'width',
 ]);
-
-export type Attachment = InferOutput<typeof Attachment>;
-export type EmbedAttachment = InferOutput<typeof EmbedAttachment>;

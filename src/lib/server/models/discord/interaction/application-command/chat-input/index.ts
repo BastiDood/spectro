@@ -8,6 +8,9 @@ import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
 import { InteractionApplicationCommandChatInputOption } from './option/index.ts';
 
+export type InteractionApplicationCommandChatInput = InferOutput<
+	typeof InteractionApplicationCommandChatInput
+>;
 export const InteractionApplicationCommandChatInput = object({
 	...InteractionApplicationCommandBase.entries,
 	type: literal(COMMAND_CHAT_INPUT),
@@ -16,7 +19,3 @@ export const InteractionApplicationCommandChatInput = object({
 	options: optional(array(InteractionApplicationCommandChatInputOption)),
 	// TODO: resolved
 });
-
-export type InteractionApplicationCommandChatInput = InferOutput<
-	typeof InteractionApplicationCommandChatInput
->;

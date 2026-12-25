@@ -6,13 +6,12 @@ import {
 } from '#lib/server/models/discord/interaction/application-command/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type InteractionApplicationCommandUser = InferOutput<
+	typeof InteractionApplicationCommandUser
+>;
 export const InteractionApplicationCommandUser = object({
 	...InteractionApplicationCommandBase.entries,
 	type: literal(COMMAND_USER),
 	target_id: Snowflake,
 	// TODO: resolved
 });
-
-export type InteractionApplicationCommandUser = InferOutput<
-	typeof InteractionApplicationCommandUser
->;

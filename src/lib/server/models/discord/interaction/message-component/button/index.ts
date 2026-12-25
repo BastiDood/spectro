@@ -2,6 +2,7 @@ import { type InferOutput, literal, object, string } from 'valibot';
 
 import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/base.ts';
 
+export type InteractionDataButton = InferOutput<typeof InteractionDataButton>;
 /**
  * Inbound schema for button interaction data.
  * All button interactions have the same structure: just component_type and custom_id.
@@ -11,5 +12,3 @@ export const InteractionDataButton = object({
 	component_type: literal(COMPONENT_BUTTON),
 	custom_id: string(),
 });
-
-export type InteractionDataButton = InferOutput<typeof InteractionDataButton>;

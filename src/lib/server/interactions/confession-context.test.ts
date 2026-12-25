@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import {
 	CHANNEL_ANNOUNCEMENT_THREAD,
@@ -15,8 +15,9 @@ import {
 	UnsupportedConfessionChannelError,
 } from './confession-context.ts';
 
-describe('resolveConfessionChannelId', () => {
-	it('uses the text channel as the configured confession channel', () => {
+describe(resolveConfessionChannelId, () => {
+	test('uses the text channel as the configured confession channel', () => {
+		expect.hasAssertions();
 		expect(
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
@@ -26,7 +27,8 @@ describe('resolveConfessionChannelId', () => {
 		).toBe('1012345678900020080');
 	});
 
-	it('uses the voice channel as the configured confession channel', () => {
+	test('uses the voice channel as the configured confession channel', () => {
+		expect.hasAssertions();
 		expect(
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
@@ -36,9 +38,10 @@ describe('resolveConfessionChannelId', () => {
 		).toBe('1012345678900020080');
 	});
 
-	it.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
+	test.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
 		'uses the parent of thread type %s as the configured confession channel',
 		type => {
+			expect.hasAssertions();
 			expect(
 				resolveConfessionChannelId({
 					id: '2012345678900020080',
@@ -49,7 +52,8 @@ describe('resolveConfessionChannelId', () => {
 		},
 	);
 
-	it('rejects unsupported channel types', () => {
+	test('rejects unsupported channel types', () => {
+		expect.hasAssertions();
 		expect(() =>
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
@@ -60,8 +64,9 @@ describe('resolveConfessionChannelId', () => {
 	});
 });
 
-describe('resolveConfessionDestination', () => {
-	it('resolves text channels as channel destinations', () => {
+describe(resolveConfessionDestination, () => {
+	test('resolves text channels as channel destinations', () => {
+		expect.hasAssertions();
 		expect(
 			resolveConfessionDestination({
 				id: '1012345678900020080',
@@ -69,13 +74,14 @@ describe('resolveConfessionDestination', () => {
 				parent_id: null,
 				type: CHANNEL_GUILD_TEXT,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: 'channel',
 			channelId: '1012345678900020080',
 		});
 	});
 
-	it('resolves voice channels as regular confession destinations', () => {
+	test('resolves voice channels as regular confession destinations', () => {
+		expect.hasAssertions();
 		expect(
 			resolveConfessionDestination({
 				id: '1012345678900020080',
@@ -83,15 +89,16 @@ describe('resolveConfessionDestination', () => {
 				parent_id: null,
 				type: CHANNEL_GUILD_VOICE,
 			}),
-		).toEqual({
+		).toStrictEqual({
 			type: 'voice',
 			channelId: '1012345678900020080',
 		});
 	});
 
-	it.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
+	test.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
 		'preserves the state of thread destination type %s',
 		type => {
+			expect.hasAssertions();
 			expect(
 				resolveConfessionDestination({
 					id: '2012345678900020080',
@@ -100,7 +107,7 @@ describe('resolveConfessionDestination', () => {
 					thread_metadata: { archived: false, locked: true },
 					type,
 				}),
-			).toEqual({
+			).toStrictEqual({
 				type: 'thread',
 				channelId: '1012345678900020080',
 				threadId: '2012345678900020080',

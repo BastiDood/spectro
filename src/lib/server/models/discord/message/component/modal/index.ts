@@ -9,6 +9,7 @@ import {
 	MessageComponentTextDisplay,
 } from '#lib/server/models/discord/message/component/text-display/index.ts';
 
+export type ModalComponent = InferOutput<typeof ModalComponent>;
 /**
  * Top-level modal component (inbound).
  * Modals support Label (for inputs) and TextDisplay (for text).
@@ -16,15 +17,12 @@ import {
  */
 export const ModalComponent = variant('type', [MessageComponentLabel, MessageComponentTextDisplay]);
 
-export type ModalComponent = InferOutput<typeof ModalComponent>;
-
+export type ModalComponents = InferOutput<typeof ModalComponents>;
 /**
  * Array of top-level modal components (inbound).
  * Maximum 5 components per modal.
  */
 export const ModalComponents = pipe(array(ModalComponent), maxLength(5));
-
-export type ModalComponents = InferOutput<typeof ModalComponents>;
 
 /**
  * Top-level modal component for creating modals (outbound).

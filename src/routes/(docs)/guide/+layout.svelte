@@ -1,5 +1,6 @@
 <script lang="ts">
 	import DocsLayout from '#lib/layouts/docs-layout.svelte';
+
 	const { children } = $props();
 </script>
 

@@ -6,10 +6,10 @@ import { User } from '#lib/server/models/discord/user.ts';
 
 import { Guild } from './guild.ts';
 
-const BaseWebhook = object({
+const BASE_WEBHOOK_ENTRIES = {
 	version: literal(1),
 	application_id: Snowflake,
-});
+};
 
 export const WEBHOOK_PING = 0;
 export const WEBHOOK_EVENT = 1;
@@ -33,13 +33,14 @@ export const BaseWebhookEventApplicationAuthorizedData = object({
 	scopes: array(string()),
 });
 
+export type Webhook = InferOutput<typeof Webhook>;
 export const Webhook = variant('type', [
 	object({
-		...BaseWebhook.entries,
+		...BASE_WEBHOOK_ENTRIES,
 		type: literal(WEBHOOK_PING),
 	}),
 	object({
-		...BaseWebhook.entries,
+		...BASE_WEBHOOK_ENTRIES,
 		type: literal(WEBHOOK_EVENT),
 		event: variant('type', [
 			object({
@@ -60,5 +61,3 @@ export const Webhook = variant('type', [
 		]),
 	}),
 ]);
-
-export type Webhook = InferOutput<typeof Webhook>;

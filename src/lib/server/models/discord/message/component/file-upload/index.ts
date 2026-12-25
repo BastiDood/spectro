@@ -3,6 +3,7 @@ import { array, type InferOutput, literal, object, optional, string } from 'vali
 import { COMPONENT_FILE_UPLOAD } from '#lib/server/models/discord/message/component/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type MessageComponentFileUpload = InferOutput<typeof MessageComponentFileUpload>;
 /**
  * Inbound schema for FileUpload - only fields actually accessed on modal submit.
  * Discord strips: file_types, required. We also omit id (never accessed).
@@ -15,8 +16,6 @@ export const MessageComponentFileUpload = object({
 	/** IDs of uploaded files (populated on modal submit, resolved via `resolved.attachments`). */
 	values: optional(array(Snowflake)),
 });
-
-export type MessageComponentFileUpload = InferOutput<typeof MessageComponentFileUpload>;
 
 /**
  * Outbound interface for creating a FileUpload in modals.

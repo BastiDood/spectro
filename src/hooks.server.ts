@@ -11,10 +11,13 @@ export async function handle({ event, resolve }) {
 
 export function handleError({ kind, error }) {
 	// Expected app errors are logged where they are thrown, and framework errors (e.g., 404) are routine.
-	if (kind === 'unknown')
-		if (Error.isError(error))
+	if (kind === 'unknown') {
+		if (Error.isError(error)) {
 			logger.error('Unhandled SvelteKit error', 'spectro.sveltekit.request.exception', {
 				error,
 			});
-		else logger.error('Unhandled SvelteKit error', 'spectro.sveltekit.request.failure');
+		} else {
+			logger.error('Unhandled SvelteKit error', 'spectro.sveltekit.request.failure');
+		}
+	}
 }

@@ -1,3 +1,11 @@
+import type { MessageComponentActionRowButtons } from './action-row/index.ts';
+import type { MessageComponentContainer } from './container/index.ts';
+import type { MessageComponentFile } from './file/index.ts';
+import type { MessageComponentMediaGallery } from './media-gallery/index.ts';
+import type { MessageComponentSection } from './section/index.ts';
+import type { MessageComponentSeparator } from './separator/index.ts';
+import type { MessageComponentTextDisplay } from './text-display/index.ts';
+
 // Re-export all component types
 export type { MessageComponentType } from './base.ts';
 export type {
@@ -43,15 +51,6 @@ export {
 	MessageComponentChannelSelect,
 	StringSelectOption,
 } from './select/index.ts';
-
-// Import types for aggregate type definition
-import type { MessageComponentActionRowButtons } from './action-row/index.ts';
-import type { MessageComponentContainer } from './container/index.ts';
-import type { MessageComponentFile } from './file/index.ts';
-import type { MessageComponentMediaGallery } from './media-gallery/index.ts';
-import type { MessageComponentSection } from './section/index.ts';
-import type { MessageComponentSeparator } from './separator/index.ts';
-import type { MessageComponentTextDisplay } from './text-display/index.ts';
 
 /**
  * Outbound type for top-level message components in Components V2.

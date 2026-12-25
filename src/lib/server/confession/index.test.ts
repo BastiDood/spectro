@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
+import { assertSingle } from '#lib/server/assert.ts';
 import {
 	ERROR_MAX_ACTIVE_THREADS_REACHED,
 	ERROR_MISSING_PERMISSIONS,
 	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
 } from '#lib/server/models/discord/errors.ts';
+import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 
 import { createConfessionPayload, createLogPayload, getThreadCreationErrorMessage } from '.';
 
@@ -33,9 +35,10 @@ const logConfession = {
 	thread: null,
 };
 
-describe('createConfessionPayload', () => {
-	it('serializes image attachments as embed images', () => {
-		const payload = createConfessionPayload({
+describe(createConfessionPayload, () => {
+	test('serializes image attachments as embed images', () => {
+		expect.hasAssertions();
+		const { embeds } = createConfessionPayload({
 			...confession,
 			attachment: {
 				id: '1234567891233211234',
@@ -46,17 +49,19 @@ describe('createConfessionPayload', () => {
 				width: 1280,
 			},
 		});
+		const { image, fields } = getEmbed(embeds);
 
-		expect(payload.embeds?.[0]?.image).toEqual({
+		expect(image).toStrictEqual({
 			url: 'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/image.png',
 			height: 720,
 			width: 1280,
 		});
-		expect(payload.embeds?.[0]?.fields).toBeUndefined();
+		expect(fields).toBeUndefined();
 	});
 
-	it('serializes non-image attachments as embed fields', () => {
-		const payload = createConfessionPayload({
+	test('serializes non-image attachments as embed fields', () => {
+		expect.hasAssertions();
+		const { embeds } = createConfessionPayload({
 			...confession,
 			attachment: {
 				id: '1234567891233211234',
@@ -65,31 +70,34 @@ describe('createConfessionPayload', () => {
 				url: 'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/notes.txt',
 			},
 		});
+		const { fields, image } = getEmbed(embeds);
 
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		expect(fields).toStrictEqual([
 			{
 				name: 'Attachment',
 				value: 'https://cdn.discordapp.com/attachments/1012345678900020080/1234567891233211234/notes.txt',
 				inline: true,
 			},
 		]);
-		expect(payload.embeds?.[0]?.image).toBeUndefined();
+		expect(image).toBeUndefined();
 	});
 
-	it('omits attachment rendering when no attachment exists', () => {
-		const payload = createConfessionPayload({
+	test('omits attachment rendering when no attachment exists', () => {
+		expect.hasAssertions();
+		const { embeds } = createConfessionPayload({
 			...confession,
 			attachment: null,
 		});
-
-		expect(payload.embeds?.[0]?.image).toBeUndefined();
-		expect(payload.embeds?.[0]?.fields).toBeUndefined();
+		const { image, fields } = getEmbed(embeds);
+		expect(image).toBeUndefined();
+		expect(fields).toBeUndefined();
 	});
 });
 
-describe('createLogPayload', () => {
-	it('orders thread reply log fields', () => {
-		const payload = createLogPayload(
+describe(createLogPayload, () => {
+	test('orders thread reply log fields', () => {
+		expect.hasAssertions();
+		const { embeds } = createLogPayload(
 			{
 				...logConfession,
 				parentMessageId: '100000000000000005',
@@ -100,8 +108,9 @@ describe('createLogPayload', () => {
 			},
 			{ type: 'published' },
 		);
+		const { fields } = getEmbed(embeds);
 
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		expect(fields).toStrictEqual([
 			{
 				name: 'Authored by',
 				value: '||<@100000000000000003>||',
@@ -130,8 +139,9 @@ describe('createLogPayload', () => {
 		]);
 	});
 
-	it('orders resent thread log fields', () => {
-		const payload = createLogPayload(
+	test('orders resent thread log fields', () => {
+		expect.hasAssertions();
+		const { embeds } = createLogPayload(
 			{
 				...logConfession,
 				thread: {
@@ -139,10 +149,11 @@ describe('createLogPayload', () => {
 					title: 'A thread title',
 				},
 			},
-			{ type: 'resent', moderatorId: 100000000000000006n },
+			{ type: 'resent', moderatorId: 100_000_000_000_000_006n },
 		);
+		const { fields } = getEmbed(embeds);
 
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		expect(fields).toStrictEqual([
 			{
 				name: 'Authored by',
 				value: '||<@100000000000000003>||',
@@ -171,17 +182,19 @@ describe('createLogPayload', () => {
 		]);
 	});
 
-	it('orders pending thread log fields before the Discord thread exists', () => {
-		const payload = createLogPayload(
+	test('orders pending thread log fields before the Discord thread exists', () => {
+		expect.hasAssertions();
+		const { embeds } = createLogPayload(
 			{
 				...logConfession,
 				parentMessageId: '100000000000000005',
 				pendingThreadTitle: 'A pending thread title',
 			},
-			{ type: 'pending', internalId: 100000000000000007n },
+			{ type: 'pending', internalId: 100_000_000_000_000_007n },
 		);
+		const { fields } = getEmbed(embeds);
 
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		expect(fields).toStrictEqual([
 			{
 				name: 'Authored by',
 				value: '||<@100000000000000003>||',
@@ -205,10 +218,12 @@ describe('createLogPayload', () => {
 		]);
 	});
 
-	it('omits thread-only fields for channel logs', () => {
-		const payload = createLogPayload(logConfession, { type: 'published' });
+	test('omits thread-only fields for channel logs', () => {
+		expect.hasAssertions();
+		const { embeds } = createLogPayload(logConfession, { type: 'published' });
+		const { fields } = getEmbed(embeds);
 
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		expect(fields).toStrictEqual([
 			{
 				name: 'Authored by',
 				value: '||<@100000000000000003>||',
@@ -222,16 +237,17 @@ describe('createLogPayload', () => {
 		]);
 	});
 
-	it('orders verdict channel log fields', () => {
-		const payload = createLogPayload(logConfession, {
+	test('orders verdict channel log fields', () => {
+		expect.hasAssertions();
+		const { components, embeds } = createLogPayload(logConfession, {
 			type: 'verdict-deleted',
-			moderatorId: 100000000000000006n,
+			moderatorId: 100_000_000_000_000_006n,
 			timestamp: new Date('2026-05-15T01:00:00.000Z'),
 		});
-
-		expect(payload.components).toEqual([]);
-		expect(payload.embeds?.[0]?.timestamp).toBe('2026-05-15T01:00:00.000Z');
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		const { timestamp, fields } = getEmbed(embeds);
+		expect(components).toStrictEqual([]);
+		expect(timestamp).toBe('2026-05-15T01:00:00.000Z');
+		expect(fields).toStrictEqual([
 			{
 				name: 'Authored by',
 				value: '||<@100000000000000003>||',
@@ -250,8 +266,9 @@ describe('createLogPayload', () => {
 		]);
 	});
 
-	it('orders verdict thread log fields with the resolved thread channel', () => {
-		const payload = createLogPayload(
+	test('orders verdict thread log fields with the resolved thread channel', () => {
+		expect.hasAssertions();
+		const { components, embeds } = createLogPayload(
 			{
 				...logConfession,
 				publishChannelId: '100000000000000008',
@@ -262,13 +279,13 @@ describe('createLogPayload', () => {
 			},
 			{
 				type: 'verdict-approved',
-				moderatorId: 100000000000000006n,
+				moderatorId: 100_000_000_000_000_006n,
 				timestamp: new Date('2026-05-15T01:00:00.000Z'),
 			},
 		);
-
-		expect(payload.components).toEqual([]);
-		expect(payload.embeds?.[0]?.fields).toEqual([
+		const { fields } = getEmbed(embeds);
+		expect(components).toStrictEqual([]);
+		expect(fields).toStrictEqual([
 			{
 				name: 'Authored by',
 				value: '||<@100000000000000003>||',
@@ -298,8 +315,13 @@ describe('createLogPayload', () => {
 	});
 });
 
-describe('getThreadCreationErrorMessage', () => {
-	it('explains when Discord already has a thread for the selected message', () => {
+function getEmbed(embeds: CreateMessage['embeds']) {
+	return assertSingle(embeds ?? []);
+}
+
+describe(getThreadCreationErrorMessage, () => {
+	test('explains when Discord already has a thread for the selected message', () => {
+		expect.hasAssertions();
 		expect(
 			getThreadCreationErrorMessage(ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE, {
 				label: 'Confession',
@@ -310,7 +332,8 @@ describe('getThreadCreationErrorMessage', () => {
 		);
 	});
 
-	it('explains when Spectro cannot create more active threads', () => {
+	test('explains when Spectro cannot create more active threads', () => {
+		expect.hasAssertions();
 		expect(
 			getThreadCreationErrorMessage(ERROR_MAX_ACTIVE_THREADS_REACHED, {
 				label: 'Confession',
@@ -321,7 +344,8 @@ describe('getThreadCreationErrorMessage', () => {
 		);
 	});
 
-	it('explains when Spectro lacks Discord permissions to create a thread', () => {
+	test('explains when Spectro lacks Discord permissions to create a thread', () => {
+		expect.hasAssertions();
 		expect(
 			getThreadCreationErrorMessage(ERROR_MISSING_PERMISSIONS, {
 				label: 'Confession',

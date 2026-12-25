@@ -18,6 +18,7 @@ export type InteractionType =
 	| typeof INTERACTION_APPLICATION_COMMAND_AUTOCOMPLETE
 	| typeof INTERACTION_MODAL_SUBMIT;
 
+export type InteractionBase = InferOutput<typeof InteractionBase>;
 export const InteractionBase = object({
 	version: literal(1),
 	id: Snowflake,
@@ -29,5 +30,3 @@ export const InteractionBase = object({
 	member: optional(GuildMember),
 	message: optional(Message),
 });
-
-export type InteractionBase = InferOutput<typeof InteractionBase>;

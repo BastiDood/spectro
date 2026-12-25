@@ -2,6 +2,7 @@ import { type InferOutput, nullable, object, string } from 'valibot';
 
 import { Snowflake } from './snowflake.ts';
 
+export type User = InferOutput<typeof User>;
 export const User = object({
 	id: Snowflake,
 	username: string(),
@@ -9,5 +10,3 @@ export const User = object({
 	global_name: nullable(string()),
 	avatar: nullable(string()),
 });
-
-export type User = InferOutput<typeof User>;

@@ -4,6 +4,7 @@ import { COMPONENT_ROLE_SELECT } from '#lib/server/models/discord/message/compon
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
+export type RoleSelectDefaultValue = InferOutput<typeof RoleSelectDefaultValue>;
 /**
  * Default value for a role select menu.
  */
@@ -14,8 +15,7 @@ export const RoleSelectDefaultValue = object({
 	type: literal('role'),
 });
 
-export type RoleSelectDefaultValue = InferOutput<typeof RoleSelectDefaultValue>;
-
+export type MessageComponentRoleSelect = InferOutput<typeof MessageComponentRoleSelect>;
 /**
  * A select menu for selecting roles.
  * Available in messages and modals.
@@ -27,5 +27,3 @@ export const MessageComponentRoleSelect = object({
 	/** Default selected roles. */
 	default_values: optional(array(RoleSelectDefaultValue)),
 });
-
-export type MessageComponentRoleSelect = InferOutput<typeof MessageComponentRoleSelect>;

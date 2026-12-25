@@ -1,6 +1,7 @@
 import { eventType } from 'inngest';
-import { literal, nullable, object, string, variant } from 'valibot';
+import { type InferOutput, literal, nullable, object, string, variant } from 'valibot';
 
+export type RequestedAttachmentData = InferOutput<typeof RequestedAttachmentData>;
 const RequestedAttachmentData = object({
 	id: string(),
 	filename: string(),
@@ -23,7 +24,7 @@ export function parseConfessionSubmitMode(mode: string) {
 	}
 }
 
-const ConfessionSubmitEventBaseData = object({
+const COMMON_ENTRIES = {
 	applicationId: string(),
 	interactionToken: string(),
 	interactionId: string(),
@@ -31,10 +32,10 @@ const ConfessionSubmitEventBaseData = object({
 	authorId: string(),
 	content: string(),
 	attachment: nullable(RequestedAttachmentData),
-});
+};
 
 const ConfessionMessageSubmitEventData = object({
-	...ConfessionSubmitEventBaseData.entries,
+	...COMMON_ENTRIES,
 	mode: literal('message'),
 	threadId: nullable(string()),
 	threadTitle: nullable(string()),
@@ -42,13 +43,13 @@ const ConfessionMessageSubmitEventData = object({
 });
 
 const ConfessionNewThreadSubmitEventData = object({
-	...ConfessionSubmitEventBaseData.entries,
+	...COMMON_ENTRIES,
 	mode: literal('new-thread'),
 	threadTitle: string(),
 });
 
 const ConfessionNewThreadReplySubmitEventData = object({
-	...ConfessionSubmitEventBaseData.entries,
+	...COMMON_ENTRIES,
 	mode: literal('new-thread-reply'),
 	threadTitle: string(),
 	parentMessageId: string(),

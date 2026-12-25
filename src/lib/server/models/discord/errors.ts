@@ -1,14 +1,14 @@
 import { check, type InferOutput, number, object, pipe, safeInteger, string } from 'valibot';
 
-export const ERROR_UNKNOWN_CHANNEL = 10003;
-export const ERROR_UNKNOWN_WEBHOOK = 10015;
-export const ERROR_MISSING_ACCESS = 50001;
-export const ERROR_MISSING_PERMISSIONS = 50013;
-export const ERROR_INVALID_WEBHOOK_TOKEN = 50027;
-export const ERROR_INVALID_FORM_BODY = 50035;
-export const ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE = 160004;
-export const ERROR_THREAD_LOCKED = 160005;
-export const ERROR_MAX_ACTIVE_THREADS_REACHED = 160006;
+export const ERROR_UNKNOWN_CHANNEL = 10_003;
+export const ERROR_UNKNOWN_WEBHOOK = 10_015;
+export const ERROR_MISSING_ACCESS = 50_001;
+export const ERROR_MISSING_PERMISSIONS = 50_013;
+export const ERROR_INVALID_WEBHOOK_TOKEN = 50_027;
+export const ERROR_INVALID_FORM_BODY = 50_035;
+export const ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE = 160_004;
+export const ERROR_THREAD_LOCKED = 160_005;
+export const ERROR_MAX_ACTIVE_THREADS_REACHED = 160_006;
 
 export type DiscordErrorCode =
 	| typeof ERROR_UNKNOWN_CHANNEL
@@ -39,6 +39,7 @@ export function parseDiscordErrorCode(code: number) {
 	}
 }
 
+export type DiscordErrorResponse = InferOutput<typeof DiscordErrorResponse>;
 export const DiscordErrorResponse = object({
 	code: pipe(
 		number(),
@@ -48,15 +49,12 @@ export const DiscordErrorResponse = object({
 	message: string(),
 });
 
-export type DiscordErrorResponse = InferOutput<typeof DiscordErrorResponse>;
-
 export class DiscordError extends Error {
 	override name = 'DiscordError';
+	readonly code: number;
 
-	constructor(
-		public readonly code: number,
-		message: string,
-	) {
-		super(`Discord returned error code ${code}: ${message}`);
+	constructor(code: number, message: string, options?: ErrorOptions) {
+		super(`Discord returned error code ${code}: ${message}`, options);
+		this.code = code;
 	}
 }

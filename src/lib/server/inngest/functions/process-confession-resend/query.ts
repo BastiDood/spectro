@@ -68,133 +68,6 @@ type PendingThreadRow = Pick<
 	| 'threadPendingChannelThreadId'
 >;
 
-function createDurableAttachment(row: DurableAttachmentRow) {
-	if (row.durableAttachmentId === null) return null;
-
-	if (row.attachmentId === null)
-		AssertionError.throwNew(
-			'invalid resend confession row: durable attachment missing ephemeral owner',
-		);
-	if (row.durableAttachmentEphemeralId === null)
-		AssertionError.throwNew(
-			'invalid resend confession row: durable attachment missing ephemeral id',
-		);
-	if (row.durableAttachmentEphemeralId !== row.attachmentId)
-		AssertionError.throwNew('invalid resend confession row: durable attachment owner mismatch');
-	if (row.durableAttachmentFilename === null)
-		AssertionError.throwNew(
-			'invalid resend confession row: durable attachment missing filename',
-		);
-	if (row.durableAttachmentUrl === null)
-		AssertionError.throwNew('invalid resend confession row: durable attachment missing url');
-	if (row.durableAttachmentProxyUrl === null)
-		AssertionError.throwNew(
-			'invalid resend confession row: durable attachment missing proxy url',
-		);
-
-	return {
-		id: row.durableAttachmentId,
-		filename: row.durableAttachmentFilename,
-		contentType: row.durableAttachmentContentType,
-		url: row.durableAttachmentUrl,
-		proxyUrl: row.durableAttachmentProxyUrl,
-		height: row.durableAttachmentHeight,
-		width: row.durableAttachmentWidth,
-	};
-}
-
-function createAttachment(row: AttachmentRow) {
-	if (row.attachmentId === null) return null;
-
-	return {
-		id: row.attachmentId,
-		durable: createDurableAttachment(row),
-	};
-}
-
-function createPendingThread(row: PendingThreadRow) {
-	if (row.pendingChannelThreadId === null) {
-		if (row.threadPendingChannelThreadId !== null)
-			AssertionError.throwNew('invalid resend confession row: orphan pending thread row');
-		if (row.requestedThreadTitle !== null)
-			AssertionError.throwNew('invalid resend confession row: orphan requested thread title');
-		if (row.approvedThreadTitle !== null)
-			AssertionError.throwNew('invalid resend confession row: orphan approved thread title');
-		if (row.approvedThreadTitleConfessionInternalId !== null)
-			AssertionError.throwNew('invalid resend confession row: orphan approved title owner');
-		if (row.approvedPendingChannelThreadId !== null)
-			AssertionError.throwNew('invalid resend confession row: orphan approved thread owner');
-		if (row.approvedThreadId !== null)
-			AssertionError.throwNew('invalid resend confession row: orphan approved thread row');
-		return null;
-	}
-
-	if (row.threadPendingChannelThreadId === null)
-		AssertionError.throwNew('invalid resend confession row: pending thread row missing');
-	if (row.threadPendingChannelThreadId !== row.pendingChannelThreadId)
-		AssertionError.throwNew('invalid resend confession row: pending thread id mismatch');
-	if (row.requestedThreadTitle === null)
-		AssertionError.throwNew('invalid resend confession row: requested thread title missing');
-
-	if (row.approvedThreadId === null) {
-		if (row.approvedPendingChannelThreadId !== null)
-			AssertionError.throwNew(
-				'invalid resend confession row: approved thread owner without thread id',
-			);
-		if (row.approvedThreadTitleConfessionInternalId !== null)
-			AssertionError.throwNew(
-				'invalid resend confession row: approved title without thread id',
-			);
-		if (row.approvedThreadTitle !== null)
-			AssertionError.throwNew(
-				'invalid resend confession row: approved title without thread id',
-			);
-		return {
-			id: row.pendingChannelThreadId,
-			title: row.requestedThreadTitle,
-			parentMessageId: row.threadParentMessageId,
-			approved: null,
-		};
-	}
-
-	if (row.approvedPendingChannelThreadId === null)
-		AssertionError.throwNew('invalid resend confession row: approved thread owner missing');
-	if (row.approvedPendingChannelThreadId !== row.pendingChannelThreadId)
-		AssertionError.throwNew('invalid resend confession row: approved thread owner mismatch');
-	if (row.approvedThreadTitleConfessionInternalId === null)
-		AssertionError.throwNew('invalid resend confession row: approved title owner missing');
-	if (row.approvedThreadTitle === null)
-		AssertionError.throwNew('invalid resend confession row: approved thread title missing');
-	return {
-		id: row.pendingChannelThreadId,
-		title: row.requestedThreadTitle,
-		parentMessageId: row.threadParentMessageId,
-		approved: {
-			threadId: row.approvedThreadId,
-		},
-	};
-}
-
-function createResendConfession(row: FlatResendConfessionRow): ResendConfessionState {
-	return {
-		confessionId: row.confessionId,
-		channelId: row.channelId,
-		authorId: row.authorId,
-		content: row.content,
-		createdAt: row.createdAt,
-		approvedAt: row.approvedAt,
-		parentMessageId: row.parentMessageId,
-		channel: {
-			guildId: row.guildId,
-			label: row.label,
-			color: row.color,
-			logChannelId: row.logChannelId,
-		},
-		pendingThread: createPendingThread(row),
-		attachment: createAttachment(row),
-	};
-}
-
 export async function loadResendConfession(db: Interface, channelId: bigint, confessionId: bigint) {
 	return await tracer.asyncSpan('load-resend-confession', async span => {
 		span.setAttributes({
@@ -222,72 +95,79 @@ export async function loadResendConfession(db: Interface, channelId: bigint, con
 			)
 			.as('approved_thread_for_pending');
 
-		const row = await db
-			.select({
-				confessionId: schema.confession.confessionId,
-				channelId: schema.confession.channelId,
-				pendingChannelThreadId: requestedTitle.pendingChannelThreadId,
-				authorId: schema.confession.authorId,
-				content: schema.confession.content,
-				createdAt: schema.confession.createdAt,
-				approvedAt: schema.confession.approvedAt,
-				parentMessageId: schema.confession.parentMessageId,
-				guildId: schema.channel.guildId,
-				label: schema.channel.label,
-				color: schema.channel.color,
-				logChannelId: schema.channel.logChannelId,
-				threadPendingChannelThreadId: schema.pendingChannelThread.id,
-				requestedThreadTitle: requestedTitle.title,
-				threadParentMessageId: schema.pendingChannelThread.parentMessageId,
-				approvedPendingChannelThreadId:
-					approvedThreadForPending.approvedPendingChannelThreadId,
-				approvedThreadTitle: approvedThreadForPending.approvedThreadTitle,
-				approvedThreadTitleConfessionInternalId:
-					approvedThreadForPending.approvedThreadTitleConfessionInternalId,
-				approvedThreadId: approvedThreadForPending.approvedThreadId,
-				attachmentId: schema.ephemeralAttachment.id,
-				durableAttachmentId: schema.durableAttachment.id,
-				durableAttachmentEphemeralId: schema.durableAttachment.ephemeralAttachmentId,
-				durableAttachmentFilename: schema.durableAttachment.filename,
-				durableAttachmentContentType: schema.durableAttachment.contentType,
-				durableAttachmentUrl: schema.durableAttachment.url,
-				durableAttachmentProxyUrl: schema.durableAttachment.proxyUrl,
-				durableAttachmentHeight: schema.durableAttachment.height,
-				durableAttachmentWidth: schema.durableAttachment.width,
-			})
-			.from(schema.confession)
-			.innerJoin(schema.channel, eq(schema.confession.channelId, schema.channel.id))
-			.leftJoin(
-				requestedTitle,
-				eq(schema.confession.internalId, requestedTitle.confessionInternalId),
-			)
-			.leftJoin(
-				schema.pendingChannelThread,
-				eq(requestedTitle.pendingChannelThreadId, schema.pendingChannelThread.id),
-			)
-			.leftJoin(
-				approvedThreadForPending,
-				eq(
-					requestedTitle.pendingChannelThreadId,
-					approvedThreadForPending.approvedPendingChannelThreadId,
-				),
-			)
-			.leftJoin(
-				schema.ephemeralAttachment,
-				eq(schema.confession.internalId, schema.ephemeralAttachment.confessionInternalId),
-			)
-			.leftJoin(
-				schema.durableAttachment,
-				eq(schema.ephemeralAttachment.id, schema.durableAttachment.ephemeralAttachmentId),
-			)
-			.where(
-				and(
-					eq(schema.confession.channelId, channelId),
-					eq(schema.confession.confessionId, confessionId),
-				),
-			)
-			.limit(1)
-			.then(assertOptional);
+		const row = assertOptional(
+			await db
+				.select({
+					confessionId: schema.confession.confessionId,
+					channelId: schema.confession.channelId,
+					pendingChannelThreadId: requestedTitle.pendingChannelThreadId,
+					authorId: schema.confession.authorId,
+					content: schema.confession.content,
+					createdAt: schema.confession.createdAt,
+					approvedAt: schema.confession.approvedAt,
+					parentMessageId: schema.confession.parentMessageId,
+					guildId: schema.channel.guildId,
+					label: schema.channel.label,
+					color: schema.channel.color,
+					logChannelId: schema.channel.logChannelId,
+					threadPendingChannelThreadId: schema.pendingChannelThread.id,
+					requestedThreadTitle: requestedTitle.title,
+					threadParentMessageId: schema.pendingChannelThread.parentMessageId,
+					approvedPendingChannelThreadId:
+						approvedThreadForPending.approvedPendingChannelThreadId,
+					approvedThreadTitle: approvedThreadForPending.approvedThreadTitle,
+					approvedThreadTitleConfessionInternalId:
+						approvedThreadForPending.approvedThreadTitleConfessionInternalId,
+					approvedThreadId: approvedThreadForPending.approvedThreadId,
+					attachmentId: schema.ephemeralAttachment.id,
+					durableAttachmentId: schema.durableAttachment.id,
+					durableAttachmentEphemeralId: schema.durableAttachment.ephemeralAttachmentId,
+					durableAttachmentFilename: schema.durableAttachment.filename,
+					durableAttachmentContentType: schema.durableAttachment.contentType,
+					durableAttachmentUrl: schema.durableAttachment.url,
+					durableAttachmentProxyUrl: schema.durableAttachment.proxyUrl,
+					durableAttachmentHeight: schema.durableAttachment.height,
+					durableAttachmentWidth: schema.durableAttachment.width,
+				})
+				.from(schema.confession)
+				.innerJoin(schema.channel, eq(schema.confession.channelId, schema.channel.id))
+				.leftJoin(
+					requestedTitle,
+					eq(schema.confession.internalId, requestedTitle.confessionInternalId),
+				)
+				.leftJoin(
+					schema.pendingChannelThread,
+					eq(requestedTitle.pendingChannelThreadId, schema.pendingChannelThread.id),
+				)
+				.leftJoin(
+					approvedThreadForPending,
+					eq(
+						requestedTitle.pendingChannelThreadId,
+						approvedThreadForPending.approvedPendingChannelThreadId,
+					),
+				)
+				.leftJoin(
+					schema.ephemeralAttachment,
+					eq(
+						schema.confession.internalId,
+						schema.ephemeralAttachment.confessionInternalId,
+					),
+				)
+				.leftJoin(
+					schema.durableAttachment,
+					eq(
+						schema.ephemeralAttachment.id,
+						schema.durableAttachment.ephemeralAttachmentId,
+					),
+				)
+				.where(
+					and(
+						eq(schema.confession.channelId, channelId),
+						eq(schema.confession.confessionId, confessionId),
+					),
+				)
+				.limit(1),
+		);
 		if (typeof row === 'undefined') {
 			span.setAttribute('spectro.confession.found', false);
 			return;
@@ -301,4 +181,172 @@ export async function loadResendConfession(db: Interface, channelId: bigint, con
 
 		return createResendConfession(row);
 	});
+}
+
+function createResendConfession(row: FlatResendConfessionRow): ResendConfessionState {
+	return {
+		confessionId: row.confessionId,
+		channelId: row.channelId,
+		authorId: row.authorId,
+		content: row.content,
+		createdAt: row.createdAt,
+		approvedAt: row.approvedAt,
+		parentMessageId: row.parentMessageId,
+		channel: {
+			guildId: row.guildId,
+			label: row.label,
+			color: row.color,
+			logChannelId: row.logChannelId,
+		},
+		pendingThread: createPendingThread(row),
+		attachment: createAttachment(row),
+	};
+}
+
+function createPendingThread({
+	pendingChannelThreadId,
+	threadPendingChannelThreadId,
+	requestedThreadTitle,
+	approvedThreadTitle,
+	approvedThreadTitleConfessionInternalId,
+	approvedPendingChannelThreadId,
+	approvedThreadId,
+	threadParentMessageId,
+}: PendingThreadRow) {
+	if (pendingChannelThreadId === null) {
+		if (threadPendingChannelThreadId !== null) {
+			AssertionError.throwNew('invalid resend confession row: orphan pending thread row');
+		}
+		if (requestedThreadTitle !== null) {
+			AssertionError.throwNew('invalid resend confession row: orphan requested thread title');
+		}
+		if (approvedThreadTitle !== null) {
+			AssertionError.throwNew('invalid resend confession row: orphan approved thread title');
+		}
+		if (approvedThreadTitleConfessionInternalId !== null) {
+			AssertionError.throwNew('invalid resend confession row: orphan approved title owner');
+		}
+		if (approvedPendingChannelThreadId !== null) {
+			AssertionError.throwNew('invalid resend confession row: orphan approved thread owner');
+		}
+		if (approvedThreadId !== null) {
+			AssertionError.throwNew('invalid resend confession row: orphan approved thread row');
+		}
+		return null;
+	}
+
+	if (threadPendingChannelThreadId === null) {
+		AssertionError.throwNew('invalid resend confession row: pending thread row missing');
+	}
+	if (threadPendingChannelThreadId !== pendingChannelThreadId) {
+		AssertionError.throwNew('invalid resend confession row: pending thread id mismatch');
+	}
+	if (requestedThreadTitle === null) {
+		AssertionError.throwNew('invalid resend confession row: requested thread title missing');
+	}
+
+	if (approvedThreadId === null) {
+		if (approvedPendingChannelThreadId !== null) {
+			AssertionError.throwNew(
+				'invalid resend confession row: approved thread owner without thread id',
+			);
+		}
+		if (approvedThreadTitleConfessionInternalId !== null) {
+			AssertionError.throwNew(
+				'invalid resend confession row: approved title without thread id',
+			);
+		}
+		if (approvedThreadTitle !== null) {
+			AssertionError.throwNew(
+				'invalid resend confession row: approved title without thread id',
+			);
+		}
+		return {
+			id: pendingChannelThreadId,
+			title: requestedThreadTitle,
+			parentMessageId: threadParentMessageId,
+			approved: null,
+		};
+	}
+
+	if (approvedPendingChannelThreadId === null) {
+		AssertionError.throwNew('invalid resend confession row: approved thread owner missing');
+	}
+	if (approvedPendingChannelThreadId !== pendingChannelThreadId) {
+		AssertionError.throwNew('invalid resend confession row: approved thread owner mismatch');
+	}
+	if (approvedThreadTitleConfessionInternalId === null) {
+		AssertionError.throwNew('invalid resend confession row: approved title owner missing');
+	}
+	if (approvedThreadTitle === null) {
+		AssertionError.throwNew('invalid resend confession row: approved thread title missing');
+	}
+	return {
+		id: pendingChannelThreadId,
+		title: requestedThreadTitle,
+		parentMessageId: threadParentMessageId,
+		approved: {
+			threadId: approvedThreadId,
+		},
+	};
+}
+
+function createAttachment(row: AttachmentRow) {
+	return row.attachmentId === null
+		? null
+		: {
+				id: row.attachmentId,
+				durable: createDurableAttachment(row),
+			};
+}
+
+function createDurableAttachment({
+	durableAttachmentId,
+	attachmentId,
+	durableAttachmentEphemeralId,
+	durableAttachmentFilename,
+	durableAttachmentUrl,
+	durableAttachmentProxyUrl,
+	durableAttachmentContentType,
+	durableAttachmentHeight,
+	durableAttachmentWidth,
+}: DurableAttachmentRow) {
+	if (durableAttachmentId === null) return null;
+
+	if (attachmentId === null) {
+		AssertionError.throwNew(
+			'invalid resend confession row: durable attachment missing ephemeral owner',
+		);
+	}
+	if (durableAttachmentEphemeralId === null) {
+		AssertionError.throwNew(
+			'invalid resend confession row: durable attachment missing ephemeral id',
+		);
+	}
+	if (durableAttachmentEphemeralId !== attachmentId) {
+		AssertionError.throwNew('invalid resend confession row: durable attachment owner mismatch');
+	}
+	if (durableAttachmentFilename === null) {
+		AssertionError.throwNew(
+			'invalid resend confession row: durable attachment missing filename',
+		);
+	}
+	if (durableAttachmentUrl === null) {
+		AssertionError.throwNew('invalid resend confession row: durable attachment missing url');
+	}
+	if (durableAttachmentProxyUrl === null) {
+		AssertionError.throwNew(
+			'invalid resend confession row: durable attachment missing proxy url',
+		);
+	}
+
+	return {
+		id: durableAttachmentId,
+		filename: durableAttachmentFilename,
+		contentType: durableAttachmentContentType,
+		url: durableAttachmentUrl,
+		proxyUrl: durableAttachmentProxyUrl,
+		height: durableAttachmentHeight,
+		width: durableAttachmentWidth,
+	};
 }

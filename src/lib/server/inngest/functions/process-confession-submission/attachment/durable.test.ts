@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { AssertionError as NodeAssertionError } from 'node:assert/strict';
+
+import { describe, expect, test } from 'vitest';
 
 import { AssertionError } from '#lib/server/assert.ts';
 
@@ -9,8 +11,9 @@ const baseMessage = {
 	channel_id: '1012345678900020080',
 };
 
-describe('extractDurableAttachmentMetadata', () => {
-	it('extracts durable metadata from returned message attachments', () => {
+describe(extractDurableAttachmentMetadata, () => {
+	test('extracts durable metadata from returned message attachments', () => {
+		expect.hasAssertions();
 		const message = {
 			...baseMessage,
 			attachments: [
@@ -26,7 +29,7 @@ describe('extractDurableAttachmentMetadata', () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(extractDurableAttachmentMetadata(message)).toEqual({
+		expect(extractDurableAttachmentMetadata(message)).toStrictEqual({
 			id: '1234567891233211234',
 			messageId: '987654321987654321',
 			channelId: '1012345678900020080',
@@ -40,7 +43,8 @@ describe('extractDurableAttachmentMetadata', () => {
 		});
 	});
 
-	it('extracts durable metadata from returned embed images', () => {
+	test('extracts durable metadata from returned embed images', () => {
+		expect.hasAssertions();
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -58,7 +62,7 @@ describe('extractDurableAttachmentMetadata', () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(extractDurableAttachmentMetadata(message)).toEqual({
+		expect(extractDurableAttachmentMetadata(message)).toStrictEqual({
 			id: '1234567891233211234',
 			messageId: '987654321987654321',
 			channelId: '1012345678900020080',
@@ -72,7 +76,8 @@ describe('extractDurableAttachmentMetadata', () => {
 		});
 	});
 
-	it('returns null when no durable attachment shape is present', () => {
+	test('returns null when no durable attachment shape is present', () => {
+		expect.hasAssertions();
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -82,7 +87,8 @@ describe('extractDurableAttachmentMetadata', () => {
 		expect(extractDurableAttachmentMetadata(message)).toBeNull();
 	});
 
-	it('rejects multiple returned attachments', () => {
+	test('rejects multiple returned attachments', () => {
+		expect.hasAssertions();
 		const message = {
 			...baseMessage,
 			attachments: [
@@ -108,7 +114,8 @@ describe('extractDurableAttachmentMetadata', () => {
 		expect(() => extractDurableAttachmentMetadata(message)).toThrow(AssertionError);
 	});
 
-	it('rejects embed image URLs outside the durable attachment CDN namespace', () => {
+	test('rejects embed image URLs outside the durable attachment CDN namespace', () => {
+		expect.hasAssertions();
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -123,10 +130,11 @@ describe('extractDurableAttachmentMetadata', () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(() => extractDurableAttachmentMetadata(message)).toThrow();
+		expect(() => extractDurableAttachmentMetadata(message)).toThrow(NodeAssertionError);
 	});
 
-	it('rejects embed images owned by a different channel', () => {
+	test('rejects embed images owned by a different channel', () => {
+		expect.hasAssertions();
 		const message = {
 			...baseMessage,
 			attachments: [],
@@ -141,6 +149,6 @@ describe('extractDurableAttachmentMetadata', () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(() => extractDurableAttachmentMetadata(message)).toThrow();
+		expect(() => extractDurableAttachmentMetadata(message)).toThrow(NodeAssertionError);
 	});
 });

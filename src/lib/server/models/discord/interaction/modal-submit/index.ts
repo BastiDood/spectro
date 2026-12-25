@@ -7,6 +7,7 @@ import {
 import { Resolved } from '#lib/server/models/discord/interaction/resolved.ts';
 import { ModalComponents } from '#lib/server/models/discord/message/component/modal/index.ts';
 
+export type InteractionModalSubmit = InferOutput<typeof InteractionModalSubmit>;
 export const InteractionModalSubmit = object({
 	...InteractionBase.entries,
 	type: literal(INTERACTION_MODAL_SUBMIT),
@@ -17,5 +18,3 @@ export const InteractionModalSubmit = object({
 		resolved: optional(Resolved),
 	}),
 });
-
-export type InteractionModalSubmit = InferOutput<typeof InteractionModalSubmit>;

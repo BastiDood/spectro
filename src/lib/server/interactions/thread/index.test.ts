@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
@@ -12,10 +12,11 @@ import {
 
 import { handleThread } from '.';
 
-const THREAD_PERMISSIONS = BigInt(309237645312);
+const THREAD_PERMISSIONS = 309_237_645_312n;
 
-describe('handleThread', () => {
-	it('rejects thread creation inside threads', () => {
+describe(handleThread, () => {
+	test('rejects thread creation inside threads', () => {
+		expect.hasAssertions();
 		expect(
 			handleThread(
 				{
@@ -25,7 +26,7 @@ describe('handleThread', () => {
 				'4012345678900020080',
 				THREAD_PERMISSIONS,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -34,7 +35,8 @@ describe('handleThread', () => {
 		});
 	});
 
-	it('rejects thread creation in voice channels', () => {
+	test('rejects thread creation in voice channels', () => {
+		expect.hasAssertions();
 		expect(
 			handleThread(
 				{
@@ -44,7 +46,7 @@ describe('handleThread', () => {
 				'4012345678900020080',
 				THREAD_PERMISSIONS,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -53,7 +55,8 @@ describe('handleThread', () => {
 		});
 	});
 
-	it('rejects missing public thread creation permission', () => {
+	test('rejects missing public thread creation permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleThread(
 				{
@@ -63,7 +66,7 @@ describe('handleThread', () => {
 				'4012345678900020080',
 				SEND_MESSAGES_IN_THREADS,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -72,7 +75,8 @@ describe('handleThread', () => {
 		});
 	});
 
-	it('rejects missing thread message permission', () => {
+	test('rejects missing thread message permission', () => {
+		expect.hasAssertions();
 		expect(
 			handleThread(
 				{
@@ -82,7 +86,7 @@ describe('handleThread', () => {
 				'4012345678900020080',
 				CREATE_PUBLIC_THREADS,
 			),
-		).toEqual({
+		).toStrictEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
@@ -91,7 +95,8 @@ describe('handleThread', () => {
 		});
 	});
 
-	it('opens a thread confession modal in root channels', () => {
+	test('opens a thread confession modal in root channels', () => {
+		expect.hasAssertions();
 		expect(
 			handleThread(
 				{

@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import { ok } from 'node:assert/strict';
 
 import {
 	CHANNEL_ANNOUNCEMENT_THREAD,
@@ -52,9 +52,11 @@ export type ConfessionDestination =
 
 export class UnsupportedConfessionChannelError extends Error {
 	override name = 'UnsupportedConfessionChannelError';
+	readonly channelType: ChannelType;
 
-	constructor(public readonly channelType: ChannelType) {
-		super(`Confession channel type ${channelType} is not supported.`);
+	constructor(channelType: ChannelType, options?: ErrorOptions) {
+		super(`Confession channel type ${channelType} is not supported.`, options);
+		this.channelType = channelType;
 	}
 
 	static throwNew(channelType: ChannelType): never {
@@ -65,29 +67,6 @@ export class UnsupportedConfessionChannelError extends Error {
 			{ attributes: { 'spectro.discord.channel.type': error.channelType }, error },
 		);
 		throw error;
-	}
-}
-
-export function resolveConfessionChannelId(channel: ChannelRefInput): Snowflake {
-	switch (channel.type) {
-		case CHANNEL_GUILD_TEXT:
-		case CHANNEL_GUILD_VOICE:
-			return channel.id;
-		case CHANNEL_ANNOUNCEMENT_THREAD:
-		case CHANNEL_PUBLIC_THREAD:
-		case CHANNEL_PRIVATE_THREAD:
-			assert(typeof channel.parent_id !== 'undefined');
-			assert(channel.parent_id !== null);
-			return channel.parent_id;
-		case CHANNEL_DIRECT_MESSAGE:
-		case CHANNEL_GROUP_DIRECT_MESSAGE:
-		case CHANNEL_GUILD_ANNOUNCEMENT:
-		case CHANNEL_GUILD_CATEGORY:
-		case CHANNEL_GUILD_DIRECTORY:
-		case CHANNEL_GUILD_FORUM:
-		case CHANNEL_GUILD_MEDIA:
-		case CHANNEL_GUILD_STAGE_VOICE:
-			UnsupportedConfessionChannelError.throwNew(channel.type);
 	}
 }
 
@@ -108,8 +87,8 @@ export function resolveConfessionDestination(
 		case CHANNEL_ANNOUNCEMENT_THREAD:
 		case CHANNEL_PUBLIC_THREAD:
 		case CHANNEL_PRIVATE_THREAD:
-			assert(typeof channel.thread_metadata !== 'undefined');
-			assert(typeof channel.name === 'string');
+			ok(typeof channel.thread_metadata !== 'undefined');
+			ok(typeof channel.name === 'string');
 			return {
 				type: 'thread',
 				channelId: resolveConfessionChannelId(channel),
@@ -126,5 +105,28 @@ export function resolveConfessionDestination(
 		case CHANNEL_GUILD_MEDIA:
 		case CHANNEL_GUILD_STAGE_VOICE:
 			UnsupportedConfessionChannelError.throwNew(channel.type);
+	}
+}
+
+export function resolveConfessionChannelId({ type, id, parent_id }: ChannelRefInput): Snowflake {
+	switch (type) {
+		case CHANNEL_GUILD_TEXT:
+		case CHANNEL_GUILD_VOICE:
+			return id;
+		case CHANNEL_ANNOUNCEMENT_THREAD:
+		case CHANNEL_PUBLIC_THREAD:
+		case CHANNEL_PRIVATE_THREAD:
+			ok(typeof parent_id !== 'undefined');
+			ok(parent_id !== null);
+			return parent_id;
+		case CHANNEL_DIRECT_MESSAGE:
+		case CHANNEL_GROUP_DIRECT_MESSAGE:
+		case CHANNEL_GUILD_ANNOUNCEMENT:
+		case CHANNEL_GUILD_CATEGORY:
+		case CHANNEL_GUILD_DIRECTORY:
+		case CHANNEL_GUILD_FORUM:
+		case CHANNEL_GUILD_MEDIA:
+		case CHANNEL_GUILD_STAGE_VOICE:
+			UnsupportedConfessionChannelError.throwNew(type);
 	}
 }
