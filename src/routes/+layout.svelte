@@ -7,8 +7,8 @@
   import { page } from '$app/state';
 
   import './app.css';
-  import Footer from './Footer.svelte';
-  import NavLink from './NavLink.svelte';
+  import Footer from './footer.svelte';
+  import NavLink from './nav-link.svelte';
 
   const { children } = $props();
 </script>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hero from './Hero.svelte';
+  import Hero from './hero.svelte';
 </script>
 
 <Hero />

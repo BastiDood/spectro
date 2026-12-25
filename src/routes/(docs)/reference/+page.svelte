@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CommandOption from './CommandOption.svelte';
+  import CommandOption from './command-option.svelte';
 </script>
 
 {#snippet permissionBadge(perms: string)}
