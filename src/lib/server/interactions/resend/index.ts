@@ -13,16 +13,27 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 const SERVICE_NAME = 'webhook.interaction.resend';
 const tracer = Tracer.byName(SERVICE_NAME);
 
-export async function handleResend(
-	timestamp: Date,
-	applicationId: Snowflake,
-	interactionToken: string,
-	interactionId: Snowflake,
-	permission: bigint,
-	channelId: Snowflake,
-	moderatorId: Snowflake,
-	[option, ...options]: InteractionApplicationCommandChatInputOption[],
-): Promise<InteractionResponse> {
+interface ResendRequest {
+	timestamp: Date;
+	applicationId: Snowflake;
+	interactionToken: string;
+	interactionId: Snowflake;
+	permissions: bigint;
+	channelId: Snowflake;
+	moderatorId: Snowflake;
+	options: InteractionApplicationCommandChatInputOption[];
+}
+
+export async function handleResend({
+	timestamp,
+	applicationId,
+	interactionToken,
+	interactionId,
+	permissions,
+	channelId,
+	moderatorId,
+	options: [option, ...options],
+}: ResendRequest): Promise<InteractionResponse> {
 	return await tracer.asyncSpan('handle-resend', async span => {
 		strictEqual(options.length, 0);
 		strictEqual(option?.type, OPTION_INTEGER);
@@ -43,7 +54,7 @@ export async function handleResend(
 					interactionToken,
 					channelId,
 					moderatorId,
-					memberPermissions: permission.toString(),
+					memberPermissions: permissions.toString(),
 					confessionId: confessionId.toString(),
 				},
 				{ id: interactionId, ts: timestamp.valueOf() },

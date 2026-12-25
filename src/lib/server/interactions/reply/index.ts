@@ -83,14 +83,22 @@ class MissingReplyPermissionError extends ReplyModalError {
 	}
 }
 
+interface ReplyModalRequest {
+	destination: ReplyModalDestination;
+	currentChannelId: Snowflake;
+	messageId: Snowflake;
+	messageChannelId: Snowflake;
+	permissions: bigint;
+}
+
 /** @throws {ReplyChannelMismatchError} */
-function renderReplyModal(
-	destination: ReplyModalDestination,
-	currentChannelId: Snowflake,
-	messageId: Snowflake,
-	messageChannelId: Snowflake,
-	permissions: bigint,
-) {
+function renderReplyModal({
+	destination,
+	currentChannelId,
+	messageId,
+	messageChannelId,
+	permissions,
+}: ReplyModalRequest) {
 	return tracer.span('render-reply-modal', span => {
 		span.setAttributes({
 			'spectro.discord.channel.id': destination.channelId,
@@ -132,21 +140,21 @@ function renderReplyModal(
 	});
 }
 
-export function handleReplyModal(
-	destination: ReplyModalDestination,
-	currentChannelId: Snowflake,
-	messageId: Snowflake,
-	messageChannelId: Snowflake,
-	permissions: bigint,
-) {
+export function handleReplyModal({
+	destination,
+	currentChannelId,
+	messageId,
+	messageChannelId,
+	permissions,
+}: ReplyModalRequest) {
 	try {
-		return renderReplyModal(
+		return renderReplyModal({
 			destination,
 			currentChannelId,
 			messageId,
 			messageChannelId,
 			permissions,
-		);
+		});
 	} catch (error) {
 		if (error instanceof ReplyModalError) {
 			logger.warn(

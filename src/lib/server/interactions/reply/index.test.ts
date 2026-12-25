@@ -17,16 +17,16 @@ import { handleReplyModal } from '.';
 describe('handleReplyModal', () => {
 	it('rejects target channel mismatches', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'4012345678900020080',
-				SEND_MESSAGES,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '4012345678900020080',
+				permissions: SEND_MESSAGES,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -39,16 +39,16 @@ describe('handleReplyModal', () => {
 
 	it('rejects missing channel message permission', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				0n,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: 0n,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -61,16 +61,16 @@ describe('handleReplyModal', () => {
 
 	it('opens a channel reply modal', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				SEND_MESSAGES,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: SEND_MESSAGES,
+			}),
 		).toMatchObject({
 			type: RESPONSE_MODAL,
 			data: {
@@ -82,16 +82,16 @@ describe('handleReplyModal', () => {
 
 	it('opens a voice channel reply modal', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'voice',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				SEND_MESSAGES,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: SEND_MESSAGES,
+			}),
 		).toMatchObject({
 			type: RESPONSE_MODAL,
 			data: {
@@ -103,18 +103,18 @@ describe('handleReplyModal', () => {
 
 	it('rejects missing thread message permission', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: false,
 				},
-				'2012345678900020080',
-				'3012345678900020080',
-				'2012345678900020080',
-				SEND_MESSAGES,
-			),
+				currentChannelId: '2012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '2012345678900020080',
+				permissions: SEND_MESSAGES,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -127,18 +127,18 @@ describe('handleReplyModal', () => {
 
 	it('rejects locked threads without manage thread permission', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: true,
 				},
-				'2012345678900020080',
-				'3012345678900020080',
-				'2012345678900020080',
-				SEND_MESSAGES_IN_THREADS,
-			),
+				currentChannelId: '2012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '2012345678900020080',
+				permissions: SEND_MESSAGES_IN_THREADS,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -151,18 +151,18 @@ describe('handleReplyModal', () => {
 
 	it('opens a thread reply modal', () => {
 		expect(
-			handleReplyModal(
-				{
+			handleReplyModal({
+				destination: {
 					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: true,
 				},
-				'2012345678900020080',
-				'3012345678900020080',
-				'2012345678900020080',
-				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
-			),
+				currentChannelId: '2012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '2012345678900020080',
+				permissions: combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
+			}),
 		).toMatchObject({
 			type: RESPONSE_MODAL,
 			data: {

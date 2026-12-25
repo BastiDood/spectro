@@ -234,16 +234,29 @@ export async function upsertDurableAttachmentData(
 	});
 }
 
+interface NewConfessionData {
+	createdAt: Date;
+	guildId: bigint;
+	channelId: bigint;
+	authorId: bigint;
+	content: string;
+	approvedAt: Date | null;
+	parentMessageId: bigint | null;
+	attachment: InsertableAttachment | null;
+}
+
 export async function insertConfession(
 	db: Transaction,
-	createdAt: Date,
-	guildId: bigint,
-	channelId: bigint,
-	authorId: bigint,
-	content: string,
-	approvedAt: Date | null,
-	parentMessageId: bigint | null,
-	attachment: InsertableAttachment | null,
+	{
+		createdAt,
+		guildId,
+		channelId,
+		authorId,
+		content,
+		approvedAt,
+		parentMessageId,
+		attachment,
+	}: NewConfessionData,
 ) {
 	return await tracer.asyncSpan('insert-confession', async span => {
 		span.setAttributes({

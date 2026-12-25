@@ -339,11 +339,11 @@ export const processConfessionVerdict = inngest.createFunction(
 								}
 
 								const thread =
-									await DiscordClient.ENV.createPublicThreadFromMessage(
-										loaded.channelId,
-										pendingThread.parentMessageId,
-										pendingThread.title,
-									);
+									await DiscordClient.ENV.createPublicThreadFromMessage({
+										channelId: loaded.channelId,
+										messageId: pendingThread.parentMessageId,
+										name: pendingThread.title,
+									});
 								return { ok: true, threadId: thread.id };
 							} catch (error) {
 								if (error instanceof DiscordError) {

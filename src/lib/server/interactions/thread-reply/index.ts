@@ -115,13 +115,21 @@ class RecursiveThreadReplyError extends ThreadReplyModalError {
 	}
 }
 
-function renderThreadReplyModal(
-	destination: ThreadReplyModalDestination,
-	currentChannelId: Snowflake,
-	messageId: Snowflake,
-	messageChannelId: Snowflake,
-	permissions: bigint,
-) {
+interface ThreadReplyModalRequest {
+	destination: ThreadReplyModalDestination;
+	currentChannelId: Snowflake;
+	messageId: Snowflake;
+	messageChannelId: Snowflake;
+	permissions: bigint;
+}
+
+function renderThreadReplyModal({
+	destination,
+	currentChannelId,
+	messageId,
+	messageChannelId,
+	permissions,
+}: ThreadReplyModalRequest) {
 	return tracer.span('render-thread-reply-modal', span => {
 		span.setAttributes({
 			'spectro.discord.channel.id': destination.channelId,
@@ -158,21 +166,21 @@ function renderThreadReplyModal(
 	});
 }
 
-export function handleThreadReplyModal(
-	destination: ThreadReplyModalDestination,
-	currentChannelId: Snowflake,
-	messageId: Snowflake,
-	messageChannelId: Snowflake,
-	permissions: bigint,
-) {
+export function handleThreadReplyModal({
+	destination,
+	currentChannelId,
+	messageId,
+	messageChannelId,
+	permissions,
+}: ThreadReplyModalRequest) {
 	try {
-		return renderThreadReplyModal(
+		return renderThreadReplyModal({
 			destination,
 			currentChannelId,
 			messageId,
 			messageChannelId,
 			permissions,
-		);
+		});
 	} catch (error) {
 		if (error instanceof ThreadReplyModalError) {
 			logger.warn(

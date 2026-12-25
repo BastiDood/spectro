@@ -45,18 +45,31 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 const SERVICE_NAME = 'webhook.interaction.setup';
 const tracer = Tracer.byName(SERVICE_NAME);
 
-export async function handleSetup(
-	timestamp: Date,
-	applicationId: Snowflake,
-	interactionToken: string,
-	interactionId: Snowflake,
-	resolvedChannels: Record<string, Pick<Channel, 'type'>>,
-	guildId: Snowflake,
-	channelId: Snowflake,
-	defaultTargetChannelId: Snowflake,
-	moderatorId: Snowflake,
-	options: InteractionApplicationCommandChatInputOption[],
-): Promise<InteractionResponse> {
+interface SetupRequest {
+	timestamp: Date;
+	applicationId: Snowflake;
+	interactionToken: string;
+	interactionId: Snowflake;
+	resolvedChannels: Record<string, Pick<Channel, 'type'>>;
+	guildId: Snowflake;
+	channelId: Snowflake;
+	defaultTargetChannelId: Snowflake;
+	moderatorId: Snowflake;
+	options: InteractionApplicationCommandChatInputOption[];
+}
+
+export async function handleSetup({
+	timestamp,
+	applicationId,
+	interactionToken,
+	interactionId,
+	resolvedChannels,
+	guildId,
+	channelId,
+	defaultTargetChannelId,
+	moderatorId,
+	options,
+}: SetupRequest): Promise<InteractionResponse> {
 	return await tracer.asyncSpan('handle-setup', async span => {
 		span.setAttributes({
 			'spectro.discord.guild.id': guildId,

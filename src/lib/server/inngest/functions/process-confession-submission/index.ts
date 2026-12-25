@@ -298,11 +298,11 @@ export const processConfessionSubmission = inngest.createFunction(
 								}
 								case 'new-thread-reply': {
 									const thread =
-										await DiscordClient.ENV.createPublicThreadFromMessage(
-											data.channelId,
-											data.parentMessageId,
-											data.threadTitle,
-										);
+										await DiscordClient.ENV.createPublicThreadFromMessage({
+											channelId: data.channelId,
+											messageId: data.parentMessageId,
+											name: data.threadTitle,
+										});
 									return { ok: true, threadId: thread.id };
 								}
 								case 'message':

@@ -9,14 +9,23 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 const SERVICE_NAME = 'webhook.interaction.lockdown';
 const tracer = Tracer.byName(SERVICE_NAME);
 
-export async function handleLockdown(
-	timestamp: Date,
-	applicationId: Snowflake,
-	interactionToken: string,
-	interactionId: Snowflake,
-	channelId: Snowflake,
-	moderatorId: Snowflake,
-): Promise<InteractionResponse> {
+interface LockdownRequest {
+	timestamp: Date;
+	applicationId: Snowflake;
+	interactionToken: string;
+	interactionId: Snowflake;
+	channelId: Snowflake;
+	moderatorId: Snowflake;
+}
+
+export async function handleLockdown({
+	timestamp,
+	applicationId,
+	interactionToken,
+	interactionId,
+	channelId,
+	moderatorId,
+}: LockdownRequest): Promise<InteractionResponse> {
 	return await tracer.asyncSpan('handle-lockdown', async span => {
 		span.setAttributes({
 			'spectro.discord.channel.id': channelId,

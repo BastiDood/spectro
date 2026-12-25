@@ -23,17 +23,17 @@ const THREAD_REPLY_PERMISSIONS = combineMasks(
 describe('handleThreadReplyModal', () => {
 	it('rejects recursive thread replies', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 				},
-				'2012345678900020080',
-				'3012345678900020080',
-				'2012345678900020080',
-				THREAD_REPLY_PERMISSIONS,
-			),
+				currentChannelId: '2012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '2012345678900020080',
+				permissions: THREAD_REPLY_PERMISSIONS,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -45,16 +45,16 @@ describe('handleThreadReplyModal', () => {
 
 	it('rejects thread replies in voice channels', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'voice',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				THREAD_REPLY_PERMISSIONS,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: THREAD_REPLY_PERMISSIONS,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -66,16 +66,16 @@ describe('handleThreadReplyModal', () => {
 
 	it('rejects target channel mismatches', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'4012345678900020080',
-				THREAD_REPLY_PERMISSIONS,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '4012345678900020080',
+				permissions: THREAD_REPLY_PERMISSIONS,
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -88,16 +88,16 @@ describe('handleThreadReplyModal', () => {
 
 	it('rejects missing channel message permission', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				combineMasks(CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS),
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: combineMasks(CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS),
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -110,16 +110,16 @@ describe('handleThreadReplyModal', () => {
 
 	it('rejects missing public thread creation permission', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				combineMasks(SEND_MESSAGES, SEND_MESSAGES_IN_THREADS),
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: combineMasks(SEND_MESSAGES, SEND_MESSAGES_IN_THREADS),
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -132,16 +132,16 @@ describe('handleThreadReplyModal', () => {
 
 	it('rejects missing thread message permission', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				combineMasks(SEND_MESSAGES, CREATE_PUBLIC_THREADS),
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: combineMasks(SEND_MESSAGES, CREATE_PUBLIC_THREADS),
+			}),
 		).toEqual({
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
@@ -154,16 +154,16 @@ describe('handleThreadReplyModal', () => {
 
 	it('opens a thread reply modal in root channels', () => {
 		expect(
-			handleThreadReplyModal(
-				{
+			handleThreadReplyModal({
+				destination: {
 					type: 'channel',
 					channelId: '1012345678900020080',
 				},
-				'1012345678900020080',
-				'3012345678900020080',
-				'1012345678900020080',
-				THREAD_REPLY_PERMISSIONS,
-			),
+				currentChannelId: '1012345678900020080',
+				messageId: '3012345678900020080',
+				messageChannelId: '1012345678900020080',
+				permissions: THREAD_REPLY_PERMISSIONS,
+			}),
 		).toMatchObject({
 			type: RESPONSE_MODAL,
 			data: {

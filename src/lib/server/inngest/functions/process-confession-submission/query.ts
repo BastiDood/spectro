@@ -373,17 +373,16 @@ export async function createConfessionSubmission(
 			'spectro.author.id': params.authorId.toString(),
 		});
 
-		const { internalId, confessionId } = await insertConfession(
-			db,
-			params.createdAt,
-			params.guildId,
-			params.channelId,
-			params.authorId,
-			params.content,
-			params.isApprovalRequired ? null : params.createdAt,
-			params.parentMessageId,
-			params.attachment,
-		);
+		const { internalId, confessionId } = await insertConfession(db, {
+			createdAt: params.createdAt,
+			guildId: params.guildId,
+			channelId: params.channelId,
+			authorId: params.authorId,
+			content: params.content,
+			approvedAt: params.isApprovalRequired ? null : params.createdAt,
+			parentMessageId: params.parentMessageId,
+			attachment: params.attachment,
+		});
 		span.setAttributes({
 			'spectro.confession.internal.id': internalId.toString(),
 			'spectro.confession.id': confessionId.toString(),

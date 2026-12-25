@@ -89,18 +89,31 @@ function parseModalState(customId: string): ModalState {
 	}
 }
 
-export async function handleModalSubmit(
-	timestamp: Date,
-	applicationId: Snowflake,
-	interactionToken: string,
-	interactionId: Snowflake,
-	customId: string,
-	channel: ModalChannelContext,
-	authorId: Snowflake,
-	permissions: bigint,
-	components: ModalComponents,
-	resolvedAttachments?: Record<string, Attachment>,
-): Promise<InteractionResponse> {
+interface ModalSubmitRequest {
+	timestamp: Date;
+	applicationId: Snowflake;
+	interactionToken: string;
+	interactionId: Snowflake;
+	customId: string;
+	channel: ModalChannelContext;
+	authorId: Snowflake;
+	permissions: bigint;
+	components: ModalComponents;
+	resolvedAttachments?: Record<string, Attachment>;
+}
+
+export async function handleModalSubmit({
+	timestamp,
+	applicationId,
+	interactionToken,
+	interactionId,
+	customId,
+	channel,
+	authorId,
+	permissions,
+	components,
+	resolvedAttachments,
+}: ModalSubmitRequest): Promise<InteractionResponse> {
 	return await tracer.asyncSpan('handle-confess-submit', async span => {
 		const state = parseModalState(customId);
 		span.setAttributes({

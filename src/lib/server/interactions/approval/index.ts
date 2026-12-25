@@ -28,15 +28,25 @@ function parseVerdict(key: string) {
 	}
 }
 
-export async function handleApproval(
-	timestamp: Date,
-	applicationId: Snowflake,
-	interactionToken: string,
-	interactionId: Snowflake,
-	customId: string,
-	userId: Snowflake,
-	permissions: bigint,
-): Promise<InteractionResponse> {
+interface ApprovalRequest {
+	timestamp: Date;
+	applicationId: Snowflake;
+	interactionToken: string;
+	interactionId: Snowflake;
+	customId: string;
+	userId: Snowflake;
+	permissions: bigint;
+}
+
+export async function handleApproval({
+	timestamp,
+	applicationId,
+	interactionToken,
+	interactionId,
+	customId,
+	userId,
+	permissions,
+}: ApprovalRequest): Promise<InteractionResponse> {
 	return await tracer.asyncSpan('handle-approval', async span => {
 		const [key, internalId, ...rest] = customId.split(':');
 		strictEqual(rest.length, 0);

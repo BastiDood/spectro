@@ -44,6 +44,12 @@ async function createDiscordNonce(seed: string) {
 	return Buffer.from(digest).toString('base64url').slice(0, 25);
 }
 
+interface PublicThreadFromMessage {
+	channelId: Snowflake;
+	messageId: Snowflake;
+	name: string;
+}
+
 export class DiscordClient {
 	static readonly #API_ORIGIN = 'https://discord.com';
 	static readonly ENV = new DiscordClient(DISCORD_BOT_TOKEN);
@@ -163,7 +169,7 @@ export class DiscordClient {
 		});
 	}
 
-	async createPublicThreadFromMessage(channelId: Snowflake, messageId: Snowflake, name: string) {
+	async createPublicThreadFromMessage({ channelId, messageId, name }: PublicThreadFromMessage) {
 		const path = `/api/v10/channels/${channelId}/messages/${messageId}/threads`;
 		return await tracer.asyncSpan('create-public-thread-from-message', async span => {
 			span.setAttributes({
