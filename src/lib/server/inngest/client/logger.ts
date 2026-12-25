@@ -65,7 +65,7 @@ export class InngestLogger {
 				strings.push(argument);
 			} else if (Error.isError(argument)) {
 				error = argument;
-			} else if (typeof argument !== 'object' || argument === null) {
+			} else {
 				const record = parseInngestRecord(argument);
 				if (typeof record !== 'undefined') {
 					const { attributes: recordAttributes, error: recordError } = record;
