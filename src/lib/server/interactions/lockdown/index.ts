@@ -1,7 +1,7 @@
-import { ChannelLockdownEvent } from '#lib/server/inngest/functions/process-channel-lockdown/schema.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
+import { ChannelLockdownEvent } from '#lib/server/inngest/functions/process-channel-lockdown/schema.ts';
 import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { MessageFlags } from '#lib/server/models/discord/message/base.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -10,35 +10,35 @@ const SERVICE_NAME = 'webhook.interaction.lockdown';
 const tracer = Tracer.byName(SERVICE_NAME);
 
 export async function handleLockdown(
-  timestamp: Date,
-  applicationId: Snowflake,
-  interactionToken: string,
-  interactionId: Snowflake,
-  channelId: Snowflake,
-  moderatorId: Snowflake,
+	timestamp: Date,
+	applicationId: Snowflake,
+	interactionToken: string,
+	interactionId: Snowflake,
+	channelId: Snowflake,
+	moderatorId: Snowflake,
 ): Promise<InteractionResponse> {
-  return await tracer.asyncSpan('handle-lockdown', async span => {
-    span.setAttributes({
-      'spectro.discord.channel.id': channelId,
-      'spectro.moderator.id': moderatorId,
-    });
+	return await tracer.asyncSpan('handle-lockdown', async span => {
+		span.setAttributes({
+			'spectro.discord.channel.id': channelId,
+			'spectro.moderator.id': moderatorId,
+		});
 
-    const { ids } = await inngest.send(
-      ChannelLockdownEvent.create(
-        {
-          applicationId,
-          interactionId,
-          interactionToken,
-          channelId,
-        },
-        { id: interactionId, ts: timestamp.valueOf() },
-      ),
-    );
-    span.setAttribute('spectro.inngest.event.ids', ids);
+		const { ids } = await inngest.send(
+			ChannelLockdownEvent.create(
+				{
+					applicationId,
+					interactionId,
+					interactionToken,
+					channelId,
+				},
+				{ id: interactionId, ts: timestamp.valueOf() },
+			),
+		);
+		span.setAttribute('spectro.inngest.event.ids', ids);
 
-    return {
-      type: InteractionResponseType.DeferredChannelMessageWithSource,
-      data: { flags: MessageFlags.Ephemeral },
-    };
-  });
+		return {
+			type: InteractionResponseType.DeferredChannelMessageWithSource,
+			data: { flags: MessageFlags.Ephemeral },
+		};
+	});
 }

@@ -1,19 +1,19 @@
 // Re-export all component types
 export { MessageComponentType } from './base.ts';
 export type {
-  MessageComponentActionRow,
-  MessageComponentActionRowButtons,
+	MessageComponentActionRow,
+	MessageComponentActionRowButtons,
 } from './action-row/index.ts';
 export type { MessageComponentButton, CreateButton } from './button/index.ts';
 export { MessageComponentButtonStyle } from './button/base.ts';
 export type {
-  MessageComponentTextInput,
-  CreateMessageComponentTextInput,
+	MessageComponentTextInput,
+	CreateMessageComponentTextInput,
 } from './text-input/index.ts';
 export { MessageComponentTextInputStyle } from './text-input/index.ts';
 export type {
-  MessageComponentTextDisplay,
-  CreateMessageComponentTextDisplay,
+	MessageComponentTextDisplay,
+	CreateMessageComponentTextDisplay,
 } from './text-display/index.ts';
 export type { MessageComponentThumbnail } from './thumbnail/index.ts';
 export type { MessageComponentMediaGallery, MediaGalleryItem } from './media-gallery/index.ts';
@@ -23,25 +23,25 @@ export { SeparatorSpacing } from './separator/index.ts';
 export type { MessageComponentSection, SectionAccessory } from './section/index.ts';
 export type { MessageComponentContainer, ContainerChildComponent } from './container/index.ts';
 export type {
-  MessageComponentLabel,
-  LabelChildComponent,
-  CreateMessageComponentLabel,
-  CreateLabelChildComponent,
+	MessageComponentLabel,
+	LabelChildComponent,
+	CreateMessageComponentLabel,
+	CreateLabelChildComponent,
 } from './label/index.ts';
 export type {
-  MessageComponentFileUpload,
-  CreateMessageComponentFileUpload,
+	MessageComponentFileUpload,
+	CreateMessageComponentFileUpload,
 } from './file-upload/index.ts';
 export type { UnfurledMediaItem } from './unfurled-media/index.ts';
 export {
-  MessageComponentSelect,
-  MessageComponentSelectBase,
-  MessageComponentStringSelect,
-  MessageComponentUserSelect,
-  MessageComponentRoleSelect,
-  MessageComponentMentionableSelect,
-  MessageComponentChannelSelect,
-  StringSelectOption,
+	MessageComponentSelect,
+	MessageComponentSelectBase,
+	MessageComponentStringSelect,
+	MessageComponentUserSelect,
+	MessageComponentRoleSelect,
+	MessageComponentMentionableSelect,
+	MessageComponentChannelSelect,
+	StringSelectOption,
 } from './select/index.ts';
 
 // Import types for aggregate type definition
@@ -59,10 +59,10 @@ import type { MessageComponentTextDisplay } from './text-display/index.ts';
  * Note: For modals, use the Label component instead of ActionRow with TextInput.
  */
 export type MessageComponent =
-  | MessageComponentActionRowButtons
-  | MessageComponentTextDisplay
-  | MessageComponentMediaGallery
-  | MessageComponentFile
-  | MessageComponentSeparator
-  | MessageComponentSection
-  | MessageComponentContainer;
+	| MessageComponentActionRowButtons
+	| MessageComponentTextDisplay
+	| MessageComponentMediaGallery
+	| MessageComponentFile
+	| MessageComponentSeparator
+	| MessageComponentSection
+	| MessageComponentContainer;

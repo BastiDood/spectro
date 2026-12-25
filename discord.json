@@ -1,123 +1,123 @@
 [
-  {
-    "type": 1,
-    "name": "info",
-    "description": "Learn more about the bot.",
-    "integration_types": [0, 1],
-    "contexts": [0, 1, 2],
-    "options": [
-      {
-        "type": 5,
-        "name": "public",
-        "description": "Send the information page publicly. Disabled by default."
-      }
-    ]
-  },
-  {
-    "type": 1,
-    "name": "help",
-    "description": "Open the help page.",
-    "integration_types": [0, 1],
-    "contexts": [0, 1, 2],
-    "options": [
-      {
-        "type": 5,
-        "name": "public",
-        "description": "Send the help message publicly. Disabled by default."
-      }
-    ]
-  },
-  {
-    "type": 1,
-    "name": "confess",
-    "description": "Send an anonymous confession.",
-    "integration_types": [0],
-    "contexts": [0]
-  },
-  {
-    "type": 1,
-    "name": "thread",
-    "description": "Create an anonymous confession thread.",
-    "default_member_permissions": 309237645312,
-    "integration_types": [0],
-    "contexts": [0]
-  },
-  {
-    "type": 3,
-    "name": "Reply Anonymously",
-    "integration_types": [0],
-    "contexts": [0]
-  },
-  {
-    "type": 3,
-    "name": "Reply as Anonymous Thread",
-    "default_member_permissions": 309237647360,
-    "integration_types": [0],
-    "contexts": [0]
-  },
-  {
-    "type": 1,
-    "name": "setup",
-    "description": "Enable confessions for this channel.",
-    "default_member_permissions": 16,
-    "integration_types": [0],
-    "contexts": [0],
-    "options": [
-      {
-        "type": 7,
-        "channel_types": [0, 2],
-        "name": "log-channel",
-        "required": true,
-        "description": "Private moderator channel for confession logs and approval requests."
-      },
-      {
-        "type": 7,
-        "channel_types": [0, 2],
-        "name": "confession-channel",
-        "description": "Channel where anonymous confessions will be enabled."
-      },
-      {
-        "type": 3,
-        "name": "label",
-        "description": "A label to use for the confession. Defaults to `Confession`."
-      },
-      {
-        "type": 3,
-        "name": "color",
-        "description": "A hex-encoded RGB color to use for highlighting confession embeds.",
-        "min_length": 6,
-        "max_length": 6
-      },
-      {
-        "type": 5,
-        "name": "approval",
-        "description": "Sets whether approval is required before confession publication in this channel. Defaults to false."
-      }
-    ]
-  },
-  {
-    "type": 1,
-    "name": "lockdown",
-    "description": "Temporarily disable confessions for this channel. Previous settings are remembered.",
-    "default_member_permissions": 16,
-    "integration_types": [0],
-    "contexts": [0]
-  },
-  {
-    "type": 1,
-    "name": "resend",
-    "description": "Resend a confession by its ID. This is useful when the original message was accidentally deleted.",
-    "default_member_permissions": 8192,
-    "integration_types": [0],
-    "contexts": [0],
-    "options": [
-      {
-        "type": 4,
-        "required": true,
-        "name": "confession",
-        "min_value": 1,
-        "description": "Confession ID to resend."
-      }
-    ]
-  }
+	{
+		"type": 1,
+		"name": "info",
+		"description": "Learn more about the bot.",
+		"integration_types": [0, 1],
+		"contexts": [0, 1, 2],
+		"options": [
+			{
+				"type": 5,
+				"name": "public",
+				"description": "Send the information page publicly. Disabled by default."
+			}
+		]
+	},
+	{
+		"type": 1,
+		"name": "help",
+		"description": "Open the help page.",
+		"integration_types": [0, 1],
+		"contexts": [0, 1, 2],
+		"options": [
+			{
+				"type": 5,
+				"name": "public",
+				"description": "Send the help message publicly. Disabled by default."
+			}
+		]
+	},
+	{
+		"type": 1,
+		"name": "confess",
+		"description": "Send an anonymous confession.",
+		"integration_types": [0],
+		"contexts": [0]
+	},
+	{
+		"type": 1,
+		"name": "thread",
+		"description": "Create an anonymous confession thread.",
+		"default_member_permissions": 309237645312,
+		"integration_types": [0],
+		"contexts": [0]
+	},
+	{
+		"type": 3,
+		"name": "Reply Anonymously",
+		"integration_types": [0],
+		"contexts": [0]
+	},
+	{
+		"type": 3,
+		"name": "Reply as Anonymous Thread",
+		"default_member_permissions": 309237647360,
+		"integration_types": [0],
+		"contexts": [0]
+	},
+	{
+		"type": 1,
+		"name": "setup",
+		"description": "Enable confessions for this channel.",
+		"default_member_permissions": 16,
+		"integration_types": [0],
+		"contexts": [0],
+		"options": [
+			{
+				"type": 7,
+				"channel_types": [0, 2],
+				"name": "log-channel",
+				"required": true,
+				"description": "Private moderator channel for confession logs and approval requests."
+			},
+			{
+				"type": 7,
+				"channel_types": [0, 2],
+				"name": "confession-channel",
+				"description": "Channel where anonymous confessions will be enabled."
+			},
+			{
+				"type": 3,
+				"name": "label",
+				"description": "A label to use for the confession. Defaults to `Confession`."
+			},
+			{
+				"type": 3,
+				"name": "color",
+				"description": "A hex-encoded RGB color to use for highlighting confession embeds.",
+				"min_length": 6,
+				"max_length": 6
+			},
+			{
+				"type": 5,
+				"name": "approval",
+				"description": "Sets whether approval is required before confession publication in this channel. Defaults to false."
+			}
+		]
+	},
+	{
+		"type": 1,
+		"name": "lockdown",
+		"description": "Temporarily disable confessions for this channel. Previous settings are remembered.",
+		"default_member_permissions": 16,
+		"integration_types": [0],
+		"contexts": [0]
+	},
+	{
+		"type": 1,
+		"name": "resend",
+		"description": "Resend a confession by its ID. This is useful when the original message was accidentally deleted.",
+		"default_member_permissions": 8192,
+		"integration_types": [0],
+		"contexts": [0],
+		"options": [
+			{
+				"type": 4,
+				"required": true,
+				"name": "confession",
+				"min_value": 1,
+				"description": "Confession ID to resend."
+			}
+		]
+	}
 ]

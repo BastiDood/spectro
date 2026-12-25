@@ -8,12 +8,12 @@ import type { UnfurledMediaItem } from '#lib/server/models/discord/message/compo
  * Supports images including animated formats (GIF, WEBP). Videos are not supported.
  */
 export interface MessageComponentThumbnail {
-  /** Component type identifier. */
-  type: MessageComponentType.Thumbnail;
-  /** The media to display. */
-  media: UnfurledMediaItem;
-  /** Alt text for the media (max 1024 characters). */
-  description?: string;
-  /** Whether the thumbnail should be blurred out as a spoiler. */
-  spoiler?: boolean;
+	/** Component type identifier. */
+	type: MessageComponentType.Thumbnail;
+	/** The media to display. */
+	media: UnfurledMediaItem;
+	/** Alt text for the media (max 1024 characters). */
+	description?: string;
+	/** Whether the thumbnail should be blurred out as a spoiler. */
+	spoiler?: boolean;
 }

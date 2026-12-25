@@ -5,9 +5,9 @@ import { processConfessionSubmission } from './process-confession-submission/ind
 import { processConfessionVerdict } from './process-confession-verdict/index.ts';
 
 export const functions = [
-  processConfessionSubmission,
-  processConfessionResend,
-  processChannelSetup,
-  processChannelLockdown,
-  processConfessionVerdict,
+	processConfessionSubmission,
+	processConfessionResend,
+	processChannelSetup,
+	processChannelLockdown,
+	processConfessionVerdict,
 ];

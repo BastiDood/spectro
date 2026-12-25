@@ -1,22 +1,22 @@
 import { type InferOutput, object, picklist } from 'valibot';
 
 import {
-  InteractionApplicationCommandChatInputOptionBase,
-  InteractionApplicationCommandChatInputOptionType,
+	InteractionApplicationCommandChatInputOptionBase,
+	InteractionApplicationCommandChatInputOptionType,
 } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
 export const InteractionApplicationCommandChatInputOptionSnowflake = object({
-  type: picklist([
-    InteractionApplicationCommandChatInputOptionType.User,
-    InteractionApplicationCommandChatInputOptionType.Channel,
-    InteractionApplicationCommandChatInputOptionType.Role,
-    InteractionApplicationCommandChatInputOptionType.Mentionable,
-  ]),
-  value: Snowflake,
-  ...InteractionApplicationCommandChatInputOptionBase.entries,
+	type: picklist([
+		InteractionApplicationCommandChatInputOptionType.User,
+		InteractionApplicationCommandChatInputOptionType.Channel,
+		InteractionApplicationCommandChatInputOptionType.Role,
+		InteractionApplicationCommandChatInputOptionType.Mentionable,
+	]),
+	value: Snowflake,
+	...InteractionApplicationCommandChatInputOptionBase.entries,
 });
 
 export type InteractionApplicationCommandChatInputOptionSnowflake = InferOutput<
-  typeof InteractionApplicationCommandChatInputOptionSnowflake
+	typeof InteractionApplicationCommandChatInputOptionSnowflake
 >;

@@ -6,12 +6,12 @@ import type { UnfurledMediaItem } from '#lib/server/models/discord/message/compo
  * Used as an item in MediaGallery components.
  */
 export interface MediaGalleryItem {
-  /** The media to display. */
-  media: UnfurledMediaItem;
-  /** Alt text for the media (max 1024 characters). */
-  description?: string;
-  /** Whether the media should be blurred out as a spoiler. */
-  spoiler?: boolean;
+	/** The media to display. */
+	media: UnfurledMediaItem;
+	/** Alt text for the media (max 1024 characters). */
+	description?: string;
+	/** Whether the media should be blurred out as a spoiler. */
+	spoiler?: boolean;
 }
 
 /**
@@ -21,8 +21,8 @@ export interface MediaGalleryItem {
  * Only available in messages with the IS_COMPONENTS_V2 flag.
  */
 export interface MessageComponentMediaGallery {
-  /** Component type identifier. */
-  type: MessageComponentType.MediaGallery;
-  /** The media items to display (1-10 items). */
-  items: MediaGalleryItem[];
+	/** Component type identifier. */
+	type: MessageComponentType.MediaGallery;
+	/** The media items to display (1-10 items). */
+	items: MediaGalleryItem[];
 }

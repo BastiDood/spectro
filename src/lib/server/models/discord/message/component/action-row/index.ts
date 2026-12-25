@@ -1,15 +1,15 @@
-import type { MessageComponentButton } from '#lib/server/models/discord/message/component/button/index.ts';
 import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import type { MessageComponentButton } from '#lib/server/models/discord/message/component/button/index.ts';
 
 /**
  * Outbound interface for an action row containing buttons.
  * Used in messages with interactive button components.
  */
 export interface MessageComponentActionRowButtons {
-  /** Component type identifier. */
-  type: MessageComponentType.ActionRow;
-  /** 1-5 button components. */
-  components: MessageComponentButton[];
+	/** Component type identifier. */
+	type: MessageComponentType.ActionRow;
+	/** 1-5 button components. */
+	components: MessageComponentButton[];
 }
 
 /**

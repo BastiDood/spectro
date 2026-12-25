@@ -9,10 +9,10 @@ import { InteractionPing } from './ping/index.ts';
  * Inbound schema for all Discord interactions.
  */
 export const Interaction = variant('type', [
-  InteractionPing,
-  InteractionApplicationCommand,
-  InteractionMessageComponent,
-  InteractionModalSubmit,
+	InteractionPing,
+	InteractionApplicationCommand,
+	InteractionMessageComponent,
+	InteractionModalSubmit,
 ]);
 
 export type Interaction = InferOutput<typeof Interaction>;

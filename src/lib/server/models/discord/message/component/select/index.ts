@@ -11,19 +11,19 @@ export { MessageComponentStringSelect, StringSelectOption } from './string/index
 export { MessageComponentUserSelect, UserSelectDefaultValue } from './user/index.ts';
 export { MessageComponentRoleSelect, RoleSelectDefaultValue } from './role/index.ts';
 export {
-  MessageComponentMentionableSelect,
-  MentionableSelectDefaultValue,
-  MentionableSelectDefaultValueUser,
-  MentionableSelectDefaultValueRole,
+	MessageComponentMentionableSelect,
+	MentionableSelectDefaultValue,
+	MentionableSelectDefaultValueUser,
+	MentionableSelectDefaultValueRole,
 } from './mentionable/index.ts';
 export { MessageComponentChannelSelect, ChannelSelectDefaultValue } from './channel/index.ts';
 
 export const MessageComponentSelect = variant('type', [
-  MessageComponentStringSelect,
-  MessageComponentUserSelect,
-  MessageComponentRoleSelect,
-  MessageComponentMentionableSelect,
-  MessageComponentChannelSelect,
+	MessageComponentStringSelect,
+	MessageComponentUserSelect,
+	MessageComponentRoleSelect,
+	MessageComponentMentionableSelect,
+	MessageComponentChannelSelect,
 ]);
 
 export type MessageComponentSelect = InferOutput<typeof MessageComponentSelect>;

@@ -8,10 +8,10 @@ import { MessageComponentType } from '#lib/server/models/discord/message/compone
  * We also omit id (never accessed).
  */
 export const MessageComponentTextDisplay = object({
-  /** Component type identifier. */
-  type: literal(MessageComponentType.TextDisplay),
-  /** The markdown text content. Optional when receiving modal submissions (Discord strips it). */
-  content: optional(string()),
+	/** Component type identifier. */
+	type: literal(MessageComponentType.TextDisplay),
+	/** The markdown text content. Optional when receiving modal submissions (Discord strips it). */
+	content: optional(string()),
 });
 
 export type MessageComponentTextDisplay = InferOutput<typeof MessageComponentTextDisplay>;
@@ -21,10 +21,10 @@ export type MessageComponentTextDisplay = InferOutput<typeof MessageComponentTex
  * The content field is required when sending.
  */
 export interface CreateMessageComponentTextDisplay {
-  /** Component type identifier. */
-  type: MessageComponentType.TextDisplay;
-  /** Optional identifier for the component. */
-  id?: number;
-  /** The markdown text content (max 4000 characters). Required when sending. */
-  content: string;
+	/** Component type identifier. */
+	type: MessageComponentType.TextDisplay;
+	/** Optional identifier for the component. */
+	id?: number;
+	/** The markdown text content (max 4000 characters). Required when sending. */
+	content: string;
 }

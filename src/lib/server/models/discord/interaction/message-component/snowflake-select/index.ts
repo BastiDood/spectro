@@ -8,14 +8,14 @@ import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
  * Uses variant for component_type since these all share the same values structure.
  */
 export const InteractionDataSnowflakeSelect = object({
-  component_type: picklist([
-    MessageComponentType.UserSelect,
-    MessageComponentType.RoleSelect,
-    MessageComponentType.MentionableSelect,
-    MessageComponentType.ChannelSelect,
-  ]),
-  custom_id: string(),
-  values: array(Snowflake),
+	component_type: picklist([
+		MessageComponentType.UserSelect,
+		MessageComponentType.RoleSelect,
+		MessageComponentType.MentionableSelect,
+		MessageComponentType.ChannelSelect,
+	]),
+	custom_id: string(),
+	values: array(Snowflake),
 });
 
 export type InteractionDataSnowflakeSelect = InferOutput<typeof InteractionDataSnowflakeSelect>;

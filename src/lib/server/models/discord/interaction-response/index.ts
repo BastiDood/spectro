@@ -3,4 +3,6 @@ import type { InteractionResponseModal } from './modal/index.ts';
 import type { InteractionResponsePing } from './ping/index.ts';
 
 export type InteractionResponse =
-  InteractionResponsePing | InteractionResponseMessage | InteractionResponseModal;
+	| InteractionResponsePing
+	| InteractionResponseMessage
+	| InteractionResponseModal;

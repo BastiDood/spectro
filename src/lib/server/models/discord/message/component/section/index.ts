@@ -1,7 +1,7 @@
+import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
 import type { MessageComponentButton } from '#lib/server/models/discord/message/component/button/index.ts';
 import type { MessageComponentTextDisplay } from '#lib/server/models/discord/message/component/text-display/index.ts';
 import type { MessageComponentThumbnail } from '#lib/server/models/discord/message/component/thumbnail/index.ts';
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
 
 /**
  * Outbound type for section accessory.
@@ -16,10 +16,10 @@ export type SectionAccessory = MessageComponentThumbnail | MessageComponentButto
  * Only available in messages with the IS_COMPONENTS_V2 flag.
  */
 export interface MessageComponentSection {
-  /** Component type identifier. */
-  type: MessageComponentType.Section;
-  /** The text content components (1-3 TextDisplay components). */
-  components: MessageComponentTextDisplay[];
-  /** The accessory component (Thumbnail or Button). */
-  accessory: SectionAccessory;
+	/** Component type identifier. */
+	type: MessageComponentType.Section;
+	/** The text content components (1-3 TextDisplay components). */
+	components: MessageComponentTextDisplay[];
+	/** The accessory component (Thumbnail or Button). */
+	accessory: SectionAccessory;
 }

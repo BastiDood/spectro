@@ -11,13 +11,13 @@ import { InteractionDataStringSelect } from './string-select/index.ts';
  * Uses variant for data because snowflake selects share component_type values in a variant.
  */
 export const InteractionMessageComponent = object({
-  ...InteractionBase.entries,
-  type: literal(InteractionType.MessageComponent),
-  data: variant('component_type', [
-    InteractionDataButton,
-    InteractionDataStringSelect,
-    InteractionDataSnowflakeSelect,
-  ]),
+	...InteractionBase.entries,
+	type: literal(InteractionType.MessageComponent),
+	data: variant('component_type', [
+		InteractionDataButton,
+		InteractionDataStringSelect,
+		InteractionDataSnowflakeSelect,
+	]),
 });
 
 export type InteractionMessageComponent = InferOutput<typeof InteractionMessageComponent>;
