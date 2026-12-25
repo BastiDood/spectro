@@ -2,7 +2,7 @@ import { strictEqual } from 'node:assert/strict';
 
 import { eq } from 'drizzle-orm';
 
-import { DiscordClient } from '#lib/server/api/discord.ts';
+import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { type Database, db } from '#lib/server/database/index.ts';
 import * as schema from '#lib/server/database/models/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';

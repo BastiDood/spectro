@@ -1,5 +1,3 @@
-import { Buffer } from 'node:buffer';
-
 import { DISCORD_BOT_TOKEN } from '$app/env/private';
 import {
 	ATTR_HTTP_REQUEST_METHOD,
@@ -17,27 +15,19 @@ import {
 	type CreatePublicThread,
 	type CreatePublicThreadFromMessage,
 } from '#lib/server/models/discord/channel.ts';
-import {
-	ERROR_UNKNOWN_WEBHOOK,
-	DiscordError,
-	DiscordErrorResponse,
-	parseDiscordErrorCode,
-} from '#lib/server/models/discord/errors.ts';
+import { DiscordError, DiscordErrorResponse } from '#lib/server/models/discord/errors.ts';
 import { type CreateMessage, Message } from '#lib/server/models/discord/message/index.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { assertAlreadyDeleted } from './deletion.ts';
+import { type CreateMessageFile, createMessageForm } from './message-form.ts';
+import { createDiscordNonce } from './nonce.ts';
+
 const SERVICE_NAME = 'api.discord';
 const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
-const encoder = new TextEncoder();
-
-interface CreateMessageFile {
-	data: ArrayBuffer;
-	filename: string;
-	contentType: string | null;
-}
 
 interface PublicThreadFromMessage {
 	channelId: Snowflake;
@@ -73,14 +63,11 @@ export class DiscordClient {
 			const nonce = await createDiscordNonce(idempotencySeed);
 			span.setAttribute('spectro.idempotency.nonce', nonce);
 
+			const payload = { ...data, nonce, enforce_nonce: true } satisfies CreateMessage;
 			let response: Response;
 			if (typeof files === 'undefined') {
 				response = await fetch(`${DiscordClient.#API_ORIGIN}${path}`, {
-					body: JSON.stringify({
-						...data,
-						nonce,
-						enforce_nonce: true,
-					} satisfies CreateMessage),
+					body: JSON.stringify(payload),
 					method: HTTP_REQUEST_METHOD_VALUE_POST,
 					headers: {
 						Authorization: this.#botToken,
@@ -88,26 +75,9 @@ export class DiscordClient {
 					},
 				});
 			} else {
-				const form = new FormData();
-				form.append(
-					'payload_json',
-					JSON.stringify({
-						...data,
-						nonce,
-						enforce_nonce: true,
-						attachments: files.map(({ filename }, index) => ({ id: index, filename })),
-					} satisfies CreateMessage),
-				);
-
-				for (const [index, { data, filename, contentType }] of files.entries()) {
-					const options: BlobPropertyBag = {};
-					if (contentType !== null) options.type = contentType;
-					form.append(`files[${index}]`, new Blob([data], options), filename);
-				}
-
 				response = await fetch(`${DiscordClient.#API_ORIGIN}${path}`, {
 					method: HTTP_REQUEST_METHOD_VALUE_POST,
-					body: form,
+					body: createMessageForm(payload, files),
 					headers: {
 						Authorization: this.#botToken,
 					},
@@ -293,23 +263,16 @@ export class DiscordClient {
 			}
 
 			const json: unknown = await response.json();
-			const { code, message } = parse(DiscordErrorResponse, json);
-			if (parseDiscordErrorCode(code) !== ERROR_UNKNOWN_WEBHOOK) {
-				throw new DiscordError(code, message);
-			}
+			const error = parse(DiscordErrorResponse, json);
+			assertAlreadyDeleted(error);
 
 			// The user can delete the ephemeral message before the job responds, leaving the webhook gone.
 			span.setAttribute('spectro.discord.interaction_response.already_missing', true);
 			logger.warn(
 				'Original interaction response webhook is already gone',
 				'spectro.discord.api.interaction_response_missing',
-				{ attributes: { 'spectro.discord.error.code': code } },
+				{ attributes: { 'spectro.discord.error.code': error.code } },
 			);
 		});
 	}
-}
-
-async function createDiscordNonce(seed: string) {
-	const digest = await crypto.subtle.digest('SHA-256', encoder.encode(seed));
-	return Buffer.from(digest).toString('base64url').slice(0, 25);
 }

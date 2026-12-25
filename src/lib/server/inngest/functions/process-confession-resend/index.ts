@@ -1,4 +1,4 @@
-import { DiscordClient } from '#lib/server/api/discord.ts';
+import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import {

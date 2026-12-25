@@ -1,4 +1,4 @@
-import type { DiscordClient } from '#lib/server/api/discord.ts';
+import type { DiscordClient } from '#lib/server/api/discord/index.ts';
 import {
 	DiscordError,
 	ERROR_MAX_ACTIVE_THREADS_REACHED,

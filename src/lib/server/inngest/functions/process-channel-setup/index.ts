@@ -1,4 +1,4 @@
-import { DiscordClient } from '#lib/server/api/discord.ts';
+import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { assertSingle } from '#lib/server/assert.ts';
 import { db } from '#lib/server/database/index.ts';
 import { channel } from '#lib/server/database/models/index.ts';
