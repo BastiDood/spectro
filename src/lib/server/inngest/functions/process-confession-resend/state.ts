@@ -1,8 +1,10 @@
+import { hasAllFlags } from '#lib/bits.ts';
 import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	type ConfessionRecord,
 	serializeAttachmentRecord,
 } from '#lib/server/inngest/functions/confession-record.ts';
+import { ATTACH_FILES } from '#lib/server/models/discord/permission.ts';
 
 export interface SerializedConfessionForResend {
 	confessionId: string;
@@ -27,11 +29,16 @@ export interface SerializedConfessionForResend {
 	attachment: SerializedAttachment | null;
 }
 
+interface ResendRequest {
+	confessionId: bigint;
+	/** The permissions of the moderator in the current channel. */
+	permissions: bigint;
+}
+
 /** Prepares a confession for `/resend`, or explains to the moderator why it cannot be resent. */
 export function createResendConfessionState(
-	confession: ConfessionRecord | undefined,
-	confessionId: bigint,
-	hasAttachmentPermission: boolean,
+	{ confessionId, permissions }: ResendRequest,
+	confession?: ConfessionRecord,
 ): SerializedConfessionForResend | string {
 	if (typeof confession === 'undefined') {
 		return `Confession #${confessionId} does not exist in this channel.`;
@@ -69,7 +76,7 @@ export function createResendConfessionState(
 			return `Confession #${confessionId} includes a legacy attachment that is no longer available in the Discord CDN, so it cannot be resent.`;
 		}
 
-		if (!hasAttachmentPermission) {
+		if (!hasAllFlags(permissions, ATTACH_FILES)) {
 			return 'You do not have the permission to resend confessions with attachments in this channel.';
 		}
 

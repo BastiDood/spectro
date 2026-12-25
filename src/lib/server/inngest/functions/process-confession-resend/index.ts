@@ -1,4 +1,3 @@
-import { hasAllFlags } from '#lib/bits.ts';
 import { DiscordClient } from '#lib/server/api/discord.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
@@ -14,7 +13,6 @@ import {
 	getUndeliverableMessage,
 	type LogFailure,
 } from '#lib/server/inngest/functions/message-delivery.ts';
-import { ATTACH_FILES } from '#lib/server/models/discord/permission.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -58,9 +56,8 @@ export const processConfessionResend = inngest.createFunction(
 						confessionId,
 					);
 					return createResendConfessionState(
+						{ confessionId, permissions: BigInt(data.memberPermissions) },
 						loaded,
-						confessionId,
-						hasAllFlags(BigInt(data.memberPermissions), ATTACH_FILES),
 					);
 				},
 			);

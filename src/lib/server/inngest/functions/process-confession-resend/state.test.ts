@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import { ATTACH_FILES, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
+
 import { createResendConfessionState } from './state.ts';
 
 const CONFESSION = {
@@ -44,7 +46,12 @@ const ATTACHMENT = {
 describe(createResendConfessionState, () => {
 	test('publishes to the confession channel without a thread', () => {
 		expect.assertions(1);
-		expect(createResendConfessionState(CONFESSION, 42n, false)).toMatchObject({
+		expect(
+			createResendConfessionState(
+				{ confessionId: 42n, permissions: MANAGE_MESSAGES },
+				CONFESSION,
+			),
+		).toMatchObject({
 			channelId: '100',
 			publishChannelId: '100',
 			pendingThreadTitle: null,
@@ -55,7 +62,10 @@ describe(createResendConfessionState, () => {
 	test('publishes to the approved thread', () => {
 		expect.assertions(1);
 		expect(
-			createResendConfessionState({ ...CONFESSION, thread: THREAD }, 42n, false),
+			createResendConfessionState(
+				{ confessionId: 42n, permissions: MANAGE_MESSAGES },
+				{ ...CONFESSION, thread: THREAD },
+			),
 		).toMatchObject({
 			channelId: '100',
 			publishChannelId: '600',
@@ -67,7 +77,13 @@ describe(createResendConfessionState, () => {
 	test('resends the durable attachment instead of the expired upload', () => {
 		expect.assertions(1);
 		expect(
-			createResendConfessionState({ ...CONFESSION, attachment: ATTACHMENT }, 42n, true),
+			createResendConfessionState(
+				{ confessionId: 42n, permissions: ATTACH_FILES },
+				{
+					...CONFESSION,
+					attachment: ATTACHMENT,
+				},
+			),
 		).toMatchObject({ attachment: { id: '800', filename: 'photo.png' } });
 	});
 
@@ -94,18 +110,31 @@ describe(createResendConfessionState, () => {
 		},
 	])('refuses $scenario', ({ confession, reason }) => {
 		expect.assertions(1);
-		expect(createResendConfessionState(confession, 42n, true)).toContain(reason);
+		expect(
+			createResendConfessionState(
+				{ confessionId: 42n, permissions: ATTACH_FILES },
+				confession,
+			),
+		).toContain(reason);
 	});
 
 	test('refuses a confession that does not exist', () => {
 		expect.assertions(1);
-		expect(createResendConfessionState(void 0, 42n, true)).toContain('does not exist');
+		expect(
+			createResendConfessionState({ confessionId: 42n, permissions: ATTACH_FILES }),
+		).toContain('does not exist');
 	});
 
 	test('refuses an attachment when the moderator cannot attach files', () => {
 		expect.assertions(1);
 		expect(
-			createResendConfessionState({ ...CONFESSION, attachment: ATTACHMENT }, 42n, false),
+			createResendConfessionState(
+				{ confessionId: 42n, permissions: MANAGE_MESSAGES },
+				{
+					...CONFESSION,
+					attachment: ATTACHMENT,
+				},
+			),
 		).toContain('do not have the permission');
 	});
 });
