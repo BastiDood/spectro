@@ -1,14 +1,15 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 
-import { AssertionError, assertOptional, assertSingle } from '#lib/server/assert.ts';
+import { assertOptional, assertSingle } from '#lib/server/assert.ts';
 import type { Interface, Transaction } from '#lib/server/database/index.ts';
 import {
 	confession,
 	createConfessionRecord,
-	type DurableAttachmentRecord,
 	selectConfession,
 } from '#lib/server/inngest/functions/confession-record.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { requireDurableAttachment } from './state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.query';
 const tracer = Tracer.byName(SERVICE_NAME);
@@ -56,14 +57,6 @@ export async function loadApprovedConfession(db: Interface, internalId: bigint) 
 			'spectro.discord.channel.id': row.channelId.toString(),
 		});
 
-		const record = createConfessionRecord(row);
-		let attachment: DurableAttachmentRecord | null = null;
-		if (record.attachment !== null) {
-			if (record.attachment.durable === null) {
-				AssertionError.throwNew('invalid approved confession: durable attachment missing');
-			}
-			attachment = record.attachment.durable;
-		}
-		return { ...record, attachment };
+		return requireDurableAttachment(createConfessionRecord(row));
 	});
 }

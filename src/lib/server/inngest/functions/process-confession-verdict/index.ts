@@ -21,18 +21,19 @@ import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { findVerdictRefusal, type VerdictRefusal } from './decide.ts';
+import { findVerdictRefusal } from './decide.ts';
 import { loadApprovedConfession, loadVerdictConfession } from './query.ts';
 import { type ConfessionVerdict, ConfessionVerdictEvent } from './schema.ts';
 import {
-	AlreadyApprovedApprovalError,
 	type ApprovedConfession,
 	ConfessionVerdictError,
-	DisabledChannelConfessError,
-	MissingDurableAttachmentApprovalError,
+	createApprovedConfession,
+	findLostAttachmentId,
+	findUncreatedThread,
 	MissingVerdictDispatchConfessionError,
 	serializeDeletedLogConfession,
 	serializeLoadedApprovedConfession,
+	throwVerdictRefusal,
 	UnavailableApprovedThreadDestinationError,
 } from './state.ts';
 
@@ -143,77 +144,50 @@ export const processConfessionVerdict = inngest.createFunction(
 				},
 			);
 
-			let resolvedThreadId: string | null = null;
-			let pendingChannelThreadId: string | null = null;
-			let pendingThreadTitle: string | null = null;
-			let thread: ApprovedConfession['thread'] = null;
-			if (loaded.pendingThread !== null) {
-				const { pendingThread } = loaded;
-				pendingChannelThreadId = pendingThread.id;
-				pendingThreadTitle = pendingThread.title;
-				resolvedThreadId = pendingThread.approvedThreadId;
+			let approvedThreadId = loaded.pendingThread?.approvedThreadId ?? null;
+			const uncreatedThread = findUncreatedThread(loaded);
+			if (uncreatedThread !== null) {
+				const threadResult = await step.run(
+					{ id: 'create-discord-thread', name: 'Create Discord Thread' },
+					async () =>
+						await createConfessionThread(
+							{
+								discord: DiscordClient.ENV,
+								logger,
+								eventName:
+									'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
+							},
+							{
+								label: loaded.channel.label,
+								confessionId: loaded.confessionId,
+								channelId: loaded.channelId,
+								parentMessageId: uncreatedThread.parentMessageId,
+								title: uncreatedThread.title,
+							},
+						),
+				);
 
-				if (resolvedThreadId === null) {
-					const threadResult = await step.run(
-						{ id: 'create-discord-thread', name: 'Create Discord Thread' },
-						async () =>
-							await createConfessionThread(
-								{
-									discord: DiscordClient.ENV,
-									logger,
-									eventName:
-										'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
-								},
-								{
-									label: loaded.channel.label,
-									confessionId: loaded.confessionId,
-									channelId: loaded.channelId,
-									parentMessageId: pendingThread.parentMessageId,
-									title: pendingThread.title,
-								},
-							),
-					);
-
-					if (!threadResult.ok) {
-						UnavailableApprovedThreadDestinationError.throwNew(loaded.confessionId);
-					}
-
-					resolvedThreadId = await step.run(
-						{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
-						async () => {
-							const { threadId } = await db.transaction(
-								async tx =>
-									await resolveApprovedChannelThread(tx, {
-										threadId: BigInt(threadResult.threadId),
-										confessionInternalId: BigInt(event.data.internalId),
-									}),
-								{ isolationLevel: 'read committed' },
-							);
-							return threadId.toString();
-						},
-					);
+				if (!threadResult.ok) {
+					UnavailableApprovedThreadDestinationError.throwNew(loaded.confessionId);
 				}
 
-				thread = {
-					id: resolvedThreadId,
-					title: pendingThread.title,
-				};
+				approvedThreadId = await step.run(
+					{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
+					async () => {
+						const { threadId } = await db.transaction(
+							async tx =>
+								await resolveApprovedChannelThread(tx, {
+									threadId: BigInt(threadResult.threadId),
+									confessionInternalId: BigInt(event.data.internalId),
+								}),
+							{ isolationLevel: 'read committed' },
+						);
+						return threadId.toString();
+					},
+				);
 			}
 
-			const confession: ApprovedConfession = {
-				confessionId: loaded.confessionId,
-				channelId: loaded.channelId,
-				pendingChannelThreadId,
-				publishChannelId: resolvedThreadId ?? loaded.channelId,
-				authorId: loaded.authorId,
-				content: loaded.content,
-				createdAt: loaded.createdAt,
-				parentMessageId: loaded.parentMessageId,
-				pendingThreadTitle,
-				channel: loaded.channel,
-				thread,
-				attachment: loaded.attachment,
-			};
+			const confession = createApprovedConfession(loaded, approvedThreadId);
 
 			const result = await step.run(
 				{ id: 'process-confession-verdict', name: 'Process Confession Verdict' },
@@ -269,12 +243,10 @@ export const processConfessionVerdict = inngest.createFunction(
 						name: 'Edit Approval Log After Dispatch',
 					},
 					async () => {
-						await editApprovalLog(
-							DiscordClient,
-							event,
+						await editApprovalLog(DiscordClient, event, {
 							confession,
-							'approval log message edit',
-						);
+							operation: 'approval log message edit',
+						});
 					},
 				);
 				return;
@@ -286,12 +258,10 @@ export const processConfessionVerdict = inngest.createFunction(
 					name: 'Edit Approval Log After Failure',
 				},
 				async () => {
-					await editApprovalLog(
-						DiscordClient,
-						event,
+					await editApprovalLog(DiscordClient, event, {
 						confession,
-						'failed approval log message edit',
-					);
+						operation: 'failed approval log message edit',
+					});
 				},
 			);
 
@@ -327,11 +297,15 @@ interface ApprovalEvent {
 	};
 }
 
+interface ApprovalLogEdit {
+	confession: ApprovedConfession;
+	operation: string;
+}
+
 async function editApprovalLog(
 	discord: Pick<typeof DiscordClient, 'editOriginalInteractionResponse'>,
 	{ ts, data: { applicationId, interactionToken, moderatorId } }: ApprovalEvent,
-	confession: ApprovedConfession,
-	operation: string,
+	{ confession, operation }: ApprovalLogEdit,
 ) {
 	await respondToInteraction(
 		{
@@ -379,25 +353,21 @@ async function submitConfessionVerdict(
 			return await db.transaction(
 				async tx => {
 					const confession = await loadVerdictConfession(tx, internalId);
-					const { attachment } = confession;
-					let isAttachmentMissing = false;
-					if (attachment?.durable === null) {
-						isAttachmentMissing = true;
-						if (verdict === 'delete') {
-							logger.warn(
-								'Durable attachment is missing for rejected confession',
-								'spectro.inngest.confession_verdict.durable_attachment_missing',
-								{
-									attributes: {
-										'spectro.attachment.id': attachment.id.toString(),
-									},
+					const lostAttachmentId = findLostAttachmentId(confession);
+					if (lostAttachmentId !== null && verdict === 'delete') {
+						logger.warn(
+							'Durable attachment is missing for rejected confession',
+							'spectro.inngest.confession_verdict.durable_attachment_missing',
+							{
+								attributes: {
+									'spectro.attachment.id': lostAttachmentId.toString(),
 								},
-							);
-						}
+							},
+						);
 					}
 
 					const refusal = findVerdictRefusal(
-						{ ...confession, isAttachmentMissing },
+						{ ...confession, isAttachmentMissing: lostAttachmentId !== null },
 						verdict,
 						timestamp,
 					);
@@ -460,17 +430,5 @@ async function submitConfessionVerdict(
 			{ error },
 		);
 		return error.message;
-	}
-}
-
-/** @throws {ConfessionVerdictError} Always, to roll back the transaction. */
-function throwVerdictRefusal(refusal: VerdictRefusal): never {
-	switch (refusal.type) {
-		case 'attachment-missing':
-			return MissingDurableAttachmentApprovalError.throwNew();
-		case 'channel-disabled':
-			return DisabledChannelConfessError.throwNew(refusal.disabledAt);
-		case 'already-approved':
-			return AlreadyApprovedApprovalError.throwNew(refusal.approvedAt);
 	}
 }

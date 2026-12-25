@@ -1,5 +1,6 @@
 import { NonRetriableError } from 'inngest';
 
+import { AssertionError } from '#lib/server/assert.ts';
 import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	type ConfessionRecord,
@@ -7,6 +8,8 @@ import {
 	serializeAttachmentRecord,
 } from '#lib/server/inngest/functions/confession-record.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
+
+import type { VerdictRefusal } from './decide.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.state';
 const logger = Logger.byName(SERVICE_NAME);
@@ -131,6 +134,18 @@ export interface ApprovedConfessionRecord extends Omit<ConfessionRecord, 'attach
 	attachment: DurableAttachmentRecord | null;
 }
 
+/** @throws {ConfessionVerdictError} Always, to roll back the transaction. */
+export function throwVerdictRefusal(refusal: VerdictRefusal): never {
+	switch (refusal.type) {
+		case 'attachment-missing':
+			return MissingDurableAttachmentApprovalError.throwNew();
+		case 'channel-disabled':
+			return DisabledChannelConfessError.throwNew(refusal.disabledAt);
+		case 'already-approved':
+			return AlreadyApprovedApprovalError.throwNew(refusal.approvedAt);
+	}
+}
+
 export interface ConfessionVerdictLogConfession {
 	confessionId: string;
 	channelId: string;
@@ -197,6 +212,23 @@ export interface ApprovedConfession {
 	attachment: SerializedAttachment | null;
 }
 
+/**
+ * Only legacy confessions lack a durable copy, and their approval is refused.
+ *
+ * @throws {AssertionError} If the attachment has no durable copy.
+ */
+export function requireDurableAttachment({
+	attachment,
+	...confession
+}: ConfessionRecord): ApprovedConfessionRecord {
+	if (attachment === null) return { ...confession, attachment };
+	if (attachment.durable !== null) return { ...confession, attachment: attachment.durable };
+
+	AssertionError.throwNew(
+		'invalid approved confession row: confession attachment missing durable copy',
+	);
+}
+
 export function serializeLoadedApprovedConfession({
 	attachment,
 	authorId,
@@ -231,6 +263,43 @@ export function serializeLoadedApprovedConfession({
 					},
 		attachment: attachment === null ? null : serializeAttachmentRecord(attachment),
 	};
+}
+
+/** The thread that Discord must create before the confession can be published, or `null`. */
+export function findUncreatedThread({
+	pendingThread,
+}: Pick<LoadedApprovedConfession, 'pendingThread'>) {
+	return pendingThread?.approvedThreadId === null ? pendingThread : null;
+}
+
+/** Publishes the confession to its thread, or to the channel if it has none. */
+export function createApprovedConfession(
+	{ pendingThread, ...confession }: LoadedApprovedConfession,
+	approvedThreadId: string | null,
+): ApprovedConfession {
+	let pendingChannelThreadId: string | null = null;
+	let pendingThreadTitle: string | null = null;
+	let thread: ApprovedConfession['thread'] = null;
+	if (pendingThread !== null) {
+		pendingChannelThreadId = pendingThread.id;
+		pendingThreadTitle = pendingThread.title;
+		if (approvedThreadId !== null) {
+			thread = { id: approvedThreadId, title: pendingThread.title };
+		}
+	}
+
+	return {
+		...confession,
+		pendingChannelThreadId,
+		publishChannelId: approvedThreadId ?? confession.channelId,
+		pendingThreadTitle,
+		thread,
+	};
+}
+
+/** The attachment of a legacy confession that has no durable copy, or `null`. */
+export function findLostAttachmentId({ attachment }: Pick<ConfessionRecord, 'attachment'>) {
+	return attachment?.durable === null ? attachment.id : null;
 }
 
 export function serializeDeletedLogConfession(
