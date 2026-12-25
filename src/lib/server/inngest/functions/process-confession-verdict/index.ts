@@ -1,7 +1,6 @@
 import { strictEqual } from 'node:assert/strict';
 
 import { eq } from 'drizzle-orm';
-import { NonRetriableError } from 'inngest';
 
 import { DiscordClient } from '#lib/server/api/discord.ts';
 import { db } from '#lib/server/database/index.ts';
@@ -11,22 +10,13 @@ import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/appr
 import {
 	createConfessionPayload,
 	createLogPayload,
-	getConfessionErrorMessage,
-	getThreadCreationErrorMessage,
 } from '#lib/server/inngest/functions/confession-payload.ts';
+import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
 import {
-	ERROR_INVALID_FORM_BODY,
-	ERROR_INVALID_WEBHOOK_TOKEN,
-	ERROR_MAX_ACTIVE_THREADS_REACHED,
-	ERROR_MISSING_ACCESS,
-	ERROR_MISSING_PERMISSIONS,
-	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
-	ERROR_THREAD_LOCKED,
-	ERROR_UNKNOWN_CHANNEL,
-	ERROR_UNKNOWN_WEBHOOK,
-	DiscordError,
-	parseDiscordErrorCode,
-} from '#lib/server/models/discord/errors.ts';
+	deliverMessage,
+	getUndeliverableMessage,
+} from '#lib/server/inngest/functions/message-delivery.ts';
+import { createConfessionThread } from '#lib/server/inngest/functions/thread-creation.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -49,18 +39,6 @@ const SERVICE_NAME = 'inngest.process-confession-verdict';
 const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
 
-interface CreatedThreadResult {
-	ok: true;
-	threadId: string;
-}
-
-interface FailedThreadCreationResult {
-	ok: false;
-	content: string;
-}
-
-type ThreadCreationResult = CreatedThreadResult | FailedThreadCreationResult;
-
 export const processConfessionVerdict = inngest.createFunction(
 	{
 		id: 'discord/interaction.process-confession-verdict',
@@ -73,12 +51,13 @@ export const processConfessionVerdict = inngest.createFunction(
 	},
 	async ({ event, step }) => {
 		await tracer.asyncSpan('process-confession-verdict-function', async span => {
+			const { applicationId, interactionToken } = event.data;
 			span.setAttributes({
 				'spectro.inngest.event.id': event.id,
 				'spectro.inngest.event.name': event.name,
 				'spectro.inngest.event.timestamp': event.ts,
 				'spectro.inngest.event.data.internal_id': event.data.internalId,
-				'spectro.inngest.event.data.application_id': event.data.applicationId,
+				'spectro.inngest.event.data.application_id': applicationId,
 				'spectro.inngest.event.data.interaction_id': event.data.interactionId,
 				'spectro.confession.verdict': event.data.verdict,
 			});
@@ -101,49 +80,20 @@ export const processConfessionVerdict = inngest.createFunction(
 						name: 'Send Verdict Failure Follow-up',
 					},
 					async () => {
-						try {
-							await DiscordClient.createFollowupMessage(
-								event.data.applicationId,
-								event.data.interactionToken,
-								{
-									content: verdictResult,
-									flags: EPHEMERAL,
-								},
-							);
-						} catch (error) {
-							if (error instanceof DiscordError) {
-								switch (parseDiscordErrorCode(error.code)) {
-									case ERROR_UNKNOWN_WEBHOOK:
-									case ERROR_INVALID_WEBHOOK_TOKEN: {
-										const wrapped = new NonRetriableError(
-											'discord rejected verdict failure follow-up',
-											{ cause: error },
-										);
-										logger.error(
-											'Discord rejected verdict failure follow-up',
-											'spectro.inngest.confession_verdict.failure_followup.exception',
-											{
-												attributes: {
-													'spectro.discord.error.code': error.code,
-												},
-												error: wrapped,
-											},
-										);
-										throw wrapped;
-									}
-									case ERROR_INVALID_FORM_BODY:
-									case ERROR_MAX_ACTIVE_THREADS_REACHED:
-									case ERROR_MISSING_ACCESS:
-									case ERROR_MISSING_PERMISSIONS:
-									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-									case ERROR_THREAD_LOCKED:
-									case ERROR_UNKNOWN_CHANNEL:
-									case null:
-										break;
-								}
-							}
-							throw error;
-						}
+						await respondToInteraction(
+							{
+								logger,
+								operation: 'verdict failure follow-up',
+								eventName:
+									'spectro.inngest.confession_verdict.failure_followup.exception',
+							},
+							async () =>
+								await DiscordClient.createFollowupMessage(
+									applicationId,
+									interactionToken,
+									{ content: verdictResult, flags: EPHEMERAL },
+								),
+						);
 					},
 				);
 				return;
@@ -153,54 +103,28 @@ export const processConfessionVerdict = inngest.createFunction(
 				await step.run(
 					{ id: 'edit-rejected-log-message', name: 'Edit Rejected Log Message' },
 					async () => {
-						try {
-							await DiscordClient.editOriginalInteractionResponse(
-								event.data.applicationId,
-								event.data.interactionToken,
-								createLogPayload(
-									verdictResult,
-									{
-										type: 'verdict-deleted',
-										moderatorId: BigInt(event.data.moderatorId),
-										timestamp: new Date(event.ts),
-									},
-									verdictResult.attachment?.url,
+						await respondToInteraction(
+							{
+								logger,
+								operation: 'rejection log message edit',
+								eventName:
+									'spectro.inngest.confession_verdict.log_message.exception',
+							},
+							async () =>
+								await DiscordClient.editOriginalInteractionResponse(
+									applicationId,
+									interactionToken,
+									createLogPayload(
+										verdictResult,
+										{
+											type: 'verdict-deleted',
+											moderatorId: BigInt(event.data.moderatorId),
+											timestamp: new Date(event.ts),
+										},
+										verdictResult.attachment?.url,
+									),
 								),
-							);
-						} catch (error) {
-							if (error instanceof DiscordError) {
-								switch (parseDiscordErrorCode(error.code)) {
-									case ERROR_UNKNOWN_WEBHOOK:
-									case ERROR_INVALID_WEBHOOK_TOKEN: {
-										const wrapped = new NonRetriableError(
-											'discord rejected rejection log message edit',
-											{ cause: error },
-										);
-										logger.error(
-											'Discord rejected rejection log message edit',
-											'spectro.inngest.confession_verdict.log_message.exception',
-											{
-												attributes: {
-													'spectro.discord.error.code': error.code,
-												},
-												error: wrapped,
-											},
-										);
-										throw wrapped;
-									}
-									case ERROR_INVALID_FORM_BODY:
-									case ERROR_MAX_ACTIVE_THREADS_REACHED:
-									case ERROR_MISSING_ACCESS:
-									case ERROR_MISSING_PERMISSIONS:
-									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-									case ERROR_THREAD_LOCKED:
-									case ERROR_UNKNOWN_CHANNEL:
-									case null:
-										break;
-								}
-							}
-							throw error;
-						}
+						);
 					},
 				);
 				return;
@@ -231,85 +155,22 @@ export const processConfessionVerdict = inngest.createFunction(
 				if (resolvedThreadId === null) {
 					const threadResult = await step.run(
 						{ id: 'create-discord-thread', name: 'Create Discord Thread' },
-						async (): Promise<ThreadCreationResult> => {
-							try {
-								if (pendingThread.parentMessageId === null) {
-									const { id } = await DiscordClient.ENV.createPublicThread(
-										loaded.channelId,
-										pendingThread.title,
-									);
-									return { ok: true, threadId: id };
-								}
-
-								const { id } =
-									await DiscordClient.ENV.createPublicThreadFromMessage({
-										channelId: loaded.channelId,
-										messageId: pendingThread.parentMessageId,
-										name: pendingThread.title,
-									});
-								return { ok: true, threadId: id };
-							} catch (error) {
-								if (error instanceof DiscordError) {
-									const code = parseDiscordErrorCode(error.code);
-									switch (code) {
-										case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-											logger.warn(
-												`Recovered Discord thread creation failure code ${error.code}.`,
-												'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
-												{
-													attributes: {
-														'spectro.discord.error.code': error.code,
-													},
-													error,
-												},
-											);
-											return pendingThread.parentMessageId === null
-												? {
-														ok: false,
-														content: getThreadCreationErrorMessage(
-															code,
-															{
-																label: loaded.channel.label,
-																confessionId: loaded.confessionId,
-															},
-														),
-													}
-												: {
-														ok: true,
-														threadId: pendingThread.parentMessageId,
-													};
-										case ERROR_UNKNOWN_CHANNEL:
-										case ERROR_MISSING_ACCESS:
-										case ERROR_MISSING_PERMISSIONS:
-										case ERROR_THREAD_LOCKED:
-										case ERROR_MAX_ACTIVE_THREADS_REACHED:
-											logger.warn(
-												`Recovered Discord thread creation failure code ${error.code}.`,
-												'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
-												{
-													attributes: {
-														'spectro.discord.error.code': error.code,
-													},
-													error,
-												},
-											);
-											return {
-												ok: false,
-												content: getThreadCreationErrorMessage(code, {
-													label: loaded.channel.label,
-													confessionId: loaded.confessionId,
-												}),
-											};
-										case ERROR_INVALID_FORM_BODY:
-										case ERROR_INVALID_WEBHOOK_TOKEN:
-										case ERROR_UNKNOWN_WEBHOOK:
-										case null:
-											break;
-									}
-								}
-								throw error;
-							}
-						},
+						async () =>
+							await createConfessionThread(
+								{
+									discord: DiscordClient.ENV,
+									logger,
+									eventName:
+										'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
+								},
+								{
+									label: loaded.channel.label,
+									confessionId: loaded.confessionId,
+									channelId: loaded.channelId,
+									parentMessageId: pendingThread.parentMessageId,
+									title: pendingThread.title,
+								},
+							),
 					);
 
 					if (!threadResult.ok) {
@@ -361,71 +222,42 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.confession.id': confession.confessionId,
 							'spectro.discord.channel.id': confession.publishChannelId,
 						});
-						try {
-							const { id, channel_id, timestamp } =
+						const delivery = await deliverMessage(
+							{
+								logger,
+								activity: 'processing confession verdict',
+								eventName:
+									'spectro.inngest.confession_verdict.discord_message.exception',
+							},
+							async () =>
 								await DiscordClient.ENV.createMessage(
 									confession.publishChannelId,
 									createConfessionPayload(confession),
 									`${event.id}:approval`,
-								);
+								),
+						);
+						if (delivery.delivered) {
+							const { id, channel_id, timestamp } = delivery.message;
 							span.setAttributes({
 								'spectro.discord.message.id': id,
 								'spectro.discord.channel.id': channel_id,
 								'spectro.discord.message.timestamp': timestamp,
 							});
-
 							return null;
-						} catch (error) {
-							if (error instanceof DiscordError) {
-								const code = parseDiscordErrorCode(error.code);
-								switch (code) {
-									case ERROR_INVALID_FORM_BODY: {
-										const wrapped = new NonRetriableError(
-											'discord rejected createMessage nonce payload',
-											{ cause: error },
-										);
-										logger.error(
-											'Discord nonce validation failed while processing confession verdict',
-											'spectro.inngest.confession_verdict.discord_message.exception',
-											{
-												attributes: {
-													'spectro.discord.error.code': error.code,
-												},
-												error: wrapped,
-											},
-										);
-										throw wrapped;
-									}
-									case ERROR_UNKNOWN_CHANNEL:
-									case ERROR_MISSING_ACCESS:
-									case ERROR_MISSING_PERMISSIONS:
-										logger.warn(
-											`Recovered Discord publish failure code ${error.code}.`,
-											'spectro.inngest.confession_verdict.discord_message_failure_recovered.exception',
-											{
-												attributes: {
-													'spectro.discord.error.code': error.code,
-												},
-												error,
-											},
-										);
-										return getConfessionErrorMessage(code, {
-											label: confession.channel.label,
-											confessionId: confession.confessionId,
-											channel: 'confession channel',
-											status: 'approved internally',
-										});
-									case ERROR_INVALID_WEBHOOK_TOKEN:
-									case ERROR_MAX_ACTIVE_THREADS_REACHED:
-									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-									case ERROR_THREAD_LOCKED:
-									case ERROR_UNKNOWN_WEBHOOK:
-									case null:
-										break;
-								}
-							}
-							throw error;
 						}
+
+						const { code, error } = delivery;
+						logger.warn(
+							`Recovered Discord publish failure code ${code}.`,
+							'spectro.inngest.confession_verdict.discord_message_failure_recovered.exception',
+							{ attributes: { 'spectro.discord.error.code': code }, error },
+						);
+						return getUndeliverableMessage(code, {
+							label: confession.channel.label,
+							confessionId: confession.confessionId,
+							channel: 'confession channel',
+							status: 'approved internally',
+						});
 					}),
 			);
 
@@ -436,54 +268,12 @@ export const processConfessionVerdict = inngest.createFunction(
 						name: 'Edit Approval Log After Dispatch',
 					},
 					async () => {
-						try {
-							await DiscordClient.editOriginalInteractionResponse(
-								event.data.applicationId,
-								event.data.interactionToken,
-								createLogPayload(
-									confession,
-									{
-										type: 'verdict-approved',
-										moderatorId: BigInt(event.data.moderatorId),
-										timestamp: new Date(event.ts),
-									},
-									confession.attachment?.url,
-								),
-							);
-						} catch (error) {
-							if (error instanceof DiscordError) {
-								switch (parseDiscordErrorCode(error.code)) {
-									case ERROR_UNKNOWN_WEBHOOK:
-									case ERROR_INVALID_WEBHOOK_TOKEN: {
-										const wrapped = new NonRetriableError(
-											'discord rejected approval log message edit',
-											{ cause: error },
-										);
-										logger.error(
-											'Discord rejected approval log message edit',
-											'spectro.inngest.confession_verdict.log_message.exception',
-											{
-												attributes: {
-													'spectro.discord.error.code': error.code,
-												},
-												error: wrapped,
-											},
-										);
-										throw wrapped;
-									}
-									case ERROR_INVALID_FORM_BODY:
-									case ERROR_MAX_ACTIVE_THREADS_REACHED:
-									case ERROR_MISSING_ACCESS:
-									case ERROR_MISSING_PERMISSIONS:
-									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-									case ERROR_THREAD_LOCKED:
-									case ERROR_UNKNOWN_CHANNEL:
-									case null:
-										break;
-								}
-							}
-							throw error;
-						}
+						await editApprovalLog(
+							DiscordClient,
+							event,
+							confession,
+							'approval log message edit',
+						);
 					},
 				);
 				return;
@@ -495,108 +285,75 @@ export const processConfessionVerdict = inngest.createFunction(
 					name: 'Edit Approval Log After Failure',
 				},
 				async () => {
-					try {
-						await DiscordClient.editOriginalInteractionResponse(
-							event.data.applicationId,
-							event.data.interactionToken,
-							createLogPayload(
-								confession,
-								{
-									type: 'verdict-approved',
-									moderatorId: BigInt(event.data.moderatorId),
-									timestamp: new Date(event.ts),
-								},
-								confession.attachment?.url,
-							),
-						);
-					} catch (error) {
-						if (error instanceof DiscordError) {
-							switch (parseDiscordErrorCode(error.code)) {
-								case ERROR_UNKNOWN_WEBHOOK:
-								case ERROR_INVALID_WEBHOOK_TOKEN: {
-									const wrapped = new NonRetriableError(
-										'discord rejected failed approval log message edit',
-										{ cause: error },
-									);
-									logger.error(
-										'Discord rejected failed approval log message edit',
-										'spectro.inngest.confession_verdict.log_message.exception',
-										{
-											attributes: {
-												'spectro.discord.error.code': error.code,
-											},
-											error: wrapped,
-										},
-									);
-									throw wrapped;
-								}
-								case ERROR_INVALID_FORM_BODY:
-								case ERROR_MAX_ACTIVE_THREADS_REACHED:
-								case ERROR_MISSING_ACCESS:
-								case ERROR_MISSING_PERMISSIONS:
-								case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-								case ERROR_THREAD_LOCKED:
-								case ERROR_UNKNOWN_CHANNEL:
-								case null:
-									break;
-							}
-						}
-						throw error;
-					}
+					await editApprovalLog(
+						DiscordClient,
+						event,
+						confession,
+						'failed approval log message edit',
+					);
 				},
 			);
 
 			await step.run(
 				{ id: 'send-failure-follow-up', name: 'Send Failure Follow-up' },
 				async () => {
-					try {
-						await DiscordClient.createFollowupMessage(
-							event.data.applicationId,
-							event.data.interactionToken,
-							{
-								content: result,
-								flags: EPHEMERAL,
-							},
-						);
-					} catch (error) {
-						if (error instanceof DiscordError) {
-							switch (parseDiscordErrorCode(error.code)) {
-								case ERROR_UNKNOWN_WEBHOOK:
-								case ERROR_INVALID_WEBHOOK_TOKEN: {
-									const wrapped = new NonRetriableError(
-										'discord rejected approval failure follow-up',
-										{ cause: error },
-									);
-									logger.error(
-										'Discord rejected approval failure follow-up',
-										'spectro.inngest.confession_verdict.failure_followup.exception',
-										{
-											attributes: {
-												'spectro.discord.error.code': error.code,
-											},
-											error: wrapped,
-										},
-									);
-									throw wrapped;
-								}
-								case ERROR_INVALID_FORM_BODY:
-								case ERROR_MAX_ACTIVE_THREADS_REACHED:
-								case ERROR_MISSING_ACCESS:
-								case ERROR_MISSING_PERMISSIONS:
-								case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-								case ERROR_THREAD_LOCKED:
-								case ERROR_UNKNOWN_CHANNEL:
-								case null:
-									break;
-							}
-						}
-						throw error;
-					}
+					await respondToInteraction(
+						{
+							logger,
+							operation: 'approval failure follow-up',
+							eventName:
+								'spectro.inngest.confession_verdict.failure_followup.exception',
+						},
+						async () =>
+							await DiscordClient.createFollowupMessage(
+								applicationId,
+								interactionToken,
+								{ content: result, flags: EPHEMERAL },
+							),
+					);
 				},
 			);
 		});
 	},
 );
+
+interface ApprovalEvent {
+	ts: number;
+	data: {
+		applicationId: string;
+		interactionToken: string;
+		moderatorId: string;
+	};
+}
+
+async function editApprovalLog(
+	discord: Pick<typeof DiscordClient, 'editOriginalInteractionResponse'>,
+	{ ts, data: { applicationId, interactionToken, moderatorId } }: ApprovalEvent,
+	confession: ApprovedConfession,
+	operation: string,
+) {
+	await respondToInteraction(
+		{
+			logger,
+			operation,
+			eventName: 'spectro.inngest.confession_verdict.log_message.exception',
+		},
+		async () =>
+			await discord.editOriginalInteractionResponse(
+				applicationId,
+				interactionToken,
+				createLogPayload(
+					confession,
+					{
+						type: 'verdict-approved',
+						moderatorId: BigInt(moderatorId),
+						timestamp: new Date(ts),
+					},
+					confession.attachment?.url,
+				),
+			),
+	);
+}
 
 async function submitConfessionVerdict(
 	timestamp: Date,

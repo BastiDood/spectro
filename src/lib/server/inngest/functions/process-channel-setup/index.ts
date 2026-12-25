@@ -1,25 +1,12 @@
 import { sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
-import { NonRetriableError } from 'inngest';
 
 import { DiscordClient } from '#lib/server/api/discord.ts';
 import { assertSingle } from '#lib/server/assert.ts';
 import { db } from '#lib/server/database/index.ts';
 import { channel, type NewChannel } from '#lib/server/database/models/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import {
-	ERROR_INVALID_FORM_BODY,
-	ERROR_INVALID_WEBHOOK_TOKEN,
-	ERROR_MAX_ACTIVE_THREADS_REACHED,
-	ERROR_MISSING_ACCESS,
-	ERROR_MISSING_PERMISSIONS,
-	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
-	ERROR_THREAD_LOCKED,
-	ERROR_UNKNOWN_CHANNEL,
-	ERROR_UNKNOWN_WEBHOOK,
-	DiscordError,
-	parseDiscordErrorCode,
-} from '#lib/server/models/discord/errors.ts';
+import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -113,48 +100,20 @@ export const processChannelSetup = inngest.createFunction(
 					name: 'Edit Original Interaction Response',
 				},
 				async () => {
-					try {
-						await DiscordClient.editOriginalInteractionResponse(
-							applicationId,
-							interactionToken,
-							{
-								content,
-							},
-						);
-					} catch (error) {
-						if (error instanceof DiscordError) {
-							switch (parseDiscordErrorCode(error.code)) {
-								case ERROR_UNKNOWN_WEBHOOK:
-								case ERROR_INVALID_WEBHOOK_TOKEN: {
-									const wrapped = new NonRetriableError(
-										'discord rejected original interaction response edit',
-										{ cause: error },
-									);
-									logger.error(
-										'Discord rejected original interaction response edit',
-										'spectro.inngest.channel_setup.interaction_response.exception',
-										{
-											attributes: {
-												'spectro.discord.error.code': error.code,
-											},
-											error: wrapped,
-										},
-									);
-									throw wrapped;
-								}
-								case ERROR_INVALID_FORM_BODY:
-								case ERROR_MAX_ACTIVE_THREADS_REACHED:
-								case ERROR_MISSING_ACCESS:
-								case ERROR_MISSING_PERMISSIONS:
-								case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-								case ERROR_THREAD_LOCKED:
-								case ERROR_UNKNOWN_CHANNEL:
-								case null:
-									break;
-							}
-						}
-						throw error;
-					}
+					await respondToInteraction(
+						{
+							logger,
+							operation: 'original interaction response edit',
+							eventName:
+								'spectro.inngest.channel_setup.interaction_response.exception',
+						},
+						async () =>
+							await DiscordClient.editOriginalInteractionResponse(
+								applicationId,
+								interactionToken,
+								{ content },
+							),
+					);
 				},
 			);
 			span.setAttribute('spectro.discord.interaction_response.edited', true);

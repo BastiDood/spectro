@@ -1,18 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import { assertSingle } from '#lib/server/assert.ts';
-import {
-	ERROR_MAX_ACTIVE_THREADS_REACHED,
-	ERROR_MISSING_PERMISSIONS,
-	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
-} from '#lib/server/models/discord/errors.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 
-import {
-	createConfessionPayload,
-	createLogPayload,
-	getThreadCreationErrorMessage,
-} from './confession-payload.ts';
+import { createConfessionPayload, createLogPayload } from './confession-payload.ts';
 
 const confession = {
 	confessionId: '42',
@@ -326,41 +317,3 @@ describe(createLogPayload, () => {
 function getEmbed(embeds: CreateMessage['embeds']) {
 	return assertSingle(embeds ?? []);
 }
-
-describe(getThreadCreationErrorMessage, () => {
-	test('explains when Discord already has a thread for the selected message', () => {
-		expect.assertions(1);
-		expect(
-			getThreadCreationErrorMessage(ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE, {
-				label: 'Confession',
-				confessionId: '42',
-			}),
-		).toBe(
-			'Confession #42 has been submitted, but Discord already has a thread for the selected message.',
-		);
-	});
-
-	test('explains when Spectro cannot create more active threads', () => {
-		expect.assertions(1);
-		expect(
-			getThreadCreationErrorMessage(ERROR_MAX_ACTIVE_THREADS_REACHED, {
-				label: 'Confession',
-				confessionId: '42',
-			}),
-		).toBe(
-			'Confession #42 has been submitted, but Discord has reached the maximum number of active threads for this server.',
-		);
-	});
-
-	test('explains when Spectro lacks Discord permissions to create a thread', () => {
-		expect.assertions(1);
-		expect(
-			getThreadCreationErrorMessage(ERROR_MISSING_PERMISSIONS, {
-				label: 'Confession',
-				confessionId: '42',
-			}),
-		).toBe(
-			'Confession #42 has been submitted, but Spectro does not have permission to create the thread.',
-		);
-	});
-});

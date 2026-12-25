@@ -1,18 +1,6 @@
 import { formatApprovalId } from '#lib/server/confession/approval-id.ts';
 import type { Embed, EmbedField, EmbedImage } from '#lib/server/models/discord/embed.ts';
 import {
-	ERROR_INVALID_FORM_BODY,
-	ERROR_INVALID_WEBHOOK_TOKEN,
-	ERROR_MAX_ACTIVE_THREADS_REACHED,
-	ERROR_MISSING_ACCESS,
-	ERROR_MISSING_PERMISSIONS,
-	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
-	ERROR_THREAD_LOCKED,
-	ERROR_UNKNOWN_CHANNEL,
-	ERROR_UNKNOWN_WEBHOOK,
-	type DiscordErrorCode,
-} from '#lib/server/models/discord/errors.ts';
-import {
 	COMPONENT_ACTION_ROW,
 	COMPONENT_BUTTON,
 } from '#lib/server/models/discord/message/component/base.ts';
@@ -71,15 +59,6 @@ export type LogPayloadMode =
 	| ResentLogPayload
 	| VerdictApprovedLogPayload
 	| VerdictDeletedLogPayload;
-
-export type ConfessionChannel = 'confession channel' | 'log channel';
-
-interface ErrorMessageContext {
-	label: string;
-	confessionId: string;
-	channel: ConfessionChannel;
-	status: string;
-}
 
 export interface SerializedAttachment {
 	id: string;
@@ -334,49 +313,4 @@ function deserializeAttachment(attachment: DeserializableAttachment | null) {
 
 	const { id, filename, contentType, url, height, width } = attachment;
 	return { id: BigInt(id), filename, contentType, url, height, width };
-}
-
-export function getConfessionErrorMessage(
-	code: DiscordErrorCode,
-	{ label, confessionId, channel, status }: ErrorMessageContext,
-) {
-	switch (code) {
-		case ERROR_UNKNOWN_CHANNEL:
-			return `${label} #${confessionId} has been ${status}, but the ${channel} no longer exists.`;
-		case ERROR_MISSING_ACCESS:
-			return `${label} #${confessionId} has been ${status}, but Spectro cannot access the ${channel}.`;
-		case ERROR_MISSING_PERMISSIONS:
-			return `${label} #${confessionId} has been ${status}, but Spectro doesn't have permission to send messages in the ${channel}.`;
-		case ERROR_INVALID_FORM_BODY:
-		case ERROR_INVALID_WEBHOOK_TOKEN:
-		case ERROR_MAX_ACTIVE_THREADS_REACHED:
-		case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-		case ERROR_THREAD_LOCKED:
-		case ERROR_UNKNOWN_WEBHOOK:
-			return `${label} #${confessionId} has been ${status}, but an unexpected error occurred. Please report this bug to the Spectro developers.`;
-	}
-}
-
-export function getThreadCreationErrorMessage(
-	code: DiscordErrorCode,
-	{ label, confessionId }: Pick<ErrorMessageContext, 'label' | 'confessionId'>,
-) {
-	switch (code) {
-		case ERROR_UNKNOWN_CHANNEL:
-			return `${label} #${confessionId} has been submitted, but the channel for the Discord thread no longer exists.`;
-		case ERROR_MISSING_ACCESS:
-			return `${label} #${confessionId} has been submitted, but Spectro cannot access the channel to create a thread.`;
-		case ERROR_MISSING_PERMISSIONS:
-			return `${label} #${confessionId} has been submitted, but Spectro does not have permission to create the thread.`;
-		case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
-			return `${label} #${confessionId} has been submitted, but Discord already has a thread for the selected message.`;
-		case ERROR_THREAD_LOCKED:
-			return `${label} #${confessionId} has been submitted, but Discord rejected the thread because it is locked.`;
-		case ERROR_MAX_ACTIVE_THREADS_REACHED:
-			return `${label} #${confessionId} has been submitted, but Discord has reached the maximum number of active threads for this server.`;
-		case ERROR_INVALID_FORM_BODY:
-		case ERROR_INVALID_WEBHOOK_TOKEN:
-		case ERROR_UNKNOWN_WEBHOOK:
-			return `${label} #${confessionId} has been submitted, but Spectro could not create the Discord thread. Please report this bug to the Spectro developers.`;
-	}
 }

@@ -21,6 +21,19 @@ export type DiscordErrorCode =
 	| typeof ERROR_THREAD_LOCKED
 	| typeof ERROR_MAX_ACTIVE_THREADS_REACHED;
 
+/** A channel cannot receive messages until a moderator fixes it. */
+export type UndeliverableErrorCode =
+	| typeof ERROR_UNKNOWN_CHANNEL
+	| typeof ERROR_MISSING_ACCESS
+	| typeof ERROR_MISSING_PERMISSIONS;
+
+/** Discord refuses to create a thread until a moderator changes the server. */
+export type ThreadCreationErrorCode =
+	| UndeliverableErrorCode
+	| typeof ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE
+	| typeof ERROR_THREAD_LOCKED
+	| typeof ERROR_MAX_ACTIVE_THREADS_REACHED;
+
 /** Narrows a raw Discord error code to a known {@linkcode DiscordErrorCode}, or `null` if Spectro does not handle it. */
 export function parseDiscordErrorCode(code: number) {
 	switch (code) {
