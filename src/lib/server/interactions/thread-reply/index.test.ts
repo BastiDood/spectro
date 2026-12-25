@@ -83,8 +83,7 @@ describe(handleThreadReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
-				content:
-					'Thread reply channel 1012345678900020080 does not match target channel 4012345678900020080.',
+				content: 'You can only reply to messages in this channel.',
 			},
 		});
 	});
@@ -106,8 +105,7 @@ describe(handleThreadReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
-				content:
-					'Permission failure send-messages: You do not have permission to send anonymous replies in this channel.',
+				content: 'You do not have permission to send anonymous replies in this channel.',
 			},
 		});
 	});
@@ -129,8 +127,7 @@ describe(handleThreadReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
-				content:
-					'Permission failure create-public-threads: You do not have permission to create public threads in this channel.',
+				content: 'You do not have permission to create public threads in this channel.',
 			},
 		});
 	});
@@ -152,8 +149,7 @@ describe(handleThreadReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
-				content:
-					'Permission failure send-messages-in-threads: You do not have permission to send messages in threads.',
+				content: 'You do not have permission to send messages in threads.',
 			},
 		});
 	});

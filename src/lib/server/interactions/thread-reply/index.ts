@@ -37,9 +37,7 @@ class ThreadReplyChannelMismatchError extends ThreadReplyModalError {
 	readonly targetChannelId: Snowflake;
 
 	constructor(channelId: Snowflake, targetChannelId: Snowflake) {
-		super(
-			`Thread reply channel ${channelId} does not match target channel ${targetChannelId}.`,
-		);
+		super('You can only reply to messages in this channel.');
 		this.channelId = channelId;
 		this.targetChannelId = targetChannelId;
 	}
@@ -71,7 +69,7 @@ class MissingThreadReplyPermissionError extends ThreadReplyModalError {
 	readonly type: MissingThreadReplyPermissionErrorType;
 
 	constructor(type: MissingThreadReplyPermissionErrorType, message: string) {
-		super(`Permission failure ${type}: ${message}`);
+		super(message);
 		this.type = type;
 	}
 
