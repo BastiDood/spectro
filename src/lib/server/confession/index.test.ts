@@ -149,7 +149,11 @@ describe(createLogPayload, () => {
 					title: 'A thread title',
 				},
 			},
-			{ type: 'resent', moderatorId: 100_000_000_000_000_006n },
+			{
+				type: 'resent',
+				moderatorId: 100_000_000_000_000_006n,
+				timestamp: new Date('2026-05-15T01:00:00.000Z'),
+			},
 		);
 		const { fields } = getEmbed(embeds);
 

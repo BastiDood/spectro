@@ -141,6 +141,7 @@ export const processConfessionResend = inngest.createFunction(
 							createLogPayload(confession, {
 								type: 'resent',
 								moderatorId: BigInt(data.moderatorId),
+								timestamp: new Date(),
 							}),
 							`${eventId}:log`,
 						);

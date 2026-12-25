@@ -234,6 +234,7 @@ export interface PublishedLogPayload {
 export interface ResentLogPayload {
 	type: 'resent';
 	moderatorId: bigint;
+	timestamp: Date;
 }
 
 export interface VerdictApprovedLogPayload {
@@ -452,8 +453,6 @@ export function createLogPayload(
 	let timestamp: string;
 	switch (mode.type) {
 		case 'resent':
-			timestamp = new Date().toISOString();
-			break;
 		case 'verdict-approved':
 		case 'verdict-deleted':
 			timestamp = mode.timestamp.toISOString();
