@@ -5,6 +5,7 @@ import { respondToInteraction } from '#lib/server/inngest/functions/interaction-
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { describeLockdown } from './describe.ts';
 import { disableConfessionChannel } from './query.ts';
 import { ChannelLockdownEvent } from './schema.ts';
 
@@ -39,13 +40,14 @@ export const processChannelLockdown = inngest.createFunction(
 						new Date(event.ts),
 					);
 
-					if (!disabled) return 'This has not yet been set up for confessions.';
+					if (disabled) {
+						logger.info(
+							'Confessions disabled',
+							'spectro.inngest.channel_lockdown.confessions_disabled',
+						);
+					}
 
-					logger.info(
-						'Confessions disabled',
-						'spectro.inngest.channel_lockdown.confessions_disabled',
-					);
-					return 'Confessions have been temporarily disabled for this channel.';
+					return describeLockdown(disabled);
 				},
 			);
 

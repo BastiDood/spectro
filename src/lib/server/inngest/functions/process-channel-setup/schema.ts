@@ -1,6 +1,7 @@
 import { eventType } from 'inngest';
-import { boolean, nullable, object, string } from 'valibot';
+import { boolean, type InferOutput, nullable, object, string } from 'valibot';
 
+export type ChannelSetupEventData = InferOutput<typeof ChannelSetupEventData>;
 const ChannelSetupEventData = object({
 	applicationId: string(),
 	interactionToken: string(),
