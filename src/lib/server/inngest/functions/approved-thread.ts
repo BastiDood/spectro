@@ -1,6 +1,6 @@
 import { aliasedTable, and, eq, sql } from 'drizzle-orm';
 
-import { AssertionError, assertSingle } from '#lib/server/assert.ts';
+import { assertSingle } from '#lib/server/assert.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
 import type { Interface, Transaction } from '#lib/server/database/index.ts';
 import * as schema from '#lib/server/database/models/index.ts';
@@ -8,33 +8,6 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 const SERVICE_NAME = 'database';
 const tracer = Tracer.byName(SERVICE_NAME);
-
-interface FlatApprovedChannelThreadResolutionRow {
-	pendingChannelThreadId: bigint;
-	pendingApprovalTitleConfessionInternalId: bigint | null;
-	pendingApprovalThreadId: bigint | null;
-	threadApprovalPendingChannelThreadId: bigint | null;
-	threadApprovalTitleConfessionInternalId: bigint | null;
-	threadApprovalThreadId: bigint | null;
-}
-
-interface ResolvedApprovedChannelThread {
-	pendingChannelThreadId: bigint;
-	confessionInternalId: bigint;
-	threadId: bigint;
-}
-
-interface ApprovedChannelThreadResolution {
-	pendingChannelThreadId: bigint;
-	approvedForPending: ResolvedApprovedChannelThread | null;
-	approvedForThread: ResolvedApprovedChannelThread | null;
-}
-
-interface NullableResolvedApprovedChannelThreadRow {
-	pendingChannelThreadId: bigint | null;
-	confessionInternalId: bigint | null;
-	threadId: bigint | null;
-}
 
 interface ChannelThreadApproval {
 	/** The Discord thread. */
@@ -67,18 +40,12 @@ export async function resolveApprovedChannelThread(
 
 		await db.execute(sql`select pg_advisory_xact_lock(${pendingChannelThreadId})`);
 
-		const { approvedForPending, approvedForThread } = await loadApprovedChannelThreadResolution(
-			db,
-			{ threadId, confessionInternalId },
+		const existing = selectApprovedThread(
+			await loadApprovedChannelThreadResolution(db, { threadId, confessionInternalId }),
 		);
-		if (approvedForPending !== null) {
-			span.setAttribute('spectro.approved_channel_thread.resolution', 'existing-pending');
-			return approvedForPending;
-		}
-
-		if (approvedForThread !== null) {
-			span.setAttribute('spectro.approved_channel_thread.resolution', 'existing-thread');
-			return approvedForThread;
+		if (existing !== null) {
+			span.setAttribute('spectro.approved_channel_thread.resolution', existing.resolution);
+			return existing.approved;
 		}
 
 		const { rowCount } = await db.insert(schema.approvedChannelThread).values({
@@ -100,6 +67,30 @@ export async function resolveApprovedChannelThread(
 				return UnexpectedRowCountDatabaseError.throwNew(rowCount);
 		}
 	});
+}
+
+interface ApprovedThread {
+	pendingChannelThreadId: bigint;
+	confessionInternalId: bigint;
+	threadId: bigint;
+}
+
+interface ApprovedThreadCandidates {
+	approvedForPending: ApprovedThread | null;
+	approvedForThread: ApprovedThread | null;
+}
+
+/** Prefers the Discord thread that this pending thread already has. */
+export function selectApprovedThread({
+	approvedForPending,
+	approvedForThread,
+}: ApprovedThreadCandidates) {
+	if (approvedForPending !== null) {
+		return { resolution: 'existing-pending', approved: approvedForPending };
+	}
+	return approvedForThread === null
+		? null
+		: { resolution: 'existing-thread', approved: approvedForThread };
 }
 
 async function loadApprovedChannelThreadResolution(
@@ -151,18 +142,20 @@ async function loadApprovedChannelThreadResolution(
 			.where(eq(schema.approvedChannelThread.threadId, threadId))
 			.as('approved_thread_for_thread');
 
-		const row = assertSingle(
+		const resolution = assertSingle(
 			await db
 				.select({
 					pendingChannelThreadId: schema.pendingChannelThreadTitle.pendingChannelThreadId,
-					pendingApprovalTitleConfessionInternalId:
-						approvedThreadForPending.confessionInternalId,
-					pendingApprovalThreadId: approvedThreadForPending.threadId,
-					threadApprovalPendingChannelThreadId:
-						approvedThreadForThread.pendingChannelThreadId,
-					threadApprovalTitleConfessionInternalId:
-						approvedThreadForThread.confessionInternalId,
-					threadApprovalThreadId: approvedThreadForThread.threadId,
+					approvedForPending: {
+						pendingChannelThreadId: approvedThreadForPending.pendingChannelThreadId,
+						confessionInternalId: approvedThreadForPending.confessionInternalId,
+						threadId: approvedThreadForPending.threadId,
+					},
+					approvedForThread: {
+						pendingChannelThreadId: approvedThreadForThread.pendingChannelThreadId,
+						confessionInternalId: approvedThreadForThread.confessionInternalId,
+						threadId: approvedThreadForThread.threadId,
+					},
 				})
 				.from(schema.pendingChannelThreadTitle)
 				.leftJoin(
@@ -190,77 +183,9 @@ async function loadApprovedChannelThreadResolution(
 
 		span.setAttribute(
 			'spectro.pending.channel.thread.id',
-			row.pendingChannelThreadId.toString(),
+			resolution.pendingChannelThreadId.toString(),
 		);
 
-		return createApprovedChannelThreadResolution(row);
+		return resolution;
 	});
-}
-
-function createApprovedChannelThreadResolution({
-	pendingChannelThreadId,
-	pendingApprovalThreadId,
-	pendingApprovalTitleConfessionInternalId,
-	threadApprovalPendingChannelThreadId,
-	threadApprovalTitleConfessionInternalId,
-	threadApprovalThreadId,
-}: FlatApprovedChannelThreadResolutionRow): ApprovedChannelThreadResolution {
-	return {
-		pendingChannelThreadId,
-		approvedForPending: createResolvedApprovedChannelThread(
-			{
-				pendingChannelThreadId:
-					pendingApprovalThreadId === null ? null : pendingChannelThreadId,
-				confessionInternalId: pendingApprovalTitleConfessionInternalId,
-				threadId: pendingApprovalThreadId,
-			},
-			pendingChannelThreadId,
-		),
-		approvedForThread: createResolvedApprovedChannelThread(
-			{
-				pendingChannelThreadId: threadApprovalPendingChannelThreadId,
-				confessionInternalId: threadApprovalTitleConfessionInternalId,
-				threadId: threadApprovalThreadId,
-			},
-			pendingChannelThreadId,
-		),
-	};
-}
-
-function createResolvedApprovedChannelThread(
-	{
-		threadId,
-		pendingChannelThreadId,
-		confessionInternalId,
-	}: NullableResolvedApprovedChannelThreadRow,
-	expectedPendingChannelThreadId: bigint | null,
-) {
-	if (threadId === null) {
-		if (pendingChannelThreadId !== null) {
-			AssertionError.throwNew(
-				'invalid approved channel thread row: pending owner without thread',
-			);
-		}
-		if (confessionInternalId === null) return null;
-		AssertionError.throwNew('invalid approved channel thread row: title owner without thread');
-	}
-
-	if (pendingChannelThreadId === null) {
-		AssertionError.throwNew('invalid approved channel thread row: pending owner missing');
-	}
-	if (
-		expectedPendingChannelThreadId !== null &&
-		pendingChannelThreadId !== expectedPendingChannelThreadId
-	) {
-		AssertionError.throwNew('invalid approved channel thread row: pending owner mismatch');
-	}
-	if (confessionInternalId === null) {
-		AssertionError.throwNew('invalid approved channel thread row: title owner missing');
-	}
-
-	return {
-		pendingChannelThreadId,
-		confessionInternalId,
-		threadId,
-	};
 }
