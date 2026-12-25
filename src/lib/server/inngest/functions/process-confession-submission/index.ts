@@ -7,7 +7,6 @@ import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/appr
 import {
 	createConfessionPayload,
 	createLogPayload,
-	type LogPayloadMode,
 } from '#lib/server/inngest/functions/confession-payload.ts';
 import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
 import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
@@ -35,10 +34,16 @@ import {
 	assertConfessionSubmissionChannel,
 	createPublicConfession,
 	type FailedLogConfessionResult,
+	findSubmissionRefusal,
+	getLogFailureStatus,
+	getLogMode,
 	InvalidUploadedAttachmentStateError,
 	type LogConfessionResult,
-	mapConfessionSubmissionChannel,
+	moveToThread,
+	needsDiscordThread,
+	resolveSubmissionDestination,
 	type SerializedConfessionForProcess,
+	serializeCreatedConfession,
 	serializeDurableAttachment,
 	serializeRequestedAttachment,
 } from './state.ts';
@@ -79,18 +84,8 @@ export const processConfessionSubmission = inngest.createFunction(
 			const preparationError = await step.run(
 				{ id: 'prepare-submission', name: 'Prepare Submission' },
 				async () => {
-					const submittedAt = new Date(event.ts);
-					const channel = mapConfessionSubmissionChannel(
-						await loadConfessionSubmissionChannel(db, BigInt(data.channelId)),
-						submittedAt,
-					);
-					if (typeof channel === 'string') return channel;
-
-					return data.mode === 'message' &&
-						data.threadId !== null &&
-						data.threadTitle === null
-						? 'Spectro cannot submit confessions in this thread without a thread name.'
-						: null;
+					const row = await loadConfessionSubmissionChannel(db, BigInt(data.channelId));
+					return findSubmissionRefusal(data, new Date(event.ts), row);
 				},
 			);
 
@@ -109,45 +104,16 @@ export const processConfessionSubmission = inngest.createFunction(
 
 			const createdConfession = await step.run(
 				{ id: 'create-confession', name: 'Create Confession' },
-				async (): Promise<SerializedConfessionForProcess> => {
+				async () => {
 					const createdAt = new Date(event.ts);
 					const channel = assertConfessionSubmissionChannel(
-						await loadConfessionSubmissionChannel(db, BigInt(data.channelId)),
-						createdAt,
 						data.channelId,
+						createdAt,
+						await loadConfessionSubmissionChannel(db, BigInt(data.channelId)),
 					);
 
-					let parentMessageId: string | null = null;
-					let threadId: string | null = null;
-					switch (data.mode) {
-						case 'message':
-							({ parentMessageId, threadId } = data);
-							break;
-						case 'new-thread':
-							break;
-						case 'new-thread-reply':
-							({ parentMessageId } = data);
-							break;
-					}
-
-					let newThreadTitle: string | null = null;
-					switch (data.mode) {
-						case 'new-thread':
-						case 'new-thread-reply':
-							newThreadTitle = data.threadTitle;
-							break;
-						case 'message':
-							break;
-					}
-
-					let existingThreadId: bigint | null = null;
-					let existingThreadTitle: string | null = null;
-					if (threadId !== null) {
-						existingThreadId = BigInt(threadId);
-						existingThreadTitle = data.threadTitle;
-					}
-
-					const { internalId, confessionId, pendingThread } = await db.transaction(
+					const destination = resolveSubmissionDestination(data);
+					const created = await db.transaction(
 						async tx =>
 							await createConfessionSubmission(tx, {
 								createdAt,
@@ -156,74 +122,23 @@ export const processConfessionSubmission = inngest.createFunction(
 								authorId: BigInt(data.authorId),
 								content: data.content,
 								isApprovalRequired: channel.isApprovalRequired,
-								parentMessageId:
-									parentMessageId === null ? null : BigInt(parentMessageId),
 								attachment: serializeRequestedAttachment(data.attachment),
-								newThreadTitle,
-								existingThreadId,
-								existingThreadTitle,
+								...destination,
 							}),
 						{ isolationLevel: 'read committed' },
 					);
 
-					let publishChannelId = data.channelId;
-					let pendingChannelThreadId: string | null = null;
-					let pendingThreadTitle: string | null = null;
-					let thread: SerializedConfessionForProcess['thread'] = null;
-					if (pendingThread !== null) {
-						pendingChannelThreadId = pendingThread.id.toString();
-						pendingThreadTitle = pendingThread.title;
-						const { approved } = pendingThread;
-						if (approved !== null) {
-							publishChannelId = approved.threadId.toString();
-							thread = {
-								id: approved.threadId.toString(),
-								title: pendingThread.title,
-							};
-						}
-					}
-
-					return {
-						internalId: internalId.toString(),
-						confessionId: confessionId.toString(),
-						channelId: data.channelId,
-						pendingChannelThreadId,
-						publishChannelId,
-						authorId: data.authorId,
-						content: data.content,
-						createdAt: createdAt.toISOString(),
-						approvedAt: channel.isApprovalRequired ? null : createdAt.toISOString(),
-						parentMessageId,
-						pendingThreadTitle,
-						channel: {
-							guildId: channel.guildId.toString(),
-							label: channel.label,
-							color: channel.color,
-							logChannelId: channel.logChannelId.toString(),
-							isApprovalRequired: channel.isApprovalRequired,
-						},
-						thread,
-						attachment:
-							data.attachment === null
-								? null
-								: {
-										id: data.attachment.id,
-										filename: data.attachment.filename,
-										contentType: data.attachment.contentType,
-										url: data.attachment.url,
-										proxyUrl: data.attachment.proxyUrl,
-									},
-					};
+					return serializeCreatedConfession(data, {
+						createdAt,
+						channel,
+						parentMessageId: destination.parentMessageId,
+						...created,
+					});
 				},
 			);
 
 			let preparedConfession = createdConfession;
-			const { pendingChannelThreadId } = createdConfession;
-			if (
-				pendingChannelThreadId !== null &&
-				createdConfession.thread === null &&
-				createdConfession.approvedAt !== null
-			) {
+			if (needsDiscordThread(createdConfession)) {
 				const threadResult = await step.run(
 					{ id: 'create-discord-thread', name: 'Create Discord Thread' },
 					async () => {
@@ -287,15 +202,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						await loadApprovedThreadTitle(db, BigInt(data.channelId), BigInt(threadId)),
 				);
 
-				preparedConfession = {
-					...createdConfession,
-					publishChannelId: threadId,
-					pendingThreadTitle: title,
-					thread: {
-						id: threadId,
-						title,
-					},
-				};
+				preparedConfession = moveToThread(createdConfession, { id: threadId, title });
 			}
 
 			const logResult = await step.run(
@@ -459,9 +366,7 @@ async function logConfession(
 	idempotencySeed: string,
 ): Promise<LogConfessionResult> {
 	const { attachment, channel, internalId } = confession;
-	const mode: LogPayloadMode = channel.isApprovalRequired
-		? { type: 'pending', internalId: BigInt(internalId) }
-		: { type: 'published' };
+	const mode = getLogMode(confession);
 
 	if (attachment === null) {
 		const delivery = await deliverMessage(
@@ -521,9 +426,7 @@ function recoverLogFailure(
 		label: channel.label,
 		confessionId,
 		channelId,
-		status: channel.isApprovalRequired
-			? 'submitted, but its publication is pending approval'
-			: 'published',
+		status: getLogFailureStatus(channel.isApprovalRequired),
 	});
 	const details = { attributes: { 'spectro.discord.error.code': code }, error };
 	if (failure.resetLogChannelId === null) {

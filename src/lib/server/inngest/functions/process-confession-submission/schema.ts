@@ -55,6 +55,7 @@ const ConfessionNewThreadReplySubmitEventData = object({
 	parentMessageId: string(),
 });
 
+export type ConfessionSubmitEventData = InferOutput<typeof ConfessionSubmitEventData>;
 const ConfessionSubmitEventData = variant('mode', [
 	ConfessionMessageSubmitEventData,
 	ConfessionNewThreadSubmitEventData,
