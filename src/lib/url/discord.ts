@@ -11,13 +11,8 @@ export interface DiscordAttachmentCdnUrl {
 }
 
 export function parseDiscordAttachmentCdnUrl(url: string) {
-	let parsedUrl: URL;
-	try {
-		parsedUrl = new URL(url);
-	} catch {
-		return null;
-	}
-
+	const parsedUrl = URL.parse(url);
+	if (parsedUrl === null) return null;
 	if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== DISCORD_ATTACHMENT_CDN_HOST) {
 		return null;
 	}
