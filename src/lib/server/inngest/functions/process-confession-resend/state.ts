@@ -1,4 +1,8 @@
 import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
+import {
+	type ConfessionRecord,
+	serializeAttachmentRecord,
+} from '#lib/server/inngest/functions/confession-record.ts';
 
 export interface SerializedConfessionForResend {
 	confessionId: string;
@@ -23,99 +27,12 @@ export interface SerializedConfessionForResend {
 	attachment: SerializedAttachment | null;
 }
 
-interface DurableAttachmentState {
-	id: bigint;
-	filename: string;
-	contentType: string | null;
-	url: string;
-	proxyUrl: string;
-	height: number | null;
-	width: number | null;
-}
-
-interface AttachmentState {
-	id: bigint;
-	durable: DurableAttachmentState | null;
-}
-
-interface ApprovedThreadState {
-	threadId: bigint;
-}
-
-interface PendingThreadState {
-	id: bigint;
-	title: string;
-	parentMessageId: bigint | null;
-	approved: ApprovedThreadState | null;
-}
-
-export interface ResendConfessionState {
-	confessionId: bigint;
-	channelId: bigint;
-	authorId: bigint;
-	content: string;
-	createdAt: Date;
-	approvedAt: Date | null;
-	parentMessageId: bigint | null;
-	channel: {
-		guildId: bigint;
-		label: string;
-		color: string | null;
-		logChannelId: bigint | null;
-	};
-	pendingThread: PendingThreadState | null;
-	attachment: AttachmentState | null;
-}
-
-type ResendConfessionSource = Pick<
-	ResendConfessionState,
-	| 'approvedAt'
-	| 'attachment'
-	| 'authorId'
-	| 'channel'
-	| 'channelId'
-	| 'confessionId'
-	| 'content'
-	| 'createdAt'
-	| 'parentMessageId'
-	| 'pendingThread'
->;
-
-type PendingThread = NonNullable<ResendConfessionState['pendingThread']>;
-
-interface ResolvedPendingThread extends PendingThread {
-	approved: NonNullable<PendingThread['approved']>;
-}
-
-type DurableAttachment = NonNullable<NonNullable<ResendConfessionState['attachment']>['durable']>;
-
-interface ValidatedResendAttachment {
-	id: bigint;
-	durable: DurableAttachment;
-}
-
-interface ValidatedResendChannel extends Pick<
-	ResendConfessionState['channel'],
-	'color' | 'guildId' | 'label'
-> {
-	logChannelId: bigint;
-}
-
-interface ValidatedResendConfession extends Pick<
-	ResendConfessionState,
-	'authorId' | 'channelId' | 'confessionId' | 'content' | 'createdAt' | 'parentMessageId'
-> {
-	approvedAt: Date;
-	channel: ValidatedResendChannel;
-	pendingThread: ResolvedPendingThread | null;
-	attachment: ValidatedResendAttachment | null;
-}
-
+/** Prepares a confession for `/resend`, or explains to the moderator why it cannot be resent. */
 export function createResendConfessionState(
-	confession: ResendConfessionSource | undefined,
+	confession: ConfessionRecord | undefined,
 	confessionId: bigint,
 	hasAttachmentPermission: boolean,
-) {
+): SerializedConfessionForResend | string {
 	if (typeof confession === 'undefined') {
 		return `Confession #${confessionId} does not exist in this channel.`;
 	}
@@ -124,23 +41,28 @@ export function createResendConfessionState(
 		return `Confession #${confessionId} has not yet been approved for publication in this channel.`;
 	}
 
-	if (confession.channel.logChannelId === null) {
+	const { channel } = confession;
+	if (channel.logChannelId === null) {
 		return 'You cannot resend confessions until a valid confession log channel has been configured.';
 	}
 
-	let pendingThread: ResolvedPendingThread | null = null;
-	if (confession.pendingThread !== null) {
-		const { approved } = confession.pendingThread;
-		if (approved === null) {
+	const channelId = confession.channelId.toString();
+	let publishChannelId = channelId;
+	let pendingChannelThreadId: string | null = null;
+	let pendingThreadTitle: string | null = null;
+	let thread: SerializedConfessionForResend['thread'] = null;
+	if (confession.thread !== null) {
+		const { id, title, approvedThreadId } = confession.thread;
+		if (approvedThreadId === null) {
 			return `Confession #${confessionId} is associated with a pending thread destination that is not publishable yet.`;
 		}
-		pendingThread = {
-			...confession.pendingThread,
-			approved,
-		};
+		publishChannelId = approvedThreadId.toString();
+		pendingChannelThreadId = id.toString();
+		pendingThreadTitle = title;
+		thread = { id: publishChannelId, title };
 	}
 
-	let attachment: ValidatedResendAttachment | null = null;
+	let attachment: SerializedAttachment | null = null;
 	if (confession.attachment !== null) {
 		const { durable } = confession.attachment;
 		if (durable === null) {
@@ -151,92 +73,26 @@ export function createResendConfessionState(
 			return 'You do not have the permission to resend confessions with attachments in this channel.';
 		}
 
-		attachment = {
-			id: confession.attachment.id,
-			durable,
-		};
-	}
-
-	return serializeResendConfession({
-		authorId: confession.authorId,
-		channelId: confession.channelId,
-		confessionId: confession.confessionId,
-		content: confession.content,
-		createdAt: confession.createdAt,
-		parentMessageId: confession.parentMessageId,
-		channel: {
-			...confession.channel,
-			logChannelId: confession.channel.logChannelId,
-		},
-		pendingThread,
-		attachment,
-	});
-}
-
-function serializeResendConfession(
-	confession: Pick<
-		ValidatedResendConfession,
-		| 'attachment'
-		| 'authorId'
-		| 'channel'
-		| 'channelId'
-		| 'confessionId'
-		| 'content'
-		| 'createdAt'
-		| 'parentMessageId'
-		| 'pendingThread'
-	>,
-): SerializedConfessionForResend {
-	const { pendingThread } = confession;
-	let pendingChannelThreadId: string | null = null;
-	let pendingThreadTitle: string | null = null;
-	let approvedThread: ApprovedThreadState | null = null;
-	if (pendingThread !== null) {
-		pendingChannelThreadId = pendingThread.id.toString();
-		pendingThreadTitle = pendingThread.title;
-		approvedThread = pendingThread.approved;
+		attachment = serializeAttachmentRecord(durable);
 	}
 
 	return {
 		confessionId: confession.confessionId.toString(),
-		channelId: confession.channelId.toString(),
+		channelId,
 		pendingChannelThreadId,
 		pendingThreadTitle,
-		publishChannelId: approvedThread?.threadId.toString() ?? confession.channelId.toString(),
+		publishChannelId,
 		authorId: confession.authorId.toString(),
 		content: confession.content,
 		createdAt: confession.createdAt.toISOString(),
 		parentMessageId: confession.parentMessageId?.toString() ?? null,
 		channel: {
-			guildId: confession.channel.guildId.toString(),
-			label: confession.channel.label,
-			color: confession.channel.color,
-			logChannelId: confession.channel.logChannelId.toString(),
+			guildId: channel.guildId.toString(),
+			label: channel.label,
+			color: channel.color,
+			logChannelId: channel.logChannelId.toString(),
 		},
-		thread:
-			approvedThread === null || pendingThread === null
-				? null
-				: {
-						id: approvedThread.threadId.toString(),
-						title: pendingThread.title,
-					},
-		attachment: serializeAttachment(confession),
-	};
-}
-
-function serializeAttachment({
-	attachment,
-}: Pick<ValidatedResendConfession, 'attachment'>): SerializedAttachment | null {
-	if (attachment === null) return null;
-
-	const { durable } = attachment;
-	return {
-		id: durable.id.toString(),
-		filename: durable.filename,
-		contentType: durable.contentType,
-		url: durable.url,
-		proxyUrl: durable.proxyUrl,
-		height: durable.height,
-		width: durable.width,
+		thread,
+		attachment,
 	};
 }

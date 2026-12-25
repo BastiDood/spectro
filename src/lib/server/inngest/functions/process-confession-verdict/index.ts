@@ -3,7 +3,7 @@ import { strictEqual } from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 
 import { DiscordClient } from '#lib/server/api/discord.ts';
-import { db } from '#lib/server/database/index.ts';
+import { type Database, db } from '#lib/server/database/index.ts';
 import * as schema from '#lib/server/database/models/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
@@ -21,6 +21,7 @@ import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { findVerdictRefusal, type VerdictRefusal } from './decide.ts';
 import { loadApprovedConfession, loadVerdictConfession } from './query.ts';
 import { type ConfessionVerdict, ConfessionVerdictEvent } from './schema.ts';
 import {
@@ -65,12 +66,12 @@ export const processConfessionVerdict = inngest.createFunction(
 			const verdictResult = await step.run(
 				{ id: 'submit-verdict', name: 'Submit Confession Verdict' },
 				async () =>
-					await submitConfessionVerdict(
-						new Date(event.ts),
-						BigInt(event.data.internalId),
-						event.data.moderatorId,
-						event.data.verdict,
-					),
+					await submitConfessionVerdict(db, {
+						timestamp: new Date(event.ts),
+						internalId: BigInt(event.data.internalId),
+						moderatorId: event.data.moderatorId,
+						verdict: event.data.verdict,
+					}),
 			);
 
 			if (typeof verdictResult === 'string') {
@@ -355,11 +356,16 @@ async function editApprovalLog(
 	);
 }
 
+interface VerdictSubmission {
+	timestamp: Date;
+	internalId: bigint;
+	moderatorId: string;
+	verdict: ConfessionVerdict;
+}
+
 async function submitConfessionVerdict(
-	timestamp: Date,
-	internalId: bigint,
-	moderatorId: string,
-	verdict: ConfessionVerdict,
+	db: Database,
+	{ timestamp, internalId, moderatorId, verdict }: VerdictSubmission,
 ) {
 	try {
 		return await tracer.asyncSpan('submit-verdict', async span => {
@@ -373,28 +379,29 @@ async function submitConfessionVerdict(
 			return await db.transaction(
 				async tx => {
 					const confession = await loadVerdictConfession(tx, internalId);
-					if (confession.missingAttachmentId !== null) {
-						if (verdict === 'approve') MissingDurableAttachmentApprovalError.throwNew();
-
-						logger.warn(
-							'Durable attachment is missing for rejected confession',
-							'spectro.inngest.confession_verdict.durable_attachment_missing',
-							{
-								attributes: {
-									'spectro.attachment.id':
-										confession.missingAttachmentId.toString(),
+					const { attachment } = confession;
+					let isAttachmentMissing = false;
+					if (attachment?.durable === null) {
+						isAttachmentMissing = true;
+						if (verdict === 'delete') {
+							logger.warn(
+								'Durable attachment is missing for rejected confession',
+								'spectro.inngest.confession_verdict.durable_attachment_missing',
+								{
+									attributes: {
+										'spectro.attachment.id': attachment.id.toString(),
+									},
 								},
-							},
-						);
+							);
+						}
 					}
 
-					if (confession.disabledAt !== null && confession.disabledAt <= timestamp) {
-						DisabledChannelConfessError.throwNew(confession.disabledAt);
-					}
-
-					if (confession.approvedAt !== null) {
-						AlreadyApprovedApprovalError.throwNew(confession.approvedAt);
-					}
+					const refusal = findVerdictRefusal(
+						{ ...confession, isAttachmentMissing },
+						verdict,
+						timestamp,
+					);
+					if (refusal !== null) throwVerdictRefusal(refusal);
 
 					switch (verdict) {
 						case 'approve': {
@@ -453,5 +460,17 @@ async function submitConfessionVerdict(
 			{ error },
 		);
 		return error.message;
+	}
+}
+
+/** @throws {ConfessionVerdictError} Always, to roll back the transaction. */
+function throwVerdictRefusal(refusal: VerdictRefusal): never {
+	switch (refusal.type) {
+		case 'attachment-missing':
+			return MissingDurableAttachmentApprovalError.throwNew();
+		case 'channel-disabled':
+			return DisabledChannelConfessError.throwNew(refusal.disabledAt);
+		case 'already-approved':
+			return AlreadyApprovedApprovalError.throwNew(refusal.approvedAt);
 	}
 }

@@ -1,6 +1,11 @@
 import { NonRetriableError } from 'inngest';
 
 import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
+import {
+	type ConfessionRecord,
+	type DurableAttachmentRecord,
+	serializeAttachmentRecord,
+} from '#lib/server/inngest/functions/confession-record.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.state';
@@ -122,78 +127,8 @@ export class MissingDurableAttachmentApprovalError extends ConfessionVerdictErro
 	}
 }
 
-interface DurableAttachmentState {
-	id: bigint;
-	filename: string;
-	contentType: string | null;
-	url: string;
-	proxyUrl: string;
-	height: number | null;
-	width: number | null;
-}
-
-interface AttachmentState {
-	id: bigint;
-	durable: DurableAttachmentState;
-}
-
-interface ApprovedThreadState {
-	threadId: bigint;
-}
-
-interface PendingThreadState {
-	id: bigint;
-	title: string;
-	parentMessageId: bigint | null;
-	approved: ApprovedThreadState | null;
-}
-
-export interface ApprovedConfessionState {
-	confessionId: bigint;
-	channelId: bigint;
-	authorId: bigint;
-	content: string;
-	createdAt: Date;
-	approvedAt: Date;
-	parentMessageId: bigint | null;
-	channel: {
-		guildId: bigint;
-		label: string;
-		color: string | null;
-	};
-	pendingThread: PendingThreadState | null;
-	attachment: AttachmentState | null;
-}
-
-interface ConfessionVerdictDurableAttachmentState {
-	id: bigint;
-	filename: string;
-	contentType: string | null;
-	url: string;
-	proxyUrl: string;
-	height: number | null;
-	width: number | null;
-}
-
-interface ConfessionVerdictThreadState {
-	title: string;
-	threadId: bigint | null;
-}
-
-export interface ConfessionVerdictConfessionState {
-	disabledAt: Date | null;
-	label: string;
-	color: string | null;
-	guildId: bigint;
-	channelId: bigint;
-	authorId: bigint;
-	approvedAt: Date | null;
-	content: string;
-	confessionId: bigint;
-	parentMessageId: bigint | null;
-	thread: ConfessionVerdictThreadState | null;
-	attachment: ConfessionVerdictDurableAttachmentState | null;
-	missingAttachmentId: bigint | null;
+export interface ApprovedConfessionRecord extends Omit<ConfessionRecord, 'attachment'> {
+	attachment: DurableAttachmentRecord | null;
 }
 
 export interface ConfessionVerdictLogConfession {
@@ -263,7 +198,7 @@ export interface ApprovedConfession {
 }
 
 export function serializeLoadedApprovedConfession({
-	attachment: loadedAttachment,
+	attachment,
 	authorId,
 	channel,
 	channelId,
@@ -271,32 +206,8 @@ export function serializeLoadedApprovedConfession({
 	content,
 	createdAt,
 	parentMessageId,
-	pendingThread,
-}: ApprovedConfessionState): LoadedApprovedConfession {
-	let attachment: SerializedAttachment | null = null;
-	if (loadedAttachment !== null) {
-		const { durable } = loadedAttachment;
-		attachment = {
-			id: durable.id.toString(),
-			filename: durable.filename,
-			contentType: durable.contentType,
-			url: durable.url,
-			proxyUrl: durable.proxyUrl,
-			height: durable.height,
-			width: durable.width,
-		};
-	}
-
-	let loadedPendingThread: LoadedPendingThread | null = null;
-	if (pendingThread !== null) {
-		loadedPendingThread = {
-			id: pendingThread.id.toString(),
-			title: pendingThread.title,
-			parentMessageId: pendingThread.parentMessageId?.toString() ?? null,
-			approvedThreadId: pendingThread.approved?.threadId.toString() ?? null,
-		};
-	}
-
+	thread,
+}: ApprovedConfessionRecord): LoadedApprovedConfession {
 	return {
 		confessionId: confessionId.toString(),
 		channelId: channelId.toString(),
@@ -309,54 +220,45 @@ export function serializeLoadedApprovedConfession({
 			label: channel.label,
 			color: channel.color,
 		},
-		pendingThread: loadedPendingThread,
-		attachment,
+		pendingThread:
+			thread === null
+				? null
+				: {
+						id: thread.id.toString(),
+						title: thread.title,
+						parentMessageId: thread.parentMessageId?.toString() ?? null,
+						approvedThreadId: thread.approvedThreadId?.toString() ?? null,
+					},
+		attachment: attachment === null ? null : serializeAttachmentRecord(attachment),
 	};
 }
 
 export function serializeDeletedLogConfession(
 	{
-		attachment: verdictAttachment,
+		attachment,
 		authorId,
+		channel,
 		channelId,
-		color,
 		confessionId,
-		guildId,
-		label,
 		content,
 		parentMessageId,
-		thread: verdictThread,
-	}: ConfessionVerdictConfessionState,
+		thread: requestedThread,
+	}: ConfessionRecord,
 	createdAt: Date,
 ): ConfessionVerdictLogConfession {
 	let publishChannelId = channelId.toString();
 	let pendingThreadTitle: string | null = null;
 	let thread: ConfessionVerdictLogConfession['thread'] = null;
-	if (verdictThread !== null) {
-		pendingThreadTitle = verdictThread.title;
-		const { threadId } = verdictThread;
-		if (threadId !== null) {
-			publishChannelId = threadId.toString();
-			thread = {
-				id: publishChannelId,
-				title: verdictThread.title,
-			};
+	if (requestedThread !== null) {
+		const { title, approvedThreadId } = requestedThread;
+		pendingThreadTitle = title;
+		if (approvedThreadId !== null) {
+			publishChannelId = approvedThreadId.toString();
+			thread = { id: publishChannelId, title };
 		}
 	}
 
-	let attachment: SerializedAttachment | null = null;
-	if (verdictAttachment !== null) {
-		attachment = {
-			id: verdictAttachment.id.toString(),
-			filename: verdictAttachment.filename,
-			contentType: verdictAttachment.contentType,
-			url: verdictAttachment.url,
-			proxyUrl: verdictAttachment.proxyUrl,
-			height: verdictAttachment.height,
-			width: verdictAttachment.width,
-		};
-	}
-
+	const durable = attachment?.durable ?? null;
 	return {
 		confessionId: confessionId.toString(),
 		channelId: channelId.toString(),
@@ -367,11 +269,11 @@ export function serializeDeletedLogConfession(
 		parentMessageId: parentMessageId?.toString() ?? null,
 		pendingThreadTitle,
 		channel: {
-			guildId: guildId.toString(),
-			label,
-			color,
+			guildId: channel.guildId.toString(),
+			label: channel.label,
+			color: channel.color,
 		},
 		thread,
-		attachment,
+		attachment: durable === null ? null : serializeAttachmentRecord(durable),
 	};
 }
