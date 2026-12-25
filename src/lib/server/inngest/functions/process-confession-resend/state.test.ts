@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { ATTACH_FILES, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 
-import { createResendConfessionState } from './state.ts';
+import { createResendConfessionState, describeFailedResend } from './state.ts';
 
 const CONFESSION = {
 	confessionId: 42n,
@@ -136,5 +136,28 @@ describe(createResendConfessionState, () => {
 				},
 			),
 		).toContain('do not have the permission');
+	});
+});
+
+describe(describeFailedResend, () => {
+	test('says that nothing was resent', () => {
+		expect.assertions(1);
+		const confession = {
+			confessionId: '42',
+			channelId: '100',
+			pendingChannelThreadId: null,
+			pendingThreadTitle: null,
+			publishChannelId: '100',
+			authorId: '200',
+			content: 'hello world',
+			createdAt: '2026-05-15T00:00:00.000Z',
+			parentMessageId: null,
+			channel: { guildId: '300', label: 'Confession', color: null, logChannelId: '400' },
+			thread: null,
+			attachment: null,
+		};
+		expect(describeFailedResend(confession, 'the log channel no longer exists')).toBe(
+			'Confession #42 was not resent because the log channel no longer exists.',
+		);
 	});
 });

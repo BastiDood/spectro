@@ -1,7 +1,7 @@
 import { NonRetriableError } from 'inngest';
 
 import { DiscordClient } from '#lib/server/api/discord.ts';
-import { db } from '#lib/server/database/index.ts';
+import { type Database, db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import {
@@ -13,7 +13,7 @@ import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
 import {
 	deliverMessage,
 	describeLogFailure,
-	getUndeliverableMessage,
+	getUndeliverableReason,
 	type UndeliverableMessage,
 } from '#lib/server/inngest/functions/message-delivery.ts';
 import { createConfessionThread } from '#lib/server/inngest/functions/thread-creation.ts';
@@ -25,6 +25,7 @@ import { downloadDiscordAttachment } from './attachment/download.ts';
 import { extractDurableAttachmentMetadata } from './attachment/durable.ts';
 import {
 	createConfessionSubmission,
+	discardConfession,
 	loadApprovedThreadTitle,
 	loadConfessionSubmissionChannel,
 	upsertDurableAttachmentData,
@@ -33,9 +34,9 @@ import { ConfessionSubmitEvent } from './schema.ts';
 import {
 	assertConfessionSubmissionChannel,
 	createPublicConfession,
+	describeDiscardedSubmission,
 	type FailedLogConfessionResult,
 	findSubmissionRefusal,
-	getLogFailureStatus,
 	getLogMode,
 	InvalidUploadedAttachmentStateError,
 	type LogConfessionResult,
@@ -168,6 +169,12 @@ export const processConfessionSubmission = inngest.createFunction(
 
 				if (!threadResult.ok) {
 					await step.run(
+						{ id: 'discard-confession-after-thread', name: 'Discard Confession' },
+						async () => {
+							await discardUnloggedConfession(db, createdConfession);
+						},
+					);
+					await step.run(
 						{
 							id: 'edit-original-interaction-response-after-thread',
 							name: 'Edit Original Interaction Response',
@@ -176,7 +183,7 @@ export const processConfessionSubmission = inngest.createFunction(
 							await editInteractionResponse(
 								DiscordClient,
 								data,
-								`${createdConfession.channel.label} #${createdConfession.confessionId} has been submitted, but ${threadResult.reason}.`,
+								describeDiscardedSubmission(threadResult.reason),
 							);
 						},
 					);
@@ -214,6 +221,12 @@ export const processConfessionSubmission = inngest.createFunction(
 			);
 
 			if (!logResult.logged) {
+				await step.run(
+					{ id: 'discard-confession-after-log', name: 'Discard Confession' },
+					async () => {
+						await discardUnloggedConfession(db, createdConfession);
+					},
+				);
 				if (logResult.resetLogChannelId !== null) {
 					const { resetLogChannelId } = logResult;
 					await step.run(
@@ -233,7 +246,11 @@ export const processConfessionSubmission = inngest.createFunction(
 						name: 'Edit Original Interaction Response',
 					},
 					async () => {
-						await editInteractionResponse(DiscordClient, data, logResult.content);
+						await editInteractionResponse(
+							DiscordClient,
+							data,
+							describeDiscardedSubmission(logResult.reason),
+						);
 					},
 				);
 				return;
@@ -300,12 +317,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						'spectro.inngest.confession_submission.publish_failure_recovered.exception',
 						{ attributes: { 'spectro.discord.error.code': code }, error },
 					);
-					return getUndeliverableMessage(code, {
-						label: publicConfession.channel.label,
-						confessionId: publicConfession.confessionId,
-						channel: 'confession channel',
-						status: 'submitted',
-					});
+					return `${publicConfession.channel.label} #${publicConfession.confessionId} has been submitted, but ${getUndeliverableReason(code, 'confession channel')}.`;
 				},
 			);
 
@@ -358,6 +370,27 @@ async function editInteractionResponse(
 			await discord.editOriginalInteractionResponse(applicationId, interactionToken, {
 				content,
 			}),
+	);
+}
+
+async function discardUnloggedConfession(
+	db: Database,
+	{ internalId, confessionId, channel: { guildId } }: SerializedConfessionForProcess,
+) {
+	await db.transaction(
+		async tx => {
+			await discardConfession(tx, {
+				guildId: BigInt(guildId),
+				internalId: BigInt(internalId),
+				confessionId: BigInt(confessionId),
+			});
+		},
+		{ isolationLevel: 'read committed' },
+	);
+	logger.warn(
+		'Confession discarded before it reached the moderators',
+		'spectro.inngest.confession_submission.discarded',
+		{ attributes: { 'spectro.confession.internal.id': internalId } },
 	);
 }
 
@@ -421,15 +454,10 @@ async function logConfession(
 }
 
 function recoverLogFailure(
-	{ channel, channelId, confessionId }: SerializedConfessionForProcess,
+	{ channelId }: SerializedConfessionForProcess,
 	{ code, error }: UndeliverableMessage,
 ): FailedLogConfessionResult {
-	const failure = describeLogFailure(code, {
-		label: channel.label,
-		confessionId,
-		channelId,
-		status: getLogFailureStatus(channel.isApprovalRequired),
-	});
+	const failure = describeLogFailure(code, channelId);
 	const details = { attributes: { 'spectro.discord.error.code': code }, error };
 	if (failure.resetLogChannelId === null) {
 		logger.warn(

@@ -10,7 +10,7 @@ import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
 import {
 	deliverMessage,
 	describeLogFailure,
-	getUndeliverableMessage,
+	getUndeliverableReason,
 	type LogFailure,
 } from '#lib/server/inngest/functions/message-delivery.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
@@ -18,7 +18,7 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import { loadResendConfession } from './query.ts';
 import { ConfessionResendEvent } from './schema.ts';
-import { createResendConfessionState } from './state.ts';
+import { createResendConfessionState, describeFailedResend } from './state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-resend';
 const logger = Logger.byName(SERVICE_NAME);
@@ -99,12 +99,7 @@ export const processConfessionResend = inngest.createFunction(
 					if (delivery.delivered) return null;
 
 					const { code, error } = delivery;
-					const failure = describeLogFailure(code, {
-						label: confession.channel.label,
-						confessionId: confession.confessionId,
-						channelId: confession.channelId,
-						status: 'resent',
-					});
+					const failure = describeLogFailure(code, confession.channelId);
 					const details = { attributes: { 'spectro.discord.error.code': code }, error };
 					if (failure.resetLogChannelId === null) {
 						logger.warn(
@@ -145,7 +140,11 @@ export const processConfessionResend = inngest.createFunction(
 						name: 'Edit Original Interaction Response',
 					},
 					async () => {
-						await editInteractionResponse(DiscordClient, data, logResult.content);
+						await editInteractionResponse(
+							DiscordClient,
+							data,
+							describeFailedResend(confession, logResult.reason),
+						);
 					},
 				);
 				return;
@@ -171,12 +170,10 @@ export const processConfessionResend = inngest.createFunction(
 						'spectro.inngest.confession_resend.publish_failure_recovered.exception',
 						{ attributes: { 'spectro.discord.error.code': code }, error },
 					);
-					return getUndeliverableMessage(code, {
-						label: confession.channel.label,
-						confessionId: confession.confessionId,
-						channel: 'confession channel',
-						status: 'resent',
-					});
+					return describeFailedResend(
+						confession,
+						getUndeliverableReason(code, 'confession channel'),
+					);
 				},
 			);
 

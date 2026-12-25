@@ -103,3 +103,10 @@ export function createResendConfessionState(
 		attachment,
 	};
 }
+
+export function describeFailedResend(
+	{ channel: { label }, confessionId }: SerializedConfessionForResend,
+	reason: string,
+) {
+	return `${label} #${confessionId} was not resent because ${reason}.`;
+}

@@ -29,6 +29,8 @@ The active flow is:
 11. If approval is required, the approval interaction queues `discord/confession.verdict` and returns a `DeferredUpdateMessage` response; `process-confession-verdict` later reads durable attachment state, applies the verdict, publishes approved confessions, and updates the moderator log message.
 12. Resend also reads from the durable attachment only; it does not redownload or reupload the file.
 
+If the log channel is unavailable at step 5, `process-confession-submission` deletes the saved confession and asks the user to submit it again.
+
 The key design point is that the moderator log message is the persistence anchor for the file artifact.
 
 ## Data Model

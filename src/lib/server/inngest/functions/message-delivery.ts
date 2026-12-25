@@ -97,54 +97,29 @@ export function classifyDeliveryFailure(code: number): DeliveryFailure {
 }
 
 export interface LogFailure {
-	/** Explains the failure to the user. */
-	content: string;
+	reason: string;
 	/** The confession channel whose log channel must be reset, or `null` to keep it. */
 	resetLogChannelId: string | null;
 }
 
-interface LogFailureContext {
-	label: string;
-	confessionId: string;
-	channelId: string;
-	status: string;
-}
-
 /** Decides how to continue without a log message. Only a deleted log channel is reset. */
-export function describeLogFailure(
-	code: UndeliverableErrorCode,
-	{ label, confessionId, channelId, status }: LogFailureContext,
-): LogFailure {
+export function describeLogFailure(code: UndeliverableErrorCode, channelId: string): LogFailure {
 	return {
-		content: getUndeliverableMessage(code, {
-			label,
-			confessionId,
-			channel: 'log channel',
-			status,
-		}),
+		reason: getUndeliverableReason(code, 'log channel'),
 		resetLogChannelId: code === ERROR_UNKNOWN_CHANNEL ? channelId : null,
 	};
 }
 
 export type ConfessionChannel = 'confession channel' | 'log channel';
 
-interface UndeliverableMessageContext {
-	label: string;
-	confessionId: string;
-	channel: ConfessionChannel;
-	status: string;
-}
-
-export function getUndeliverableMessage(
-	code: UndeliverableErrorCode,
-	{ label, confessionId, channel, status }: UndeliverableMessageContext,
-) {
+/** Completes a sentence, such as "Your confession was not submitted because …". */
+export function getUndeliverableReason(code: UndeliverableErrorCode, channel: ConfessionChannel) {
 	switch (code) {
 		case ERROR_UNKNOWN_CHANNEL:
-			return `${label} #${confessionId} has been ${status}, but the ${channel} no longer exists.`;
+			return `the ${channel} no longer exists`;
 		case ERROR_MISSING_ACCESS:
-			return `${label} #${confessionId} has been ${status}, but Spectro cannot access the ${channel}.`;
+			return `Spectro cannot access the ${channel}`;
 		case ERROR_MISSING_PERMISSIONS:
-			return `${label} #${confessionId} has been ${status}, but Spectro doesn't have permission to send messages in the ${channel}.`;
+			return `Spectro doesn't have permission to send messages in the ${channel}`;
 	}
 }

@@ -114,7 +114,7 @@ export interface SerializedConfessionForDispatch {
 
 export interface FailedLogConfessionResult {
 	logged: false;
-	content: string;
+	reason: string;
 	resetLogChannelId: string | null;
 }
 
@@ -328,9 +328,8 @@ export function getLogMode({
 		: { type: 'published' };
 }
 
-/** Completes "Confession #1 has been …" when the log message fails. */
-export function getLogFailureStatus(isApprovalRequired: boolean) {
-	return isApprovalRequired ? 'submitted, but its publication is pending approval' : 'published';
+export function describeDiscardedSubmission(reason: string) {
+	return `Your confession was not submitted because ${reason}. Please ask a moderator to fix this, then submit it again.`;
 }
 
 export function serializeDurableAttachment({

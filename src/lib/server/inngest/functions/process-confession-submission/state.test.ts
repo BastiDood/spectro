@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import {
 	assertConfessionSubmissionChannel,
 	createPublicConfession,
+	describeDiscardedSubmission,
 	findSubmissionRefusal,
-	getLogFailureStatus,
 	getLogMode,
 	InvalidSubmissionChannelStateError,
 	mapConfessionSubmissionChannel,
@@ -328,13 +328,12 @@ describe(getLogMode, () => {
 	});
 });
 
-describe(getLogFailureStatus, () => {
-	test('mentions the approval only when it is required', () => {
-		expect.assertions(2);
-		expect(getLogFailureStatus(true)).toBe(
-			'submitted, but its publication is pending approval',
+describe(describeDiscardedSubmission, () => {
+	test('says that nothing was submitted', () => {
+		expect.assertions(1);
+		expect(describeDiscardedSubmission('the log channel no longer exists')).toBe(
+			'Your confession was not submitted because the log channel no longer exists. Please ask a moderator to fix this, then submit it again.',
 		);
-		expect(getLogFailureStatus(false)).toBe('published');
 	});
 });
 

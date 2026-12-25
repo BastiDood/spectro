@@ -14,7 +14,7 @@ import {
 import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
 import {
 	deliverMessage,
-	getUndeliverableMessage,
+	getUndeliverableReason,
 } from '#lib/server/inngest/functions/message-delivery.ts';
 import { createConfessionThread } from '#lib/server/inngest/functions/thread-creation.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
@@ -269,12 +269,7 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.inngest.confession_verdict.discord_message_failure_recovered.exception',
 							{ attributes: { 'spectro.discord.error.code': code }, error },
 						);
-						return getUndeliverableMessage(code, {
-							label: confession.channel.label,
-							confessionId: confession.confessionId,
-							channel: 'confession channel',
-							status: 'approved internally',
-						});
+						return `${confession.channel.label} #${confession.confessionId} has been approved internally, but ${getUndeliverableReason(code, 'confession channel')}.`;
 					}),
 			);
 

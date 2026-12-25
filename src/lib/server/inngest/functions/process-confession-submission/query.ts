@@ -232,6 +232,53 @@ export async function createConfessionSubmission(
 	});
 }
 
+interface DiscardedConfession {
+	guildId: bigint;
+	internalId: bigint;
+	confessionId: bigint;
+}
+
+/**
+ * Deletes a confession that never reached the moderators. Its number returns to the server unless
+ * a newer confession already took the next one.
+ */
+export async function discardConfession(
+	db: Transaction,
+	{ guildId, internalId, confessionId }: DiscardedConfession,
+) {
+	await tracer.asyncSpan('discard-confession', async span => {
+		span.setAttributes({
+			'spectro.guild.id': guildId.toString(),
+			'spectro.confession.internal.id': internalId.toString(),
+			'spectro.confession.id': confessionId.toString(),
+		});
+
+		const { rowCount } = await db
+			.delete(schema.confession)
+			.where(eq(schema.confession.internalId, internalId));
+		if (rowCount !== null) span.setAttribute('spectro.database.affected_row_count', rowCount);
+		switch (rowCount) {
+			case null:
+				return UnexpectedRowCountDatabaseError.throwNew();
+			case 0:
+				// An earlier attempt already committed.
+				return;
+			case 1:
+				break;
+			default:
+				return UnexpectedRowCountDatabaseError.throwNew(rowCount);
+		}
+
+		const { rowCount: reclaimed } = await db
+			.update(schema.guild)
+			.set({ lastConfessionId: sql`${schema.guild.lastConfessionId} - 1` })
+			.where(
+				and(eq(schema.guild.id, guildId), eq(schema.guild.lastConfessionId, confessionId)),
+			);
+		span.setAttribute('spectro.confession.id_reclaimed', reclaimed === 1);
+	});
+}
+
 async function ensurePendingChannelThread(db: Transaction, target: PendingChannelThreadTarget) {
 	return await tracer.asyncSpan('ensure-pending-channel-thread', async span => {
 		span.setAttribute('spectro.channel.id', target.channelId.toString());
