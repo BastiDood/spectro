@@ -106,9 +106,11 @@ export const processConfessionResend = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_resend.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -156,9 +158,11 @@ export const processConfessionResend = inngest.createFunction(
 										'Discord nonce validation failed while resending confession',
 										'spectro.inngest.confession_resend.discord_message.exception',
 										{
-											'spectro.discord.error.code': error.code,
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error: wrapped,
 										},
-										wrapped,
 									);
 									throw wrapped;
 								}
@@ -166,8 +170,12 @@ export const processConfessionResend = inngest.createFunction(
 									logger.warn(
 										`Recovered Discord log-channel failure code ${error.code}.`,
 										'spectro.inngest.confession_resend.log_channel_failure_recovered.exception',
-										{ 'spectro.discord.error.code': error.code },
-										error,
+										{
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error,
+										},
 									);
 									return {
 										content: getConfessionErrorMessage(code, {
@@ -183,8 +191,12 @@ export const processConfessionResend = inngest.createFunction(
 									logger.warn(
 										`Recovered Discord log-message failure code ${error.code}.`,
 										'spectro.inngest.confession_resend.log_message_failure_recovered.exception',
-										{ 'spectro.discord.error.code': error.code },
-										error,
+										{
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error,
+										},
 									);
 									return {
 										content: getConfessionErrorMessage(code, {
@@ -253,9 +265,11 @@ export const processConfessionResend = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_resend.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -300,9 +314,11 @@ export const processConfessionResend = inngest.createFunction(
 										'Discord nonce validation failed while resending confession',
 										'spectro.inngest.confession_resend.discord_message.exception',
 										{
-											'spectro.discord.error.code': error.code,
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error: wrapped,
 										},
-										wrapped,
 									);
 									throw wrapped;
 								}
@@ -312,8 +328,12 @@ export const processConfessionResend = inngest.createFunction(
 									logger.warn(
 										`Recovered Discord publish failure code ${error.code}.`,
 										'spectro.inngest.confession_resend.publish_failure_recovered.exception',
-										{ 'spectro.discord.error.code': error.code },
-										error,
+										{
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error,
+										},
 									);
 									return getConfessionErrorMessage(code, {
 										label: confession.channel.label,
@@ -365,9 +385,11 @@ export const processConfessionResend = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_resend.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}

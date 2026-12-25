@@ -1,7 +1,7 @@
 import type { AnyValue, AnyValueMap } from '@opentelemetry/api-logs';
 import * as v from 'valibot';
 
-import { Logger } from '#lib/server/telemetry/logger/index.ts';
+import { type LogDetails, Logger } from '#lib/server/telemetry/logger/index.ts';
 
 const logger = Logger.byName('inngest');
 
@@ -35,8 +35,7 @@ function parseInngestRecord(value: unknown) {
 		logger.warn(
 			'Inngest log attributes failed validation',
 			'spectro.inngest.log_parse.exception',
-			void 0,
-			error,
+			{ error },
 		);
 		return;
 	}
@@ -98,11 +97,14 @@ export class InngestLogger {
 				}
 			}
 
+		const details: LogDetails = { attributes };
+
+		if (typeof error !== 'undefined') details.error = error;
+
 		logger[severity](
 			strings.length === 0 ? 'Inngest emitted a log' : strings.join('\n\n'),
 			typeof error === 'undefined' ? 'spectro.inngest.log' : 'spectro.inngest.log.exception',
-			attributes,
-			error,
+			details,
 		);
 	}
 }

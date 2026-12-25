@@ -87,7 +87,10 @@ async function submitConfessionVerdict(
 							'Durable attachment is missing for rejected confession',
 							'spectro.inngest.confession_verdict.durable_attachment_missing',
 							{
-								'spectro.attachment.id': confession.missingAttachmentId.toString(),
+								attributes: {
+									'spectro.attachment.id':
+										confession.missingAttachmentId.toString(),
+								},
 							},
 						);
 
@@ -113,7 +116,9 @@ async function submitConfessionVerdict(
 								'Confession approved',
 								'spectro.inngest.confession_verdict.approved',
 								{
-									'spectro.confession.id': confession.confessionId.toString(),
+									attributes: {
+										'spectro.confession.id': confession.confessionId.toString(),
+									},
 								},
 							);
 							return null;
@@ -133,7 +138,9 @@ async function submitConfessionVerdict(
 								'Confession rejected',
 								'spectro.inngest.confession_verdict.rejected',
 								{
-									'spectro.confession.id': confession.confessionId.toString(),
+									attributes: {
+										'spectro.confession.id': confession.confessionId.toString(),
+									},
 								},
 							);
 							return deleted;
@@ -148,8 +155,7 @@ async function submitConfessionVerdict(
 			logger.warn(
 				'Confession verdict failure returned to the moderator',
 				'spectro.inngest.confession_verdict.failure_recovered.exception',
-				void 0,
-				error,
+				{ error },
 			);
 			return error.message;
 		}
@@ -219,9 +225,11 @@ export const processConfessionVerdict = inngest.createFunction(
 											'Discord rejected verdict failure follow-up',
 											'spectro.inngest.confession_verdict.failure_followup.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -273,9 +281,11 @@ export const processConfessionVerdict = inngest.createFunction(
 											'Discord rejected rejection log message edit',
 											'spectro.inngest.confession_verdict.log_message.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -343,8 +353,12 @@ export const processConfessionVerdict = inngest.createFunction(
 											logger.warn(
 												`Recovered Discord thread creation failure code ${error.code}.`,
 												'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
-												{ 'spectro.discord.error.code': error.code },
-												error,
+												{
+													attributes: {
+														'spectro.discord.error.code': error.code,
+													},
+													error,
+												},
 											);
 											if (pendingThread.parentMessageId !== null)
 												return {
@@ -366,8 +380,12 @@ export const processConfessionVerdict = inngest.createFunction(
 											logger.warn(
 												`Recovered Discord thread creation failure code ${error.code}.`,
 												'spectro.inngest.confession_verdict.thread_creation_failure_recovered.exception',
-												{ 'spectro.discord.error.code': error.code },
-												error,
+												{
+													attributes: {
+														'spectro.discord.error.code': error.code,
+													},
+													error,
+												},
 											);
 											return {
 												ok: false,
@@ -463,9 +481,11 @@ export const processConfessionVerdict = inngest.createFunction(
 											'Discord nonce validation failed while processing confession verdict',
 											'spectro.inngest.confession_verdict.discord_message.exception',
 											{
-												'spectro.discord.error.code': error.code,
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -475,8 +495,12 @@ export const processConfessionVerdict = inngest.createFunction(
 										logger.warn(
 											`Recovered Discord publish failure code ${error.code}.`,
 											'spectro.inngest.confession_verdict.discord_message_failure_recovered.exception',
-											{ 'spectro.discord.error.code': error.code },
-											error,
+											{
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error,
+											},
 										);
 										return getConfessionErrorMessage(code, {
 											label: confession.channel.label,
@@ -532,9 +556,11 @@ export const processConfessionVerdict = inngest.createFunction(
 											'Discord rejected approval log message edit',
 											'spectro.inngest.confession_verdict.log_message.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -588,9 +614,11 @@ export const processConfessionVerdict = inngest.createFunction(
 										'Discord rejected failed approval log message edit',
 										'spectro.inngest.confession_verdict.log_message.exception',
 										{
-											'spectro.discord.error.code': cause.code,
+											attributes: {
+												'spectro.discord.error.code': cause.code,
+											},
+											error: wrapped,
 										},
-										wrapped,
 									);
 									throw wrapped;
 								}
@@ -634,9 +662,11 @@ export const processConfessionVerdict = inngest.createFunction(
 										'Discord rejected approval failure follow-up',
 										'spectro.inngest.confession_verdict.failure_followup.exception',
 										{
-											'spectro.discord.error.code': cause.code,
+											attributes: {
+												'spectro.discord.error.code': cause.code,
+											},
+											error: wrapped,
 										},
-										wrapped,
 									);
 									throw wrapped;
 								}

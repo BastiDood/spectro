@@ -14,8 +14,13 @@ import {
 
 import { serializeErrorToException } from './exception.ts';
 
+export interface LogDetails {
+	attributes?: AnyValueMap;
+	error?: Error;
+}
+
 export class Logger {
-	#logger: OTelLogger;
+	readonly #logger: OTelLogger;
 
 	constructor(logger: OTelLogger) {
 		this.#logger = logger;
@@ -25,22 +30,45 @@ export class Logger {
 		return new Logger(logs.getLogger(name, version));
 	}
 
+	trace(body: string, eventName: string, details?: LogDetails) {
+		this.#logger.emit(Logger.#createLogRecord(SeverityNumber.TRACE, body, eventName, details));
+	}
+
+	debug(body: string, eventName: string, details?: LogDetails) {
+		this.#logger.emit(Logger.#createLogRecord(SeverityNumber.DEBUG, body, eventName, details));
+	}
+
+	info(body: string, eventName: string, details?: LogDetails) {
+		this.#logger.emit(Logger.#createLogRecord(SeverityNumber.INFO, body, eventName, details));
+	}
+
+	warn(body: string, eventName: string, details?: LogDetails) {
+		this.#logger.emit(Logger.#createLogRecord(SeverityNumber.WARN, body, eventName, details));
+	}
+
+	error(body: string, eventName: string, details?: LogDetails) {
+		this.#logger.emit(Logger.#createLogRecord(SeverityNumber.ERROR, body, eventName, details));
+	}
+
+	fatal(body: string, eventName: string, details?: LogDetails) {
+		this.#logger.emit(Logger.#createLogRecord(SeverityNumber.FATAL, body, eventName, details));
+	}
+
 	static #createLogRecord(
 		severityNumber: SeverityNumber,
 		body: string,
 		eventName: string,
-		attributes?: AnyValueMap,
-		error?: Error,
+		{ attributes, error }: LogDetails = {},
 	) {
 		const logRecord: LogRecord = {
 			severityNumber,
 			severityText: SeverityNumber[severityNumber],
 			body,
 			eventName,
-			attributes,
 		};
+		if (typeof attributes !== 'undefined') logRecord.attributes = attributes;
 		if (typeof error !== 'undefined') {
-			// The logger bundled by @vercel/otel reads exception attributes directly.
+			// The logger bundled by `@vercel/otel` reads exception attributes directly.
 			const { name, message, stack } = serializeErrorToException(error);
 			logRecord.attributes = {
 				...attributes,
@@ -51,41 +79,5 @@ export class Logger {
 				logRecord.attributes[ATTR_EXCEPTION_STACKTRACE] = stack;
 		}
 		return logRecord;
-	}
-
-	trace(body: string, eventName: string, attributes?: AnyValueMap, error?: Error) {
-		this.#logger.emit(
-			Logger.#createLogRecord(SeverityNumber.TRACE, body, eventName, attributes, error),
-		);
-	}
-
-	debug(body: string, eventName: string, attributes?: AnyValueMap, error?: Error) {
-		this.#logger.emit(
-			Logger.#createLogRecord(SeverityNumber.DEBUG, body, eventName, attributes, error),
-		);
-	}
-
-	info(body: string, eventName: string, attributes?: AnyValueMap, error?: Error) {
-		this.#logger.emit(
-			Logger.#createLogRecord(SeverityNumber.INFO, body, eventName, attributes, error),
-		);
-	}
-
-	warn(body: string, eventName: string, attributes?: AnyValueMap, error?: Error) {
-		this.#logger.emit(
-			Logger.#createLogRecord(SeverityNumber.WARN, body, eventName, attributes, error),
-		);
-	}
-
-	error(body: string, eventName: string, attributes?: AnyValueMap, error?: Error) {
-		this.#logger.emit(
-			Logger.#createLogRecord(SeverityNumber.ERROR, body, eventName, attributes, error),
-		);
-	}
-
-	fatal(body: string, eventName: string, attributes?: AnyValueMap, error?: Error) {
-		this.#logger.emit(
-			Logger.#createLogRecord(SeverityNumber.FATAL, body, eventName, attributes, error),
-		);
 	}
 }

@@ -19,10 +19,12 @@ class DiscordStepErrorMiddlewareError extends Middleware.BaseMiddleware {
 				'Discord rejected the request',
 				'spectro.inngest.step.discord_request.exception',
 				{
-					'spectro.discord.error.code': error.code,
-					'spectro.inngest.step.id': stepInfo.options.id,
+					attributes: {
+						'spectro.discord.error.code': error.code,
+						'spectro.inngest.step.id': stepInfo.options.id,
+					},
+					error,
 				},
-				error,
 			);
 	}
 }

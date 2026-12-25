@@ -18,8 +18,7 @@ export class UnexpectedApplicationCommandChatInputNameError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.command_chat_input.unexpected.exception',
-			{ 'spectro.discord.command.name': error.commandName },
-			error,
+			{ attributes: { 'spectro.discord.command.name': error.commandName }, error },
 		);
 		throw error;
 	}
@@ -37,8 +36,7 @@ export class UnexpectedApplicationCommandMessageNameError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.command_message.unexpected.exception',
-			{ 'spectro.discord.command.name': error.commandName },
-			error,
+			{ attributes: { 'spectro.discord.command.name': error.commandName }, error },
 		);
 		throw error;
 	}
@@ -56,8 +54,7 @@ export class UnexpectedApplicationCommandTypeError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.command_type.unexpected.exception',
-			{ 'spectro.discord.command.type': error.commandType },
-			error,
+			{ attributes: { 'spectro.discord.command.type': error.commandType }, error },
 		);
 		throw error;
 	}
@@ -75,8 +72,7 @@ export class UnexpectedSetupArgumentError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.setup_argument.unexpected.exception',
-			{ 'spectro.discord.setup_argument.name': error.argumentName },
-			error,
+			{ attributes: { 'spectro.discord.setup_argument.name': error.argumentName }, error },
 		);
 		throw error;
 	}
@@ -94,8 +90,7 @@ export class UnexpectedSetupOptionTypeError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.command_option_type.unexpected.exception',
-			{ 'spectro.discord.command_option.type': error.optionType },
-			error,
+			{ attributes: { 'spectro.discord.command_option.type': error.optionType }, error },
 		);
 		throw error;
 	}
@@ -113,8 +108,7 @@ export class UnexpectedDiscordErrorCodeError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.discord_error_code.unexpected.exception',
-			{ 'spectro.discord.error.code': error.code },
-			error,
+			{ attributes: { 'spectro.discord.error.code': error.code }, error },
 		);
 		throw error;
 	}
@@ -132,8 +126,10 @@ export class UnexpectedMessageComponentButtonStyleError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.message_component_button_style.unexpected.exception',
-			{ 'spectro.discord.message_component_button.style': error.style },
-			error,
+			{
+				attributes: { 'spectro.discord.message_component_button.style': error.style },
+				error,
+			},
 		);
 		throw error;
 	}
@@ -148,12 +144,10 @@ export class MalformedCustomIdFormatError extends Error {
 
 	static throwNew(key: string): never {
 		const error = new MalformedCustomIdFormatError(key);
-		logger.error(
-			error.message,
-			'spectro.discord.interaction.custom_id.malformed.exception',
-			{ 'spectro.discord.custom_id.key': error.key },
+		logger.error(error.message, 'spectro.discord.interaction.custom_id.malformed.exception', {
+			attributes: { 'spectro.discord.custom_id.key': error.key },
 			error,
-		);
+		});
 		throw error;
 	}
 }

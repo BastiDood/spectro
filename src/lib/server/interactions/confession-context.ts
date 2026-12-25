@@ -62,8 +62,7 @@ export class UnsupportedConfessionChannelError extends Error {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.confession_channel.unsupported.exception',
-			{ 'spectro.discord.channel.type': error.channelType },
-			error,
+			{ attributes: { 'spectro.discord.channel.type': error.channelType }, error },
 		);
 		throw error;
 	}

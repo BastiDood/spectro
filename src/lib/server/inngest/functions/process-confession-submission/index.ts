@@ -142,9 +142,11 @@ export const processConfessionSubmission = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -316,8 +318,12 @@ export const processConfessionSubmission = inngest.createFunction(
 										logger.warn(
 											`Recovered Discord thread creation failure code ${error.code}.`,
 											'spectro.inngest.confession_submission.thread_creation_failure_recovered.exception',
-											{ 'spectro.discord.error.code': error.code },
-											error,
+											{
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error,
+											},
 										);
 										return data.mode === 'new-thread-reply'
 											? {
@@ -340,8 +346,12 @@ export const processConfessionSubmission = inngest.createFunction(
 										logger.warn(
 											`Recovered Discord thread creation failure code ${error.code}.`,
 											'spectro.inngest.confession_submission.thread_creation_failure_recovered.exception',
-											{ 'spectro.discord.error.code': error.code },
-											error,
+											{
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error,
+											},
 										);
 										return {
 											ok: false,
@@ -388,9 +398,11 @@ export const processConfessionSubmission = inngest.createFunction(
 												'Discord rejected original interaction response edit',
 												'spectro.inngest.confession_submission.interaction_response.exception',
 												{
-													'spectro.discord.error.code': cause.code,
+													attributes: {
+														'spectro.discord.error.code': cause.code,
+													},
+													error: wrapped,
 												},
-												wrapped,
 											);
 											throw wrapped;
 										}
@@ -476,9 +488,11 @@ export const processConfessionSubmission = inngest.createFunction(
 											'Discord nonce validation failed while processing confession submission',
 											'spectro.inngest.confession_submission.discord_message.exception',
 											{
-												'spectro.discord.error.code': error.code,
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -486,8 +500,12 @@ export const processConfessionSubmission = inngest.createFunction(
 										logger.warn(
 											`Recovered Discord log-channel failure code ${error.code}.`,
 											'spectro.inngest.confession_submission.log_channel_failure_recovered.exception',
-											{ 'spectro.discord.error.code': error.code },
-											error,
+											{
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error,
+											},
 										);
 										return {
 											logged: false,
@@ -507,8 +525,12 @@ export const processConfessionSubmission = inngest.createFunction(
 										logger.warn(
 											`Recovered Discord log-message failure code ${error.code}.`,
 											'spectro.inngest.confession_submission.log_message_failure_recovered.exception',
-											{ 'spectro.discord.error.code': error.code },
-											error,
+											{
+												attributes: {
+													'spectro.discord.error.code': error.code,
+												},
+												error,
+											},
 										);
 										return {
 											logged: false,
@@ -588,9 +610,11 @@ export const processConfessionSubmission = inngest.createFunction(
 										'Discord nonce validation failed while processing confession submission',
 										'spectro.inngest.confession_submission.discord_message.exception',
 										{
-											'spectro.discord.error.code': error.code,
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error: wrapped,
 										},
-										wrapped,
 									);
 									throw wrapped;
 								}
@@ -598,8 +622,12 @@ export const processConfessionSubmission = inngest.createFunction(
 									logger.warn(
 										`Recovered Discord log-channel failure code ${error.code}.`,
 										'spectro.inngest.confession_submission.log_channel_failure_recovered.exception',
-										{ 'spectro.discord.error.code': error.code },
-										error,
+										{
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error,
+										},
 									);
 									return {
 										logged: false,
@@ -618,8 +646,12 @@ export const processConfessionSubmission = inngest.createFunction(
 									logger.warn(
 										`Recovered Discord log-message failure code ${error.code}.`,
 										'spectro.inngest.confession_submission.log_message_failure_recovered.exception',
-										{ 'spectro.discord.error.code': error.code },
-										error,
+										{
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error,
+										},
 									);
 									return {
 										logged: false,
@@ -652,8 +684,10 @@ export const processConfessionSubmission = inngest.createFunction(
 							'Durable attachment was not found after log upload',
 							'spectro.inngest.confession_submission.durable_attachment_missing',
 							{
-								'spectro.confession.internal.id': preparedConfession.internalId,
-								'spectro.attachment.id': uploadedAttachment.id,
+								attributes: {
+									'spectro.confession.internal.id': preparedConfession.internalId,
+									'spectro.attachment.id': uploadedAttachment.id,
+								},
 							},
 						);
 						throw error;
@@ -708,9 +742,11 @@ export const processConfessionSubmission = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -775,9 +811,11 @@ export const processConfessionSubmission = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}
@@ -829,9 +867,11 @@ export const processConfessionSubmission = inngest.createFunction(
 										'Discord nonce validation failed while processing confession submission',
 										'spectro.inngest.confession_submission.discord_message.exception',
 										{
-											'spectro.discord.error.code': error.code,
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error: wrapped,
 										},
-										wrapped,
 									);
 									throw wrapped;
 								}
@@ -841,8 +881,12 @@ export const processConfessionSubmission = inngest.createFunction(
 									logger.warn(
 										`Recovered Discord publish failure code ${error.code}.`,
 										'spectro.inngest.confession_submission.publish_failure_recovered.exception',
-										{ 'spectro.discord.error.code': error.code },
-										error,
+										{
+											attributes: {
+												'spectro.discord.error.code': error.code,
+											},
+											error,
+										},
 									);
 									return getConfessionErrorMessage(code, {
 										label: publicConfession.channel.label,
@@ -894,9 +938,11 @@ export const processConfessionSubmission = inngest.createFunction(
 											'Discord rejected original interaction response edit',
 											'spectro.inngest.confession_submission.interaction_response.exception',
 											{
-												'spectro.discord.error.code': cause.code,
+												attributes: {
+													'spectro.discord.error.code': cause.code,
+												},
+												error: wrapped,
 											},
-											wrapped,
 										);
 										throw wrapped;
 									}

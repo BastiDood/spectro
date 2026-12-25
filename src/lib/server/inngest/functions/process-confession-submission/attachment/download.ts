@@ -24,8 +24,7 @@ export class BadDownloadResponseError extends Error {
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_submission.attachment_download_failed.exception',
-			void 0,
-			error,
+			{ error },
 		);
 		throw error;
 	}
@@ -43,8 +42,7 @@ export class MissingBodyError extends NonRetriableError {
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_submission.attachment_body_missing.exception',
-			void 0,
-			error,
+			{ error },
 		);
 		throw error;
 	}
@@ -68,15 +66,16 @@ export class MissingContentLengthHeaderError extends NonRetriableError {
 			logger.error(
 				error.message,
 				'spectro.inngest.confession_submission.attachment_content_length_missing.exception',
-				void 0,
-				error,
+				{ error },
 			);
 		else
 			logger.error(
 				error.message,
 				'spectro.inngest.confession_submission.attachment_content_length_malformed.exception',
-				{ 'spectro.attachment.content_length': boundedContentLength },
-				error,
+				{
+					attributes: { 'spectro.attachment.content_length': boundedContentLength },
+					error,
+				},
 			);
 		throw error;
 	}
@@ -98,10 +97,12 @@ export class AttachmentTooLargeError extends NonRetriableError {
 			error.message,
 			'spectro.inngest.confession_submission.attachment_too_large.exception',
 			{
-				'spectro.attachment.maximum_size_bytes': maxBytes,
-				'spectro.attachment.content_length_bytes': contentLength,
+				attributes: {
+					'spectro.attachment.maximum_size_bytes': maxBytes,
+					'spectro.attachment.content_length_bytes': contentLength,
+				},
+				error,
 			},
-			error,
 		);
 		throw error;
 	}

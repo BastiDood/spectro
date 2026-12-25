@@ -18,8 +18,7 @@ export class MissingVerdictDispatchConfessionError extends NonRetriableError {
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_verdict.dispatch_confession_missing.exception',
-			{ 'spectro.confession.internal.id': error.internalId },
-			error,
+			{ attributes: { 'spectro.confession.internal.id': error.internalId }, error },
 		);
 		throw error;
 	}
@@ -37,8 +36,7 @@ export class UnavailableApprovedThreadDestinationError extends NonRetriableError
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_verdict.approved_thread_destination_unavailable.exception',
-			{ 'spectro.confession.id': error.confessionId },
-			error,
+			{ attributes: { 'spectro.confession.id': error.confessionId }, error },
 		);
 		throw error;
 	}
@@ -64,9 +62,11 @@ export class DisabledChannelConfessError extends ConfessionVerdictError {
 			error.message,
 			'spectro.inngest.confession_verdict.channel_disabled.exception',
 			{
-				'spectro.channel.disabled_at': error.disabledAt,
+				attributes: {
+					'spectro.channel.disabled_at': error.disabledAt,
+				},
+				error,
 			},
-			error,
 		);
 		throw error;
 	}
@@ -88,9 +88,11 @@ export class AlreadyApprovedApprovalError extends ConfessionVerdictError {
 			error.message,
 			'spectro.inngest.confession_verdict.already_approved.exception',
 			{
-				'spectro.confession.approved_at': error.approvedAt,
+				attributes: {
+					'spectro.confession.approved_at': error.approvedAt,
+				},
+				error,
 			},
-			error,
 		);
 		throw error;
 	}
@@ -110,8 +112,7 @@ export class MissingDurableAttachmentApprovalError extends ConfessionVerdictErro
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_verdict.durable_attachment_missing.exception',
-			void 0,
-			error,
+			{ error },
 		);
 		throw error;
 	}

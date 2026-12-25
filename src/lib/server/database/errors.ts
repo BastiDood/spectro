@@ -12,21 +12,16 @@ export class UnexpectedRowCountDatabaseError extends Error {
 	static throwNew(count?: number): never {
 		const error = new UnexpectedRowCountDatabaseError(count);
 		if (typeof count === 'undefined')
-			logger.error(
-				error.message,
-				'spectro.database.row_count_unexpected.exception',
-				void 0,
+			logger.error(error.message, 'spectro.database.row_count_unexpected.exception', {
 				error,
-			);
+			});
 		else
-			logger.error(
-				error.message,
-				'spectro.database.row_count_unexpected.exception',
-				{
+			logger.error(error.message, 'spectro.database.row_count_unexpected.exception', {
+				attributes: {
 					'spectro.database.affected_row_count': count,
 				},
 				error,
-			);
+			});
 		throw error;
 	}
 }

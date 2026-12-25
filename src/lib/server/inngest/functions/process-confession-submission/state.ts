@@ -24,8 +24,7 @@ export class InvalidSubmissionChannelStateError extends NonRetriableError {
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_submission.channel_invalid.exception',
-			{ 'spectro.channel.id': error.channelId },
-			error,
+			{ attributes: { 'spectro.channel.id': error.channelId }, error },
 		);
 		throw error;
 	}
@@ -43,8 +42,7 @@ export class InvalidUploadedAttachmentStateError extends NonRetriableError {
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_submission.uploaded_attachment_invalid.exception',
-			{ 'spectro.attachment.id': error.attachmentId },
-			error,
+			{ attributes: { 'spectro.attachment.id': error.attachmentId }, error },
 		);
 		throw error;
 	}

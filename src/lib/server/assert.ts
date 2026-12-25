@@ -12,7 +12,7 @@ export class UnreachableCodeError extends Error {
 
 	static throwNew(): never {
 		const error = new UnreachableCodeError();
-		logger.error(error.message, 'spectro.assertion.unreachable_code.exception', void 0, error);
+		logger.error(error.message, 'spectro.assertion.unreachable_code.exception', { error });
 		throw error;
 	}
 }
@@ -26,7 +26,7 @@ export class AssertionError extends Error {
 
 	static throwNew(message?: string): never {
 		const error = new AssertionError(message);
-		logger.error(error.message, 'spectro.assertion.failed.exception', void 0, error);
+		logger.error(error.message, 'spectro.assertion.failed.exception', { error });
 		throw error;
 	}
 }

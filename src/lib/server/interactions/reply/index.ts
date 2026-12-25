@@ -46,10 +46,12 @@ class ReplyChannelMismatchError extends ReplyModalError {
 			error.message,
 			'spectro.discord.interaction.reply_modal.channel_mismatch.exception',
 			{
-				'spectro.discord.channel.id': error.channelId,
-				'spectro.discord.target_channel.id': error.targetChannelId,
+				attributes: {
+					'spectro.discord.channel.id': error.channelId,
+					'spectro.discord.target_channel.id': error.targetChannelId,
+				},
+				error,
 			},
-			error,
 		);
 		throw error;
 	}
@@ -75,8 +77,7 @@ class MissingReplyPermissionError extends ReplyModalError {
 		logger.error(
 			error.message,
 			'spectro.discord.interaction.reply_modal.permission_missing.exception',
-			{ 'spectro.discord.permission.type': error.type },
-			error,
+			{ attributes: { 'spectro.discord.permission.type': error.type }, error },
 		);
 		throw error;
 	}
@@ -151,8 +152,7 @@ export function handleReplyModal(
 			logger.warn(
 				'Reply modal failure returned to the user',
 				'spectro.discord.interaction.reply_modal.failure_recovered.exception',
-				void 0,
-				error,
+				{ error },
 			);
 			return {
 				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,

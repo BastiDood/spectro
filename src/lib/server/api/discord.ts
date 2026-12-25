@@ -300,7 +300,7 @@ export class DiscordClient {
 				logger.warn(
 					'Original interaction response webhook is already gone',
 					'spectro.discord.api.interaction_response_missing',
-					{ 'spectro.discord.error.code': code },
+					{ attributes: { 'spectro.discord.error.code': code } },
 				);
 				return;
 			}
