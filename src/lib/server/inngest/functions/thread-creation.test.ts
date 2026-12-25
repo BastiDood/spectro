@@ -7,6 +7,7 @@ import {
 	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
 	ERROR_THREAD_LOCKED,
 	ERROR_UNKNOWN_CHANNEL,
+	ERROR_UNKNOWN_MESSAGE,
 	ERROR_UNKNOWN_WEBHOOK,
 } from '#lib/server/models/discord/errors.ts';
 
@@ -36,6 +37,10 @@ describe(recoverThreadCreation, () => {
 		{
 			code: ERROR_UNKNOWN_CHANNEL,
 			reason: 'the channel for the Discord thread no longer exists',
+		},
+		{
+			code: ERROR_UNKNOWN_MESSAGE,
+			reason: 'the message for the Discord thread no longer exists',
 		},
 		{
 			code: ERROR_MISSING_ACCESS,

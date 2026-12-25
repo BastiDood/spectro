@@ -60,6 +60,13 @@ export type LogPayloadMode =
 	| VerdictApprovedLogPayload
 	| VerdictDeletedLogPayload;
 
+export interface SerializedThread {
+	/** The title that the author submitted. */
+	title: string;
+	/** The Discord thread, or `null` until Spectro creates it. */
+	threadId: string | null;
+}
+
 export interface SerializedAttachment {
 	id: string;
 	filename: string;
@@ -95,14 +102,10 @@ interface LogPayloadInputChannel extends ConfessionPayloadInputChannel {
 
 interface LogPayloadInput extends ConfessionPayloadInput {
 	channelId: string;
-	pendingThreadTitle: string | null;
 	publishChannelId: string;
 	authorId: string;
 	channel: LogPayloadInputChannel;
-	thread: {
-		id: string;
-		title: string;
-	} | null;
+	thread: SerializedThread | null;
 }
 
 /** Create a confession message payload for the public confession channel */
@@ -163,7 +166,6 @@ export function createLogPayload(
 		publishChannelId,
 		parentMessageId,
 		channel,
-		pendingThreadTitle,
 		createdAt,
 		confessionId,
 		content,
@@ -190,7 +192,7 @@ export function createLogPayload(
 			break;
 	}
 
-	if (thread !== null) {
+	if (thread !== null && thread.threadId !== null) {
 		fields.push({ name: 'Parent Channel', value: `<#${channelId}>`, inline: true });
 	}
 
@@ -203,9 +205,8 @@ export function createLogPayload(
 		});
 	}
 
-	const threadTitle = thread?.title ?? pendingThreadTitle;
-	if (threadTitle !== null) {
-		fields.push({ name: 'Thread Title', value: threadTitle, inline: true });
+	if (thread !== null) {
+		fields.push({ name: 'Thread Title', value: thread.title, inline: true });
 	}
 
 	const ephemeralAttachment = deserializeAttachment(attachment);

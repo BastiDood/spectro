@@ -23,12 +23,7 @@ const CONFESSION = {
 	attachment: null,
 };
 
-const THREAD = {
-	id: 500n,
-	title: 'Requested title',
-	parentMessageId: null,
-	approvedThreadId: 600n,
-};
+const THREAD = { title: 'Requested title', threadId: 600n };
 
 const ATTACHMENT = {
 	id: 700n,
@@ -54,7 +49,6 @@ describe(createResendConfessionState, () => {
 		).toMatchObject({
 			channelId: '100',
 			publishChannelId: '100',
-			pendingThreadTitle: null,
 			thread: null,
 		});
 	});
@@ -69,8 +63,7 @@ describe(createResendConfessionState, () => {
 		).toMatchObject({
 			channelId: '100',
 			publishChannelId: '600',
-			pendingChannelThreadId: '500',
-			thread: { id: '600', title: 'Requested title' },
+			thread: { title: 'Requested title', threadId: '600' },
 		});
 	});
 
@@ -100,7 +93,7 @@ describe(createResendConfessionState, () => {
 		},
 		{
 			scenario: 'a thread that Discord never created',
-			confession: { ...CONFESSION, thread: { ...THREAD, approvedThreadId: null } },
+			confession: { ...CONFESSION, thread: { ...THREAD, threadId: null } },
 			reason: 'pending thread destination',
 		},
 		{
@@ -145,8 +138,6 @@ describe(describeFailedResend, () => {
 		const confession = {
 			confessionId: '42',
 			channelId: '100',
-			pendingChannelThreadId: null,
-			pendingThreadTitle: null,
 			publishChannelId: '100',
 			authorId: '200',
 			content: 'hello world',

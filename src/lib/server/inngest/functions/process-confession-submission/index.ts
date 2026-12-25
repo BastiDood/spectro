@@ -1,11 +1,9 @@
-import { NonRetriableError } from 'inngest';
-
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import type { Database } from '#lib/server/database/models/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import { createConfessionPayload } from '#lib/server/inngest/functions/confession-payload.ts';
+import { saveDiscordThread } from '#lib/server/inngest/functions/confession-thread.ts';
 import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
 import { resetLogChannel } from '#lib/server/inngest/functions/log-channel.ts';
 import {
@@ -20,7 +18,6 @@ import { logConfession } from './log.ts';
 import {
 	createConfessionSubmission,
 	discardConfession,
-	loadApprovedThreadTitle,
 	loadConfessionSubmissionChannel,
 	upsertDurableAttachmentData,
 } from './query.ts';
@@ -31,7 +28,7 @@ import {
 	describeDiscardedSubmission,
 	findSubmissionRefusal,
 	moveToThread,
-	needsDiscordThread,
+	planSubmissionThread,
 	resolveApprovedAt,
 	resolveSubmissionDestination,
 	type SerializedConfessionForProcess,
@@ -124,35 +121,27 @@ export const processConfessionSubmission = inngest.createFunction(
 					return serializeCreatedConfession(data, {
 						createdAt,
 						channel,
-						parentMessageId: destination.parentMessageId,
+						...destination,
 						...created,
 					});
 				},
 			);
 
 			let preparedConfession = createdConfession;
-			if (needsDiscordThread(createdConfession)) {
+			const plannedThread = planSubmissionThread(createdConfession);
+			if (plannedThread !== null) {
 				const threadResult = await step.run(
 					{ id: 'create-discord-thread', name: 'Create Discord Thread' },
-					async () => {
-						// Existing threads are already approved, so only new threads reach this step.
-						if (data.mode === 'message') {
-							throw new NonRetriableError('message submission cannot create thread');
-						}
-						return await createConfessionThread(
+					async () =>
+						await createConfessionThread(
 							{
 								discord: DiscordClient.ENV,
 								logger,
 								eventName:
 									'spectro.inngest.confession_submission.thread_creation_failure_recovered.exception',
 							},
-							{
-								channelId: data.channelId,
-								parentMessageId: createdConfession.parentMessageId,
-								title: data.threadTitle,
-							},
-						);
-					},
+							plannedThread,
+						),
 				);
 
 				if (!threadResult.ok) {
@@ -178,28 +167,19 @@ export const processConfessionSubmission = inngest.createFunction(
 					return;
 				}
 
-				const threadId = await step.run(
-					{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
+				const { threadId } = threadResult;
+				await step.run(
+					{ id: 'save-discord-thread', name: 'Save Discord Thread' },
 					async () => {
-						const { threadId } = await db.transaction(
-							async tx =>
-								await resolveApprovedChannelThread(tx, {
-									threadId: BigInt(threadResult.threadId),
-									confessionInternalId: BigInt(createdConfession.internalId),
-								}),
-							{ isolationLevel: 'read committed' },
+						await saveDiscordThread(
+							db,
+							BigInt(createdConfession.internalId),
+							BigInt(threadId),
 						);
-						return threadId.toString();
 					},
 				);
 
-				const title = await step.run(
-					{ id: 'load-approved-thread-title', name: 'Load Approved Thread Title' },
-					async () =>
-						await loadApprovedThreadTitle(db, BigInt(data.channelId), BigInt(threadId)),
-				);
-
-				preparedConfession = moveToThread(createdConfession, { id: threadId, title });
+				preparedConfession = moveToThread(createdConfession, plannedThread.title, threadId);
 			}
 
 			const logResult = await step.run(

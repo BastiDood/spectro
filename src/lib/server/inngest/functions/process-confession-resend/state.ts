@@ -1,16 +1,18 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
+import type {
+	SerializedAttachment,
+	SerializedThread,
+} from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	type ConfessionRecord,
 	serializeAttachmentRecord,
+	serializeThreadRecord,
 } from '#lib/server/inngest/functions/confession-record.ts';
 import { ATTACH_FILES } from '#lib/server/models/discord/permission.ts';
 
 export interface SerializedConfessionForResend {
 	confessionId: string;
 	channelId: string;
-	pendingChannelThreadId: string | null;
-	pendingThreadTitle: string | null;
 	publishChannelId: string;
 	authorId: string;
 	content: string;
@@ -22,10 +24,7 @@ export interface SerializedConfessionForResend {
 		color: string | null;
 		logChannelId: string;
 	};
-	thread: {
-		id: string;
-		title: string;
-	} | null;
+	thread: SerializedThread | null;
 	attachment: SerializedAttachment | null;
 }
 
@@ -55,18 +54,13 @@ export function createResendConfessionState(
 
 	const channelId = confession.channelId.toString();
 	let publishChannelId = channelId;
-	let pendingChannelThreadId: string | null = null;
-	let pendingThreadTitle: string | null = null;
-	let thread: SerializedConfessionForResend['thread'] = null;
+	let thread: SerializedThread | null = null;
 	if (confession.thread !== null) {
-		const { id, title, approvedThreadId } = confession.thread;
-		if (approvedThreadId === null) {
+		thread = serializeThreadRecord(confession.thread);
+		if (thread.threadId === null) {
 			return `Confession #${confessionId} is associated with a pending thread destination that is not publishable yet.`;
 		}
-		publishChannelId = approvedThreadId.toString();
-		pendingChannelThreadId = id.toString();
-		pendingThreadTitle = title;
-		thread = { id: publishChannelId, title };
+		publishChannelId = thread.threadId;
 	}
 
 	let attachment: SerializedAttachment | null = null;
@@ -86,8 +80,6 @@ export function createResendConfessionState(
 	return {
 		confessionId: confession.confessionId.toString(),
 		channelId,
-		pendingChannelThreadId,
-		pendingThreadTitle,
 		publishChannelId,
 		authorId: confession.authorId.toString(),
 		content: confession.content,

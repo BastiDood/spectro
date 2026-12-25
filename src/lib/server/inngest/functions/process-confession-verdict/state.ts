@@ -1,11 +1,15 @@
 import { NonRetriableError } from 'inngest';
 
 import { AssertionError } from '#lib/server/assert.ts';
-import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
+import type {
+	SerializedAttachment,
+	SerializedThread,
+} from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	type ConfessionRecord,
 	type DurableAttachmentRecord,
 	serializeAttachmentRecord,
+	serializeThreadRecord,
 } from '#lib/server/inngest/functions/confession-record.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
@@ -174,14 +178,15 @@ export function planThread({
 	channel: { label },
 	channelId,
 	confessionId,
+	parentMessageId,
 	thread,
 }: ConfessionRecord): PlannedThread | null {
-	return thread?.approvedThreadId === null
+	return thread?.threadId === null
 		? {
 				label,
 				confessionId: confessionId.toString(),
 				channelId: channelId.toString(),
-				parentMessageId: thread.parentMessageId?.toString() ?? null,
+				parentMessageId: parentMessageId?.toString() ?? null,
 				title: thread.title,
 			}
 		: null;
@@ -194,7 +199,7 @@ export function describePendingApproval(
 	return `${label} #${confessionId} is still pending because ${reason}. Please fix this, then approve it again.`;
 }
 
-export interface ConfessionVerdictLogConfession {
+export interface SerializedVerdictConfession {
 	confessionId: string;
 	channelId: string;
 	publishChannelId: string;
@@ -202,61 +207,12 @@ export interface ConfessionVerdictLogConfession {
 	content: string;
 	createdAt: string;
 	parentMessageId: string | null;
-	pendingThreadTitle: string | null;
 	channel: {
 		guildId: string;
 		label: string;
 		color: string | null;
 	};
-	thread: {
-		id: string;
-		title: string;
-	} | null;
-	attachment: SerializedAttachment | null;
-}
-
-interface LoadedPendingThread {
-	id: string;
-	title: string;
-	parentMessageId: string | null;
-	approvedThreadId: string | null;
-}
-
-export interface LoadedApprovedConfession {
-	confessionId: string;
-	channelId: string;
-	authorId: string;
-	content: string;
-	createdAt: string;
-	parentMessageId: string | null;
-	channel: {
-		guildId: string;
-		label: string;
-		color: string | null;
-	};
-	pendingThread: LoadedPendingThread | null;
-	attachment: SerializedAttachment | null;
-}
-
-export interface ApprovedConfession {
-	confessionId: string;
-	channelId: string;
-	pendingChannelThreadId: string | null;
-	publishChannelId: string;
-	authorId: string;
-	content: string;
-	createdAt: string;
-	parentMessageId: string | null;
-	pendingThreadTitle: string | null;
-	channel: {
-		guildId: string;
-		label: string;
-		color: string | null;
-	};
-	thread: {
-		id: string;
-		title: string;
-	} | null;
+	thread: SerializedThread | null;
 	attachment: SerializedAttachment | null;
 }
 
@@ -277,7 +233,34 @@ export function requireDurableAttachment({
 	);
 }
 
-export function serializeLoadedApprovedConfession({
+/** @throws {UnavailableApprovedThreadDestinationError} If an approved confession still has no Discord thread. */
+export function serializeApprovedConfession(confession: ApprovedConfessionRecord) {
+	const { confessionId, thread } = confession;
+	if (thread?.threadId === null) {
+		UnavailableApprovedThreadDestinationError.throwNew(confessionId.toString());
+	}
+	return serializeVerdictConfession(confession);
+}
+
+/** The attachment of a legacy confession that has no durable copy, or `null`. */
+export function findLostAttachmentId({ attachment }: Pick<ConfessionRecord, 'attachment'>) {
+	return attachment?.durable === null ? attachment.id : null;
+}
+
+/** Prepares the log message of a deleted confession. A lost attachment is omitted. */
+export function serializeDeletedLogConfession(
+	{ attachment, ...confession }: ConfessionRecord,
+	deletedAt: Date,
+) {
+	return serializeVerdictConfession({
+		...confession,
+		createdAt: deletedAt,
+		attachment: attachment?.durable ?? null,
+	});
+}
+
+/** Serializes a confession that publishes to its thread, or to its channel if it has none. */
+function serializeVerdictConfession({
 	attachment,
 	authorId,
 	channel,
@@ -287,10 +270,13 @@ export function serializeLoadedApprovedConfession({
 	createdAt,
 	parentMessageId,
 	thread,
-}: ApprovedConfessionRecord): LoadedApprovedConfession {
+}: ApprovedConfessionRecord): SerializedVerdictConfession {
+	const serializedChannelId = channelId.toString();
+	const serializedThread = thread === null ? null : serializeThreadRecord(thread);
 	return {
 		confessionId: confessionId.toString(),
-		channelId: channelId.toString(),
+		channelId: serializedChannelId,
+		publishChannelId: serializedThread?.threadId ?? serializedChannelId,
 		authorId: authorId.toString(),
 		content,
 		createdAt: createdAt.toISOString(),
@@ -300,97 +286,7 @@ export function serializeLoadedApprovedConfession({
 			label: channel.label,
 			color: channel.color,
 		},
-		pendingThread:
-			thread === null
-				? null
-				: {
-						id: thread.id.toString(),
-						title: thread.title,
-						parentMessageId: thread.parentMessageId?.toString() ?? null,
-						approvedThreadId: thread.approvedThreadId?.toString() ?? null,
-					},
+		thread: serializedThread,
 		attachment: attachment === null ? null : serializeAttachmentRecord(attachment),
-	};
-}
-
-/** The thread that Discord must create before the confession can be published, or `null`. */
-export function findUncreatedThread({
-	pendingThread,
-}: Pick<LoadedApprovedConfession, 'pendingThread'>) {
-	return pendingThread?.approvedThreadId === null ? pendingThread : null;
-}
-
-/** Publishes the confession to its thread, or to the channel if it has none. */
-export function createApprovedConfession(
-	{ pendingThread, ...confession }: LoadedApprovedConfession,
-	approvedThreadId: string | null,
-): ApprovedConfession {
-	let pendingChannelThreadId: string | null = null;
-	let pendingThreadTitle: string | null = null;
-	let thread: ApprovedConfession['thread'] = null;
-	if (pendingThread !== null) {
-		pendingChannelThreadId = pendingThread.id;
-		pendingThreadTitle = pendingThread.title;
-		if (approvedThreadId !== null) {
-			thread = { id: approvedThreadId, title: pendingThread.title };
-		}
-	}
-
-	return {
-		...confession,
-		pendingChannelThreadId,
-		publishChannelId: approvedThreadId ?? confession.channelId,
-		pendingThreadTitle,
-		thread,
-	};
-}
-
-/** The attachment of a legacy confession that has no durable copy, or `null`. */
-export function findLostAttachmentId({ attachment }: Pick<ConfessionRecord, 'attachment'>) {
-	return attachment?.durable === null ? attachment.id : null;
-}
-
-export function serializeDeletedLogConfession(
-	{
-		attachment,
-		authorId,
-		channel,
-		channelId,
-		confessionId,
-		content,
-		parentMessageId,
-		thread: requestedThread,
-	}: ConfessionRecord,
-	createdAt: Date,
-): ConfessionVerdictLogConfession {
-	let publishChannelId = channelId.toString();
-	let pendingThreadTitle: string | null = null;
-	let thread: ConfessionVerdictLogConfession['thread'] = null;
-	if (requestedThread !== null) {
-		const { title, approvedThreadId } = requestedThread;
-		pendingThreadTitle = title;
-		if (approvedThreadId !== null) {
-			publishChannelId = approvedThreadId.toString();
-			thread = { id: publishChannelId, title };
-		}
-	}
-
-	const durable = attachment?.durable ?? null;
-	return {
-		confessionId: confessionId.toString(),
-		channelId: channelId.toString(),
-		publishChannelId,
-		authorId: authorId.toString(),
-		content,
-		createdAt: createdAt.toISOString(),
-		parentMessageId: parentMessageId?.toString() ?? null,
-		pendingThreadTitle,
-		channel: {
-			guildId: channel.guildId.toString(),
-			label: channel.label,
-			color: channel.color,
-		},
-		thread,
-		attachment: durable === null ? null : serializeAttachmentRecord(durable),
 	};
 }

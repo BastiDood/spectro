@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import type { Database } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
+import { saveDiscordThread } from '#lib/server/inngest/functions/confession-thread.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -15,6 +16,7 @@ import {
 	findLostAttachmentId,
 	planThread,
 	serializeDeletedLogConfession,
+	UnavailableApprovedThreadDestinationError,
 } from './state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict';
@@ -54,11 +56,13 @@ interface VerdictSubmission {
 	internalId: bigint;
 	moderatorId: string;
 	verdict: ConfessionVerdict;
+	/** The Discord thread that was created for this approval, or `null` if it needs none. */
+	createdThreadId: bigint | null;
 }
 
 export async function submitConfessionVerdict(
 	db: Database,
-	{ timestamp, internalId, moderatorId, verdict }: VerdictSubmission,
+	{ timestamp, internalId, moderatorId, verdict, createdThreadId }: VerdictSubmission,
 ) {
 	return await tracer.asyncSpan('submit-verdict', async span => {
 		span.setAttributes({
@@ -88,6 +92,16 @@ export async function submitConfessionVerdict(
 
 				switch (verdict) {
 					case 'approve': {
+						// Approve and save the thread together, so that an approved confession can always publish.
+						if (confession.thread?.threadId === null) {
+							if (createdThreadId === null) {
+								UnavailableApprovedThreadDestinationError.throwNew(
+									confession.confessionId.toString(),
+								);
+							}
+							await saveDiscordThread(tx, internalId, createdThreadId);
+						}
+
 						const { rowCount } = await tx
 							.update(schema.confession)
 							.set({ approvedAt: timestamp })

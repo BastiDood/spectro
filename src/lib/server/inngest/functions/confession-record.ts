@@ -2,7 +2,10 @@ import { aliasedTable, eq } from 'drizzle-orm';
 
 import type { Interface } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
-import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
+import type {
+	SerializedAttachment,
+	SerializedThread,
+} from '#lib/server/inngest/functions/confession-payload.ts';
 
 export interface DurableAttachmentRecord {
 	id: bigint;
@@ -21,12 +24,10 @@ interface AttachmentRecord {
 }
 
 interface ThreadRecord {
-	id: bigint;
-	/** The title that this confession requested, which can differ from the title of the approved thread. */
+	/** The title that the author submitted. */
 	title: string;
-	parentMessageId: bigint | null;
-	/** The Discord thread, or `null` until a moderator approves a confession for it. */
-	approvedThreadId: bigint | null;
+	/** The Discord thread, or `null` until Spectro creates it. */
+	threadId: bigint | null;
 }
 
 interface ChannelRecord {
@@ -56,40 +57,6 @@ export const confession = aliasedTable(schema.confession, 'confession');
 type ConfessionRow = Awaited<ReturnType<typeof selectConfession>>[number];
 /** Selects confessions with their channel, thread, and attachment. Callers add the filter and the lock. */
 export function selectConfession(db: Interface) {
-	// Every title belongs to a pending thread, so join them first. A confession then has both or neither.
-	const requestedThread = db
-		.select({
-			id: schema.pendingChannelThread.id,
-			title: schema.pendingChannelThreadTitle.title,
-			parentMessageId: schema.pendingChannelThread.parentMessageId,
-			confessionInternalId: schema.pendingChannelThreadTitle.confessionInternalId,
-		})
-		.from(schema.pendingChannelThreadTitle)
-		.innerJoin(
-			schema.pendingChannelThread,
-			eq(
-				schema.pendingChannelThreadTitle.pendingChannelThreadId,
-				schema.pendingChannelThread.id,
-			),
-		)
-		.as('requested_thread');
-
-	const approvedTitle = aliasedTable(schema.pendingChannelThreadTitle, 'approved_title');
-	const approvedThread = db
-		.select({
-			pendingChannelThreadId: approvedTitle.pendingChannelThreadId,
-			threadId: schema.approvedChannelThread.threadId,
-		})
-		.from(schema.approvedChannelThread)
-		.innerJoin(
-			approvedTitle,
-			eq(
-				schema.approvedChannelThread.confessionInternalId,
-				approvedTitle.confessionInternalId,
-			),
-		)
-		.as('approved_thread');
-
 	// Drizzle returns `null` for a joined group when its first column is null, so each group starts with a required column.
 	return db
 		.select({
@@ -107,12 +74,10 @@ export function selectConfession(db: Interface) {
 				label: schema.channel.label,
 				color: schema.channel.color,
 			},
-			requestedThread: {
-				id: requestedThread.id,
-				title: requestedThread.title,
-				parentMessageId: requestedThread.parentMessageId,
+			thread: {
+				title: schema.confessionThread.title,
+				threadId: schema.confessionThread.threadId,
 			},
-			approvedThread: { threadId: approvedThread.threadId },
 			attachment: { id: schema.ephemeralAttachment.id },
 			durableAttachment: {
 				id: schema.durableAttachment.id,
@@ -126,8 +91,10 @@ export function selectConfession(db: Interface) {
 		})
 		.from(confession)
 		.innerJoin(schema.channel, eq(confession.channelId, schema.channel.id))
-		.leftJoin(requestedThread, eq(confession.internalId, requestedThread.confessionInternalId))
-		.leftJoin(approvedThread, eq(requestedThread.id, approvedThread.pendingChannelThreadId))
+		.leftJoin(
+			schema.confessionThread,
+			eq(confession.internalId, schema.confessionThread.confessionInternalId),
+		)
 		.leftJoin(
 			schema.ephemeralAttachment,
 			eq(confession.internalId, schema.ephemeralAttachment.confessionInternalId),
@@ -139,20 +106,18 @@ export function selectConfession(db: Interface) {
 }
 
 export function createConfessionRecord({
-	requestedThread,
-	approvedThread,
 	attachment,
 	durableAttachment,
 	...confession
 }: ConfessionRow): ConfessionRecord {
 	return {
 		...confession,
-		thread:
-			requestedThread === null
-				? null
-				: { ...requestedThread, approvedThreadId: approvedThread?.threadId ?? null },
 		attachment: attachment === null ? null : { id: attachment.id, durable: durableAttachment },
 	};
+}
+
+export function serializeThreadRecord({ title, threadId }: ThreadRecord): SerializedThread {
+	return { title, threadId: threadId?.toString() ?? null };
 }
 
 export function serializeAttachmentRecord({

@@ -21,13 +21,10 @@ const CONFESSION = {
 
 const ROW = {
 	...CONFESSION,
-	requestedThread: null,
-	approvedThread: null,
+	thread: null,
 	attachment: null,
 	durableAttachment: null,
 };
-
-const THREAD = { id: 500n, title: 'Title', parentMessageId: null };
 
 describe(createConfessionRecord, () => {
 	test('keeps missing joins missing', () => {
@@ -37,22 +34,6 @@ describe(createConfessionRecord, () => {
 			thread: null,
 			attachment: null,
 		});
-	});
-
-	test('links the requested thread to its approved thread', () => {
-		expect.assertions(1);
-		const { thread } = createConfessionRecord({
-			...ROW,
-			requestedThread: THREAD,
-			approvedThread: { threadId: 600n },
-		});
-		expect(thread).toStrictEqual({ ...THREAD, approvedThreadId: 600n });
-	});
-
-	test('keeps a requested thread that has no approved thread', () => {
-		expect.assertions(1);
-		const { thread } = createConfessionRecord({ ...ROW, requestedThread: THREAD });
-		expect(thread).toStrictEqual({ ...THREAD, approvedThreadId: null });
 	});
 
 	test('keeps an attachment without its durable copy', () => {

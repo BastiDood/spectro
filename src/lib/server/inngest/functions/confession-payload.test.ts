@@ -19,7 +19,6 @@ const confession = {
 const logConfession = {
 	...confession,
 	channelId: '100000000000000001',
-	pendingThreadTitle: null,
 	publishChannelId: '100000000000000002',
 	authorId: '100000000000000003',
 	channel: {
@@ -97,7 +96,7 @@ describe(createLogPayload, () => {
 				...logConfession,
 				parentMessageId: '100000000000000005',
 				thread: {
-					id: '100000000000000002',
+					threadId: '100000000000000002',
 					title: 'A thread title',
 				},
 			},
@@ -140,7 +139,7 @@ describe(createLogPayload, () => {
 			{
 				...logConfession,
 				thread: {
-					id: '100000000000000002',
+					threadId: '100000000000000002',
 					title: 'A thread title',
 				},
 			},
@@ -187,7 +186,7 @@ describe(createLogPayload, () => {
 			{
 				...logConfession,
 				parentMessageId: '100000000000000005',
-				pendingThreadTitle: 'A pending thread title',
+				thread: { title: 'A pending thread title', threadId: null },
 			},
 			{ type: 'pending', internalId: 100_000_000_000_000_007n },
 		);
@@ -272,7 +271,7 @@ describe(createLogPayload, () => {
 				...logConfession,
 				publishChannelId: '100000000000000008',
 				thread: {
-					id: '100000000000000008',
+					threadId: '100000000000000008',
 					title: 'A thread title',
 				},
 			},

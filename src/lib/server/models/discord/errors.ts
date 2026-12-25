@@ -1,6 +1,7 @@
 import { check, type InferOutput, number, object, pipe, safeInteger, string } from 'valibot';
 
 export const ERROR_UNKNOWN_CHANNEL = 10_003;
+export const ERROR_UNKNOWN_MESSAGE = 10_008;
 export const ERROR_UNKNOWN_WEBHOOK = 10_015;
 export const ERROR_MISSING_ACCESS = 50_001;
 export const ERROR_MISSING_PERMISSIONS = 50_013;
@@ -12,6 +13,7 @@ export const ERROR_MAX_ACTIVE_THREADS_REACHED = 160_006;
 
 export type DiscordErrorCode =
 	| typeof ERROR_UNKNOWN_CHANNEL
+	| typeof ERROR_UNKNOWN_MESSAGE
 	| typeof ERROR_UNKNOWN_WEBHOOK
 	| typeof ERROR_MISSING_ACCESS
 	| typeof ERROR_MISSING_PERMISSIONS
@@ -30,6 +32,7 @@ export type UndeliverableErrorCode =
 /** Discord refuses to create a thread until a moderator changes the server. */
 export type ThreadCreationErrorCode =
 	| UndeliverableErrorCode
+	| typeof ERROR_UNKNOWN_MESSAGE
 	| typeof ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE
 	| typeof ERROR_THREAD_LOCKED
 	| typeof ERROR_MAX_ACTIVE_THREADS_REACHED;
@@ -38,6 +41,7 @@ export type ThreadCreationErrorCode =
 export function parseDiscordErrorCode(code: number) {
 	switch (code) {
 		case ERROR_UNKNOWN_CHANNEL:
+		case ERROR_UNKNOWN_MESSAGE:
 		case ERROR_UNKNOWN_WEBHOOK:
 		case ERROR_MISSING_ACCESS:
 		case ERROR_MISSING_PERMISSIONS:

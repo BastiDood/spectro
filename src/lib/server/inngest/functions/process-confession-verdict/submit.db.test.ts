@@ -6,7 +6,11 @@ import type { Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
 
 import { loadApprovedConfession } from './query.ts';
-import { AlreadyApprovedApprovalError, DisabledChannelConfessError } from './state.ts';
+import {
+	AlreadyApprovedApprovalError,
+	DisabledChannelConfessError,
+	UnavailableApprovedThreadDestinationError,
+} from './state.ts';
 import { prepareApproval, submitConfessionVerdict } from './submit.ts';
 
 const CREATED_AT = new Date('2026-05-15T00:00:00.000Z');
@@ -17,7 +21,12 @@ describe(submitConfessionVerdict, () => {
 	test('approves a confession only once', async ({ tx, channel }) => {
 		expect.assertions(4);
 		const { internalId } = await insertPendingConfession(tx, channel.id);
-		const approval = { internalId, moderatorId: '500', verdict: 'approve' } as const;
+		const approval = {
+			internalId,
+			moderatorId: '500',
+			verdict: 'approve',
+			createdThreadId: null,
+		} as const;
 		await expect(loadApprovedConfession(tx, internalId)).resolves.toBeUndefined();
 		await expect(
 			submitConfessionVerdict(tx, { ...approval, timestamp: DECIDED_AT }),
@@ -50,6 +59,7 @@ describe(submitConfessionVerdict, () => {
 				internalId,
 				moderatorId: '500',
 				verdict: 'delete',
+				createdThreadId: null,
 				timestamp: DECIDED_AT,
 			}),
 		).resolves.toMatchObject({ confessionId: '42', content: 'hello world' });
@@ -65,6 +75,7 @@ describe(submitConfessionVerdict, () => {
 				internalId: pending.internalId,
 				moderatorId: '500',
 				verdict: 'delete',
+				createdThreadId: null,
 				timestamp: DECIDED_AT,
 			}),
 		).rejects.toThrow(new DisabledChannelConfessError(CREATED_AT));
@@ -72,21 +83,86 @@ describe(submitConfessionVerdict, () => {
 	});
 });
 
+describe('approval of a new thread', () => {
+	test('saves the thread together with the approval', async ({ tx, channel }) => {
+		expect.assertions(1);
+		const { internalId } = await insertPendingConfession(tx, channel.id);
+		await tx
+			.insert(schema.confessionThread)
+			.values({ confessionInternalId: internalId, title: 'Title' });
+		await submitConfessionVerdict(tx, {
+			internalId,
+			moderatorId: '500',
+			verdict: 'approve',
+			createdThreadId: 600n,
+			timestamp: DECIDED_AT,
+		});
+		await expect(loadApprovedConfession(tx, internalId)).resolves.toMatchObject({
+			approvedAt: DECIDED_AT,
+			thread: { title: 'Title', threadId: 600n },
+		});
+	});
+
+	test('keeps the confession pending without its thread', async ({ tx, channel }) => {
+		expect.assertions(2);
+		const pending = await insertPendingConfession(tx, channel.id);
+		await tx
+			.insert(schema.confessionThread)
+			.values({ confessionInternalId: pending.internalId, title: 'Title' });
+		await expect(
+			submitConfessionVerdict(tx, {
+				internalId: pending.internalId,
+				moderatorId: '500',
+				verdict: 'approve',
+				createdThreadId: null,
+				timestamp: DECIDED_AT,
+			}),
+		).rejects.toThrow(new UnavailableApprovedThreadDestinationError('42'));
+		await expect(tx.select().from(schema.confession)).resolves.toStrictEqual([pending]);
+	});
+
+	test('keeps a shared Discord thread after another confession is deleted', async ({
+		tx,
+		channel,
+	}) => {
+		expect.assertions(1);
+		const { internalId: opener, ...values } = await insertPendingConfession(tx, channel.id);
+		const { internalId: other } = assertSingle(
+			await tx
+				.insert(schema.confession)
+				.values({ ...values, confessionId: 43n })
+				.returning(),
+		);
+		await tx.insert(schema.confessionThread).values([
+			{ confessionInternalId: opener, title: 'Opened by hand', threadId: 600n },
+			{ confessionInternalId: other, title: 'Requested' },
+		]);
+		const verdict = { moderatorId: '500', timestamp: DECIDED_AT };
+		await submitConfessionVerdict(tx, {
+			...verdict,
+			internalId: other,
+			verdict: 'approve',
+			createdThreadId: 600n,
+		});
+		await submitConfessionVerdict(tx, {
+			...verdict,
+			internalId: opener,
+			verdict: 'delete',
+			createdThreadId: null,
+		});
+		await expect(loadApprovedConfession(tx, other)).resolves.toMatchObject({
+			thread: { title: 'Requested', threadId: 600n },
+		});
+	});
+});
+
 describe(prepareApproval, () => {
 	test('plans the thread but leaves the confession pending', async ({ tx, channel }) => {
 		expect.assertions(2);
 		const pending = await insertPendingConfession(tx, channel.id);
-		const { id: pendingChannelThreadId } = assertSingle(
-			await tx
-				.insert(schema.pendingChannelThread)
-				.values({ channelId: pending.channelId, kind: 'new-thread' })
-				.returning(),
-		);
-		await tx.insert(schema.pendingChannelThreadTitle).values({
-			confessionInternalId: pending.internalId,
-			pendingChannelThreadId,
-			title: 'Title',
-		});
+		await tx
+			.insert(schema.confessionThread)
+			.values({ confessionInternalId: pending.internalId, title: 'Title' });
 		await expect(prepareApproval(tx, pending.internalId, DECIDED_AT)).resolves.toStrictEqual({
 			label: 'Confession',
 			confessionId: '42',

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import { AssertionError } from '#lib/server/assert.ts';
+
 import {
 	assertConfessionSubmissionChannel,
 	createPublicConfession,
@@ -9,7 +11,7 @@ import {
 	InvalidSubmissionChannelStateError,
 	mapConfessionSubmissionChannel,
 	moveToThread,
-	needsDiscordThread,
+	planSubmissionThread,
 	resolveApprovedAt,
 	resolveSubmissionDestination,
 	serializeCreatedConfession,
@@ -58,9 +60,9 @@ const CREATED = {
 	createdAt: SUBMITTED_AT,
 	channel: CHANNEL,
 	parentMessageId: null,
+	thread: null,
 	internalId: 9n,
 	confessionId: 42n,
-	pendingThread: null,
 };
 
 describe(mapConfessionSubmissionChannel, () => {
@@ -147,9 +149,7 @@ describe(resolveSubmissionDestination, () => {
 		expect.assertions(1);
 		expect(resolveSubmissionDestination(MESSAGE)).toStrictEqual({
 			parentMessageId: null,
-			newThreadTitle: null,
-			existingThreadId: null,
-			existingThreadTitle: null,
+			thread: null,
 		});
 	});
 
@@ -164,10 +164,15 @@ describe(resolveSubmissionDestination, () => {
 			}),
 		).toStrictEqual({
 			parentMessageId: 600n,
-			newThreadTitle: null,
-			existingThreadId: 500n,
-			existingThreadTitle: 'Title',
+			thread: { title: 'Title', threadId: 500n },
 		});
+	});
+
+	test('rejects an existing thread without a name', () => {
+		expect.assertions(1);
+		expect(() => resolveSubmissionDestination({ ...MESSAGE, threadId: '500' })).toThrow(
+			new AssertionError('existing thread title missing'),
+		);
 	});
 
 	test('starts a standalone thread', () => {
@@ -176,9 +181,7 @@ describe(resolveSubmissionDestination, () => {
 			resolveSubmissionDestination({ ...COMMON, mode: 'new-thread', threadTitle: 'Title' }),
 		).toStrictEqual({
 			parentMessageId: null,
-			newThreadTitle: 'Title',
-			existingThreadId: null,
-			existingThreadTitle: null,
+			thread: { title: 'Title', threadId: null },
 		});
 	});
 
@@ -193,9 +196,7 @@ describe(resolveSubmissionDestination, () => {
 			}),
 		).toStrictEqual({
 			parentMessageId: 600n,
-			newThreadTitle: 'Title',
-			existingThreadId: null,
-			existingThreadTitle: null,
+			thread: { title: 'Title', threadId: null },
 		});
 	});
 });
@@ -207,14 +208,12 @@ describe(serializeCreatedConfession, () => {
 			internalId: '9',
 			confessionId: '42',
 			channelId: '300',
-			pendingChannelThreadId: null,
 			publishChannelId: '300',
 			authorId: '400',
 			content: 'hello world',
 			createdAt: '2026-05-15T12:00:00.000Z',
 			approvedAt: '2026-05-15T12:00:00.000Z',
 			parentMessageId: null,
-			pendingThreadTitle: null,
 			channel: {
 				guildId: '100',
 				label: 'Confession',
@@ -229,23 +228,19 @@ describe(serializeCreatedConfession, () => {
 
 	test('publishes to the channel until the thread exists', () => {
 		expect.assertions(1);
-		const pendingThread = { id: 5n, title: 'Title', approved: null };
-		expect(serializeCreatedConfession(MESSAGE, { ...CREATED, pendingThread })).toMatchObject({
-			pendingChannelThreadId: '5',
+		const thread = { title: 'Title', threadId: null };
+		expect(serializeCreatedConfession(MESSAGE, { ...CREATED, thread })).toMatchObject({
 			publishChannelId: '300',
-			pendingThreadTitle: 'Title',
-			thread: null,
+			thread,
 		});
 	});
 
 	test('publishes to an existing thread', () => {
 		expect.assertions(1);
-		const pendingThread = { id: 5n, title: 'Title', approved: { threadId: 500n } };
-		expect(serializeCreatedConfession(MESSAGE, { ...CREATED, pendingThread })).toMatchObject({
-			pendingChannelThreadId: '5',
+		const thread = { title: 'Title', threadId: 500n };
+		expect(serializeCreatedConfession(MESSAGE, { ...CREATED, thread })).toMatchObject({
 			publishChannelId: '500',
-			pendingThreadTitle: 'Title',
-			thread: { id: '500', title: 'Title' },
+			thread: { title: 'Title', threadId: '500' },
 		});
 	});
 
@@ -266,50 +261,47 @@ describe(resolveApprovedAt, () => {
 	});
 });
 
-describe(needsDiscordThread, () => {
+describe(planSubmissionThread, () => {
 	const waiting = {
-		pendingChannelThreadId: '5',
-		thread: null,
+		channelId: '300',
+		parentMessageId: '600',
+		thread: { title: 'Title', threadId: null },
 		approvedAt: '2026-05-15T12:00:00.000Z',
 	};
 
+	test('plans the thread of an approved confession', () => {
+		expect.assertions(1);
+		expect(planSubmissionThread(waiting)).toStrictEqual({
+			channelId: '300',
+			parentMessageId: '600',
+			title: 'Title',
+		});
+	});
+
 	test.for([
-		{
-			scenario: 'an approved confession waits for its thread',
-			confession: waiting,
-			needed: true,
-		},
-		{
-			scenario: 'the confession has no thread',
-			confession: { ...waiting, pendingChannelThreadId: null },
-			needed: false,
-		},
+		{ scenario: 'the confession has no thread', confession: { ...waiting, thread: null } },
 		{
 			scenario: 'the thread already exists',
-			confession: { ...waiting, thread: { id: '500', title: 'Title' } },
-			needed: false,
+			confession: { ...waiting, thread: { title: 'Title', threadId: '500' } },
 		},
 		{
 			scenario: 'the confession awaits approval',
 			confession: { ...waiting, approvedAt: null },
-			needed: false,
 		},
-	])('returns $needed when $scenario', ({ confession, needed }) => {
+	])('plans nothing when $scenario', ({ confession }) => {
 		expect.assertions(1);
-		expect(needsDiscordThread(confession)).toBe(needed);
+		expect(planSubmissionThread(confession)).toBeNull();
 	});
 });
 
 describe(moveToThread, () => {
-	test('publishes to the thread under its approved title', () => {
+	test('publishes to the thread and keeps the submitted title', () => {
 		expect.assertions(1);
 		const confession = serializeCreatedConfession(MESSAGE, CREATED);
-		const thread = { id: '500', title: 'Approved title' };
-		expect(moveToThread(confession, thread)).toStrictEqual({
+		expect(moveToThread(confession, 'Title', '500')).toStrictEqual({
 			...confession,
 			publishChannelId: '500',
-			pendingThreadTitle: 'Approved title',
-			thread,
+			thread: { title: 'Title', threadId: '500' },
 		});
 	});
 });

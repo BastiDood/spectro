@@ -5,17 +5,16 @@ import { AssertionError } from '#lib/server/assert.ts';
 import {
 	AlreadyApprovedApprovalError,
 	assertVerdictAllowed,
-	createApprovedConfession,
 	describePendingApproval,
 	DisabledChannelConfessError,
 	findLostAttachmentId,
-	findUncreatedThread,
 	MissingDurableAttachmentApprovalError,
 	planThread,
 	requireDurableAttachment,
+	serializeApprovedConfession,
 	serializeDeletedLogConfession,
-	serializeLoadedApprovedConfession,
 	throwVerdictRefusal,
+	UnavailableApprovedThreadDestinationError,
 } from './state.ts';
 
 const DELETED_AT = new Date('2026-05-16T00:00:00.000Z');
@@ -49,101 +48,48 @@ const RECORD = {
 	attachment: null,
 };
 
-const THREAD = { id: 500n, title: 'Title', parentMessageId: 600n, approvedThreadId: 700n };
+const THREAD = { title: 'Title', threadId: 700n };
 
-const PENDING_THREAD = {
-	id: '500',
-	title: 'Title',
-	parentMessageId: '600',
-	approvedThreadId: null,
-};
-
-describe(serializeLoadedApprovedConfession, () => {
-	test('serializes a plain confession', () => {
+describe(serializeApprovedConfession, () => {
+	test('publishes to the channel without a thread', () => {
 		expect.assertions(1);
-		expect(serializeLoadedApprovedConfession(RECORD)).toStrictEqual({
+		expect(serializeApprovedConfession(RECORD)).toStrictEqual({
 			confessionId: '42',
 			channelId: '100',
+			publishChannelId: '100',
 			authorId: '200',
 			content: 'hello world',
 			createdAt: '2026-05-15T00:00:00.000Z',
 			parentMessageId: null,
 			channel: { guildId: '300', label: 'Confession', color: null },
-			pendingThread: null,
+			thread: null,
 			attachment: null,
 		});
 	});
 
-	test('serializes the reply, the thread, and the attachment', () => {
+	test('publishes the reply and the attachment to the thread', () => {
 		expect.assertions(1);
 		expect(
-			serializeLoadedApprovedConfession({
+			serializeApprovedConfession({
 				...RECORD,
 				parentMessageId: 600n,
 				thread: THREAD,
 				attachment: DURABLE,
 			}),
 		).toMatchObject({
+			publishChannelId: '700',
 			parentMessageId: '600',
-			pendingThread: { ...PENDING_THREAD, approvedThreadId: '700' },
+			thread: { title: 'Title', threadId: '700' },
 			attachment: { ...DURABLE, id: '800' },
 		});
 	});
 
-	test('keeps a standalone thread without a Discord thread', () => {
+	test('rejects a thread that Discord has not created', () => {
 		expect.assertions(1);
-		const thread = { ...THREAD, parentMessageId: null, approvedThreadId: null };
-		expect(serializeLoadedApprovedConfession({ ...RECORD, thread })).toMatchObject({
-			pendingThread: { parentMessageId: null, approvedThreadId: null },
-		});
-	});
-});
-
-describe(findUncreatedThread, () => {
-	test('finds only a thread that Discord has not created', () => {
-		expect.assertions(3);
-		expect(findUncreatedThread({ pendingThread: null })).toBeNull();
-		expect(findUncreatedThread({ pendingThread: PENDING_THREAD })).toStrictEqual(
-			PENDING_THREAD,
+		const thread = { ...THREAD, threadId: null };
+		expect(() => serializeApprovedConfession({ ...RECORD, thread })).toThrow(
+			new UnavailableApprovedThreadDestinationError('42'),
 		);
-		expect(
-			findUncreatedThread({ pendingThread: { ...PENDING_THREAD, approvedThreadId: '700' } }),
-		).toBeNull();
-	});
-});
-
-describe(createApprovedConfession, () => {
-	const { pendingThread, ...confession } = serializeLoadedApprovedConfession(RECORD);
-
-	test('publishes to the channel without a thread', () => {
-		expect.assertions(1);
-		expect(createApprovedConfession({ ...confession, pendingThread }, null)).toStrictEqual({
-			...confession,
-			pendingChannelThreadId: null,
-			publishChannelId: '100',
-			pendingThreadTitle: null,
-			thread: null,
-		});
-	});
-
-	test('publishes to the approved thread', () => {
-		expect.assertions(1);
-		expect(
-			createApprovedConfession({ ...confession, pendingThread: PENDING_THREAD }, '700'),
-		).toStrictEqual({
-			...confession,
-			pendingChannelThreadId: '500',
-			publishChannelId: '700',
-			pendingThreadTitle: 'Title',
-			thread: { id: '700', title: 'Title' },
-		});
-	});
-
-	test('has no thread until Discord creates it', () => {
-		expect.assertions(1);
-		expect(
-			createApprovedConfession({ ...confession, pendingThread: PENDING_THREAD }, null),
-		).toMatchObject({ pendingThreadTitle: 'Title', publishChannelId: '100', thread: null });
 	});
 });
 
@@ -157,51 +103,28 @@ describe(findLostAttachmentId, () => {
 });
 
 describe(serializeDeletedLogConfession, () => {
-	test('logs a deleted confession in its channel', () => {
+	test('shows when the confession was deleted', () => {
 		expect.assertions(1);
-		expect(serializeDeletedLogConfession(RECORD, DELETED_AT)).toStrictEqual({
-			confessionId: '42',
-			channelId: '100',
+		expect(serializeDeletedLogConfession(RECORD, DELETED_AT)).toMatchObject({
 			publishChannelId: '100',
-			authorId: '200',
-			content: 'hello world',
 			createdAt: '2026-05-16T00:00:00.000Z',
-			parentMessageId: null,
-			pendingThreadTitle: null,
-			channel: { guildId: '300', label: 'Confession', color: null },
-			thread: null,
-			attachment: null,
 		});
 	});
 
 	test('names the thread that was never created', () => {
 		expect.assertions(1);
-		const thread = { ...THREAD, approvedThreadId: null };
+		const thread = { ...THREAD, threadId: null };
 		expect(serializeDeletedLogConfession({ ...RECORD, thread }, DELETED_AT)).toMatchObject({
 			publishChannelId: '100',
-			pendingThreadTitle: 'Title',
-			thread: null,
+			thread,
 		});
 	});
 
-	test('links the thread, the reply, and the attachment', () => {
+	test('keeps the durable copy of an attachment', () => {
 		expect.assertions(1);
-		expect(
-			serializeDeletedLogConfession(
-				{
-					...RECORD,
-					parentMessageId: 600n,
-					thread: THREAD,
-					attachment: { id: 9n, durable: DURABLE },
-				},
-				DELETED_AT,
-			),
-		).toMatchObject({
-			parentMessageId: '600',
-			publishChannelId: '700',
-			thread: { id: '700', title: 'Title' },
-			attachment: { id: '800' },
-		});
+		const record = { ...RECORD, attachment: { id: 9n, durable: DURABLE } };
+		const { attachment } = serializeDeletedLogConfession(record, DELETED_AT);
+		expect(attachment).toStrictEqual({ ...DURABLE, id: '800' });
 	});
 
 	test('omits an attachment without a durable copy', () => {
@@ -282,10 +205,14 @@ describe(assertVerdictAllowed, () => {
 });
 
 describe(planThread, () => {
-	test('plans a thread that Discord has not created', () => {
+	test('plans a thread from the message that the confession replies to', () => {
 		expect.assertions(1);
 		expect(
-			planThread({ ...RECORD, thread: { ...THREAD, approvedThreadId: null } }),
+			planThread({
+				...RECORD,
+				parentMessageId: 600n,
+				thread: { ...THREAD, threadId: null },
+			}),
 		).toStrictEqual({
 			label: 'Confession',
 			confessionId: '42',
@@ -297,7 +224,7 @@ describe(planThread, () => {
 
 	test('plans a standalone thread', () => {
 		expect.assertions(1);
-		const thread = { ...THREAD, parentMessageId: null, approvedThreadId: null };
+		const thread = { ...THREAD, threadId: null };
 		expect(planThread({ ...RECORD, thread })).toMatchObject({ parentMessageId: null });
 	});
 

@@ -7,6 +7,7 @@ import {
 	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
 	ERROR_THREAD_LOCKED,
 	ERROR_UNKNOWN_CHANNEL,
+	ERROR_UNKNOWN_MESSAGE,
 	type ThreadCreationErrorCode,
 } from '#lib/server/models/discord/errors.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
@@ -78,6 +79,7 @@ export function recoverThreadCreation(
 			if (parentMessageId !== null) return { ok: true, threadId: parentMessageId };
 			break;
 		case ERROR_UNKNOWN_CHANNEL:
+		case ERROR_UNKNOWN_MESSAGE:
 		case ERROR_MISSING_ACCESS:
 		case ERROR_MISSING_PERMISSIONS:
 		case ERROR_THREAD_LOCKED:
@@ -94,6 +96,8 @@ function getThreadCreationFailureReason(code: ThreadCreationErrorCode) {
 	switch (code) {
 		case ERROR_UNKNOWN_CHANNEL:
 			return 'the channel for the Discord thread no longer exists';
+		case ERROR_UNKNOWN_MESSAGE:
+			return 'the message for the Discord thread no longer exists';
 		case ERROR_MISSING_ACCESS:
 			return 'Spectro cannot access the channel to create a thread';
 		case ERROR_MISSING_PERMISSIONS:

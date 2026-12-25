@@ -5,13 +5,11 @@ import { assertSingle } from '#lib/server/assert.ts';
 import { test } from '#lib/server/database/fixture.ts';
 import type { Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
-import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 
 import {
 	type CreateConfessionSubmissionParams,
 	createConfessionSubmission,
 	discardConfession,
-	loadApprovedThreadTitle,
 	upsertDurableAttachmentData,
 } from './query.ts';
 
@@ -79,67 +77,17 @@ describe(createConfessionSubmission, () => {
 		]);
 	});
 
-	test('requests one thread for all replies to a message', async ({ tx, channel }) => {
-		expect.assertions(2);
-		const submission = createSubmission(channel);
-		const reply = { ...submission, parentMessageId: 600n };
-		const { pendingThread: first } = await createConfessionSubmission(tx, {
-			...reply,
-			newThreadTitle: 'First',
-		});
-		const { pendingThread: second } = await createConfessionSubmission(tx, {
-			...reply,
-			newThreadTitle: 'Second',
-		});
-		expect(first).toMatchObject({ title: 'First', approved: null });
-		expect(second).toStrictEqual({ ...first, title: 'Second' });
-	});
-
-	test('requests separate threads without a message to reply to', async ({ tx, channel }) => {
+	test.for([
+		{ scenario: 'no thread', thread: null },
+		{ scenario: 'a new thread', thread: { title: 'Title', threadId: null } },
+		{ scenario: 'an existing thread', thread: { title: 'Title', threadId: 500n } },
+	])('saves a confession for $scenario', async ({ thread }, { tx, channel }) => {
 		expect.assertions(1);
 		const submission = createSubmission(channel);
-		const thread = { ...submission, newThreadTitle: 'Title' };
-		const { pendingThread: first } = await createConfessionSubmission(tx, thread);
-		const { pendingThread: second } = await createConfessionSubmission(tx, thread);
-		expect(second?.id).not.toBe(first?.id);
-	});
-
-	test('adopts an existing Discord thread only once', async ({ tx, channel }) => {
-		expect.assertions(2);
-		const submission = createSubmission(channel);
-		const message = { ...submission, existingThreadId: 500n };
-		const { pendingThread: first } = await createConfessionSubmission(tx, {
-			...message,
-			existingThreadTitle: 'Old',
-		});
-		const { pendingThread: second } = await createConfessionSubmission(tx, {
-			...message,
-			existingThreadTitle: 'Renamed',
-		});
-		expect(first).toMatchObject({ title: 'Old', approved: { threadId: 500n } });
-		expect(second).toStrictEqual({
-			id: first?.id,
-			parentMessageId: null,
-			title: 'Renamed',
-			approved: { threadId: 500n },
-		});
-	});
-
-	test('reuses the thread that the message already started', async ({ tx, channel }) => {
-		expect.assertions(1);
-		const submission = createSubmission(channel);
-		// Discord gives a thread the same ID as the message that started it.
-		const { pendingThread: existing } = await createConfessionSubmission(tx, {
-			...submission,
-			existingThreadId: 600n,
-			existingThreadTitle: 'Existing',
-		});
-		const { pendingThread: reply } = await createConfessionSubmission(tx, {
-			...submission,
-			parentMessageId: 600n,
-			newThreadTitle: 'Reply',
-		});
-		expect(reply).toStrictEqual({ ...existing, title: 'Reply' });
+		const { internalId } = await createConfessionSubmission(tx, { ...submission, thread });
+		await expect(tx.select().from(schema.confessionThread)).resolves.toStrictEqual(
+			thread === null ? [] : [{ confessionInternalId: internalId, ...thread }],
+		);
 	});
 });
 
@@ -224,26 +172,6 @@ describe(upsertDurableAttachmentData, () => {
 	});
 });
 
-describe(loadApprovedThreadTitle, () => {
-	test('returns the title that opened the thread', async ({ tx, channel }) => {
-		expect.assertions(1);
-		const submission = createSubmission(channel);
-		const reply = { ...submission, parentMessageId: 600n };
-		await createConfessionSubmission(tx, { ...reply, newThreadTitle: 'Waiting' });
-		const { internalId } = await createConfessionSubmission(tx, {
-			...reply,
-			newThreadTitle: 'Opened',
-		});
-		await resolveApprovedChannelThread(tx, {
-			threadId: 500n,
-			confessionInternalId: internalId,
-		});
-		await expect(loadApprovedThreadTitle(tx, submission.channelId, 500n)).resolves.toBe(
-			'Opened',
-		);
-	});
-});
-
 async function insertGuild(tx: Transaction, id: bigint, lastConfessionId = 0n) {
 	await tx.insert(schema.guild).values({ id, createdAt: CREATED_AT, lastConfessionId });
 }
@@ -273,8 +201,6 @@ function createSubmission({ id, guildId }: schema.Channel): CreateConfessionSubm
 		approvedAt: null,
 		parentMessageId: null,
 		attachment: null,
-		newThreadTitle: null,
-		existingThreadId: null,
-		existingThreadTitle: null,
+		thread: null,
 	};
 }

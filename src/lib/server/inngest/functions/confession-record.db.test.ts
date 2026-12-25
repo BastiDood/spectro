@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { describe, expect } from 'vitest';
 
 import { assertSingle } from '#lib/server/assert.ts';
@@ -6,7 +5,7 @@ import { test } from '#lib/server/database/fixture.ts';
 import type { Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
 
-import { confession, selectConfession } from './confession-record.ts';
+import { selectConfession } from './confession-record.ts';
 
 const STORED = {
 	confessionId: 42n,
@@ -34,43 +33,25 @@ describe(selectConfession, () => {
 			{
 				...STORED,
 				channel: STORED_CHANNEL,
-				requestedThread: null,
-				approvedThread: null,
+				thread: null,
 				attachment: null,
 				durableAttachment: null,
 			},
 		]);
 	});
 
-	test('finds the thread that another confession opened', async ({ tx, channel }) => {
-		expect.assertions(1);
-		const opener = await insertConfession(tx, { ...STORED, channelId: channel.id });
-		const follower = await insertConfession(tx, {
-			...STORED,
-			channelId: channel.id,
-			confessionId: 43n,
-		});
-		const { id } = assertSingle(
-			await tx
-				.insert(schema.pendingChannelThread)
-				.values({ channelId: channel.id, parentMessageId: 600n, kind: 'new-thread-reply' })
-				.returning(),
-		);
-		await tx.insert(schema.pendingChannelThreadTitle).values([
-			{ confessionInternalId: opener, pendingChannelThreadId: id, title: 'Old' },
-			{ confessionInternalId: follower, pendingChannelThreadId: id, title: 'New' },
-		]);
+	test('keeps a thread that Discord has not created', async ({ tx, channel }) => {
+		expect.assertions(2);
+		const internalId = await insertConfession(tx, { ...STORED, channelId: channel.id });
 		await tx
-			.insert(schema.approvedChannelThread)
-			.values({ threadId: 500n, confessionInternalId: opener });
+			.insert(schema.confessionThread)
+			.values({ confessionInternalId: internalId, title: 'Title' });
+		const { thread: waiting } = assertSingle(await selectConfession(tx));
+		expect(waiting).toStrictEqual({ title: 'Title', threadId: null });
 
-		const { requestedThread, approvedThread } = assertSingle(
-			await selectConfession(tx).where(eq(confession.internalId, follower)),
-		);
-		expect({ requestedThread, approvedThread }).toStrictEqual({
-			requestedThread: { id, title: 'New', parentMessageId: 600n },
-			approvedThread: { threadId: 500n },
-		});
+		await tx.update(schema.confessionThread).set({ threadId: 500n });
+		const { thread: created } = assertSingle(await selectConfession(tx));
+		expect(created).toStrictEqual({ title: 'Title', threadId: 500n });
 	});
 
 	test('separates an attachment from its durable copy', async ({ tx, channel }) => {

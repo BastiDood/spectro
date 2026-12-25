@@ -1,15 +1,19 @@
 import { NonRetriableError } from 'inngest';
 
+import { AssertionError } from '#lib/server/assert.ts';
 import type {
 	LogPayloadMode,
 	SerializedAttachment,
+	SerializedThread,
 } from '#lib/server/inngest/functions/confession-payload.ts';
+import { serializeThreadRecord } from '#lib/server/inngest/functions/confession-record.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 import type {
 	ConfessionSubmissionChannelRow,
 	InsertableAttachment,
 	PersistableDurableAttachment,
+	SubmissionThread,
 } from './query.ts';
 import type { ConfessionSubmitEventData } from './schema.ts';
 
@@ -69,14 +73,12 @@ export interface SerializedConfessionForProcess {
 	internalId: string;
 	confessionId: string;
 	channelId: string;
-	pendingChannelThreadId: string | null;
 	publishChannelId: string;
 	authorId: string;
 	content: string;
 	createdAt: string;
 	approvedAt: string | null;
 	parentMessageId: string | null;
-	pendingThreadTitle: string | null;
 	channel: {
 		guildId: string;
 		label: string;
@@ -84,31 +86,23 @@ export interface SerializedConfessionForProcess {
 		logChannelId: string;
 		isApprovalRequired: boolean;
 	};
-	thread: {
-		id: string;
-		title: string;
-	} | null;
+	thread: SerializedThread | null;
 	attachment: SerializedAttachment | null;
 }
 
 export interface SerializedConfessionForDispatch {
 	confessionId: string;
 	channelId: string;
-	pendingChannelThreadId: string | null;
 	publishChannelId: string;
 	content: string;
 	createdAt: string;
 	parentMessageId: string | null;
-	pendingThreadTitle: string | null;
 	channel: {
 		guildId: string;
 		label: string;
 		color: string | null;
 	};
-	thread: {
-		id: string;
-		title: string;
-	} | null;
+	thread: SerializedThread | null;
 	attachment: SerializedAttachment | null;
 }
 
@@ -184,9 +178,7 @@ export function mapConfessionSubmissionChannel(
 
 interface SubmissionDestination {
 	parentMessageId: bigint | null;
-	newThreadTitle: string | null;
-	existingThreadId: bigint | null;
-	existingThreadTitle: string | null;
+	thread: SubmissionThread | null;
 }
 
 /** Decides whether a submission replies to a message, starts a thread, or joins an existing one. */
@@ -195,92 +187,50 @@ export function resolveSubmissionDestination(
 ): SubmissionDestination {
 	switch (data.mode) {
 		case 'message': {
-			const parentMessageId =
-				data.parentMessageId === null ? null : BigInt(data.parentMessageId);
-			return data.threadId === null
-				? {
-						parentMessageId,
-						newThreadTitle: null,
-						existingThreadId: null,
-						existingThreadTitle: null,
-					}
-				: {
-						parentMessageId,
-						newThreadTitle: null,
-						existingThreadId: BigInt(data.threadId),
-						existingThreadTitle: data.threadTitle,
-					};
+			const { parentMessageId, threadId, threadTitle } = data;
+			let thread: SubmissionThread | null = null;
+			if (threadId !== null) {
+				if (threadTitle === null) AssertionError.throwNew('existing thread title missing');
+				thread = { title: threadTitle, threadId: BigInt(threadId) };
+			}
+			return {
+				parentMessageId: parentMessageId === null ? null : BigInt(parentMessageId),
+				thread,
+			};
 		}
 		case 'new-thread':
-			return {
-				parentMessageId: null,
-				newThreadTitle: data.threadTitle,
-				existingThreadId: null,
-				existingThreadTitle: null,
-			};
+			return { parentMessageId: null, thread: { title: data.threadTitle, threadId: null } };
 		case 'new-thread-reply':
 			return {
 				parentMessageId: BigInt(data.parentMessageId),
-				newThreadTitle: data.threadTitle,
-				existingThreadId: null,
-				existingThreadTitle: null,
+				thread: { title: data.threadTitle, threadId: null },
 			};
 	}
 }
 
-interface CreatedSubmissionThread {
-	id: bigint;
-	title: string;
-	approved: { threadId: bigint } | null;
-}
-
-interface CreatedSubmission {
+interface CreatedSubmission extends SubmissionDestination {
 	createdAt: Date;
 	channel: LoadedConfessionSubmissionChannel;
-	parentMessageId: bigint | null;
 	internalId: bigint;
 	confessionId: bigint;
-	pendingThread: CreatedSubmissionThread | null;
 }
 
 /** Combines the submitted data with the saved rows. A confession publishes to its thread once that exists. */
 export function serializeCreatedConfession(
 	{ authorId, channelId, content, attachment }: ConfessionSubmitEventData,
-	{
-		createdAt,
-		channel,
-		parentMessageId,
-		internalId,
-		confessionId,
-		pendingThread,
-	}: CreatedSubmission,
+	{ createdAt, channel, parentMessageId, thread, internalId, confessionId }: CreatedSubmission,
 ): SerializedConfessionForProcess {
-	let publishChannelId = channelId;
-	let pendingChannelThreadId: string | null = null;
-	let pendingThreadTitle: string | null = null;
-	let thread: SerializedConfessionForProcess['thread'] = null;
-	if (pendingThread !== null) {
-		const { id, title, approved } = pendingThread;
-		pendingChannelThreadId = id.toString();
-		pendingThreadTitle = title;
-		if (approved !== null) {
-			publishChannelId = approved.threadId.toString();
-			thread = { id: publishChannelId, title };
-		}
-	}
-
+	const serializedThread = thread === null ? null : serializeThreadRecord(thread);
 	return {
 		internalId: internalId.toString(),
 		confessionId: confessionId.toString(),
 		channelId,
-		pendingChannelThreadId,
-		publishChannelId,
+		publishChannelId: serializedThread?.threadId ?? channelId,
 		authorId,
 		content,
 		createdAt: createdAt.toISOString(),
 		approvedAt: resolveApprovedAt(channel.isApprovalRequired, createdAt)?.toISOString() ?? null,
 		parentMessageId: parentMessageId?.toString() ?? null,
-		pendingThreadTitle,
 		channel: {
 			guildId: channel.guildId.toString(),
 			label: channel.label,
@@ -288,7 +238,7 @@ export function serializeCreatedConfession(
 			logChannelId: channel.logChannelId.toString(),
 			isApprovalRequired: channel.isApprovalRequired,
 		},
-		thread,
+		thread: serializedThread,
 		attachment,
 	};
 }
@@ -298,25 +248,33 @@ export function resolveApprovedAt(isApprovalRequired: boolean, createdAt: Date) 
 	return isApprovalRequired ? null : createdAt;
 }
 
-/** Confessions that await approval get their Discord thread only once a moderator approves them. */
-export function needsDiscordThread({
-	pendingChannelThreadId,
+interface PlannedThread {
+	channelId: string;
+	parentMessageId: string | null;
+	title: string;
+}
+
+/** Describes the thread that Discord must create before the confession is logged, or returns `null`. */
+export function planSubmissionThread({
+	channelId,
+	parentMessageId,
 	thread,
 	approvedAt,
-}: Pick<SerializedConfessionForProcess, 'approvedAt' | 'pendingChannelThreadId' | 'thread'>) {
-	return pendingChannelThreadId !== null && thread === null && approvedAt !== null;
+}: Pick<
+	SerializedConfessionForProcess,
+	'approvedAt' | 'channelId' | 'parentMessageId' | 'thread'
+>): PlannedThread | null {
+	// Confessions that await approval get their thread only once a moderator approves them.
+	if (approvedAt === null) return null;
+	return thread?.threadId === null ? { channelId, parentMessageId, title: thread.title } : null;
 }
 
 export function moveToThread(
 	confession: SerializedConfessionForProcess,
-	thread: NonNullable<SerializedConfessionForProcess['thread']>,
+	title: string,
+	threadId: string,
 ): SerializedConfessionForProcess {
-	return {
-		...confession,
-		publishChannelId: thread.id,
-		pendingThreadTitle: thread.title,
-		thread,
-	};
+	return { ...confession, publishChannelId: threadId, thread: { title, threadId } };
 }
 
 export function getLogMode({
@@ -367,12 +325,10 @@ export function createPublicConfession(
 	{
 		confessionId,
 		channelId,
-		pendingChannelThreadId,
 		publishChannelId,
 		content,
 		createdAt,
 		parentMessageId,
-		pendingThreadTitle,
 		channel,
 		thread,
 	}: Pick<
@@ -383,8 +339,6 @@ export function createPublicConfession(
 		| 'content'
 		| 'createdAt'
 		| 'parentMessageId'
-		| 'pendingChannelThreadId'
-		| 'pendingThreadTitle'
 		| 'publishChannelId'
 		| 'thread'
 	>,
@@ -393,12 +347,10 @@ export function createPublicConfession(
 	return {
 		confessionId,
 		channelId,
-		pendingChannelThreadId,
 		publishChannelId,
 		content,
 		createdAt,
 		parentMessageId,
-		pendingThreadTitle,
 		channel: {
 			guildId: channel.guildId,
 			label: channel.label,

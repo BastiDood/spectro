@@ -1,12 +1,11 @@
 import { ok } from 'node:assert/strict';
 
-import { aliasedTable, and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
-import { AssertionError, assertOptional, assertSingle } from '#lib/server/assert.ts';
+import { assertOptional, assertSingle } from '#lib/server/assert.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
 import type { Interface, Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
-import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
@@ -42,23 +41,15 @@ interface NewConfessionData {
 	attachment: InsertableAttachment | null;
 }
 
-export interface CreateConfessionSubmissionParams {
-	createdAt: Date;
-	guildId: bigint;
-	channelId: bigint;
-	authorId: bigint;
-	content: string;
-	approvedAt: Date | null;
-	parentMessageId: bigint | null;
-	attachment: InsertableAttachment | null;
-	newThreadTitle: string | null;
-	existingThreadId: bigint | null;
-	existingThreadTitle: string | null;
+export interface SubmissionThread {
+	/** The title that the author submitted. */
+	title: string;
+	/** The Discord thread, or `null` until Spectro creates it. */
+	threadId: bigint | null;
 }
 
-interface PendingChannelThreadTarget {
-	channelId: bigint;
-	parentMessageId: bigint | null;
+export interface CreateConfessionSubmissionParams extends NewConfessionData {
+	thread: SubmissionThread | null;
 }
 
 export type ConfessionSubmissionChannelRow = Awaited<
@@ -96,141 +87,26 @@ export async function loadConfessionSubmissionChannel(db: Interface, channelId: 
 	});
 }
 
-export async function loadApprovedThreadTitle(db: Interface, channelId: bigint, threadId: bigint) {
-	return await tracer.asyncSpan('load-approved-thread-title', async span => {
-		span.setAttributes({
-			'spectro.channel.id': channelId.toString(),
-			'spectro.thread.id': threadId.toString(),
-		});
-
-		const { title } = assertSingle(
-			await db
-				.select({ title: schema.pendingChannelThreadTitle.title })
-				.from(schema.approvedChannelThread)
-				.innerJoin(
-					schema.pendingChannelThreadTitle,
-					eq(
-						schema.approvedChannelThread.confessionInternalId,
-						schema.pendingChannelThreadTitle.confessionInternalId,
-					),
-				)
-				.innerJoin(
-					schema.pendingChannelThread,
-					eq(
-						schema.pendingChannelThreadTitle.pendingChannelThreadId,
-						schema.pendingChannelThread.id,
-					),
-				)
-				.where(
-					and(
-						eq(schema.pendingChannelThread.channelId, channelId),
-						eq(schema.approvedChannelThread.threadId, threadId),
-					),
-				)
-				.limit(1),
-		);
-		return title;
-	});
-}
-
 export async function createConfessionSubmission(
 	db: Transaction,
-	params: CreateConfessionSubmissionParams,
+	{ thread, ...confession }: CreateConfessionSubmissionParams,
 ) {
 	return await tracer.asyncSpan('create-confession-submission', async span => {
 		span.setAttributes({
-			'spectro.channel.id': params.channelId.toString(),
-			'spectro.author.id': params.authorId.toString(),
+			'spectro.channel.id': confession.channelId.toString(),
+			'spectro.author.id': confession.authorId.toString(),
 		});
 
-		const { internalId, confessionId } = await insertConfession(db, {
-			createdAt: params.createdAt,
-			guildId: params.guildId,
-			channelId: params.channelId,
-			authorId: params.authorId,
-			content: params.content,
-			approvedAt: params.approvedAt,
-			parentMessageId: params.parentMessageId,
-			attachment: params.attachment,
-		});
+		const { internalId, confessionId } = await insertConfession(db, confession);
 		span.setAttributes({
 			'spectro.confession.internal.id': internalId.toString(),
 			'spectro.confession.id': confessionId.toString(),
 		});
 
-		if (params.newThreadTitle !== null) {
-			const pendingThread = await ensurePendingChannelThread(db, {
-				channelId: params.channelId,
-				parentMessageId: params.parentMessageId,
-			});
-			await insertPendingChannelThreadTitle(db, {
-				confessionInternalId: internalId,
-				pendingChannelThreadId: pendingThread.id,
-				title: params.newThreadTitle,
-			});
-			return {
-				internalId,
-				confessionId,
-				pendingThread: { ...pendingThread, title: params.newThreadTitle },
-			};
+		if (thread !== null) {
+			await insertConfessionThread(db, { confessionInternalId: internalId, ...thread });
 		}
-
-		if (params.existingThreadId === null) {
-			return { internalId, confessionId, pendingThread: null };
-		}
-		if (params.existingThreadTitle === null) {
-			AssertionError.throwNew('existing thread title missing');
-		}
-
-		let existing = await loadPendingChannelThreadForApprovedThread(
-			db,
-			params.channelId,
-			params.existingThreadId,
-		);
-		if (typeof existing === 'undefined') {
-			// Another submission can save the same thread before this one gets the lock.
-			await db.execute(sql`select pg_advisory_xact_lock(${params.existingThreadId})`);
-			existing = await loadPendingChannelThreadForApprovedThread(
-				db,
-				params.channelId,
-				params.existingThreadId,
-			);
-		}
-		if (typeof existing !== 'undefined') {
-			await insertPendingChannelThreadTitle(db, {
-				confessionInternalId: internalId,
-				pendingChannelThreadId: existing.id,
-				title: params.existingThreadTitle,
-			});
-			return {
-				internalId,
-				confessionId,
-				pendingThread: { ...existing, title: params.existingThreadTitle },
-			};
-		}
-
-		const pendingThread = await insertPendingChannelThread(db, {
-			channelId: params.channelId,
-			parentMessageId: null,
-		});
-		await insertPendingChannelThreadTitle(db, {
-			confessionInternalId: internalId,
-			pendingChannelThreadId: pendingThread.id,
-			title: params.existingThreadTitle,
-		});
-		const { threadId } = await resolveApprovedChannelThread(db, {
-			threadId: params.existingThreadId,
-			confessionInternalId: internalId,
-		});
-		return {
-			internalId,
-			confessionId,
-			pendingThread: {
-				...pendingThread,
-				title: params.existingThreadTitle,
-				approved: { threadId },
-			},
-		};
+		return { internalId, confessionId };
 	});
 }
 
@@ -280,123 +156,17 @@ export async function discardConfession(
 	});
 }
 
-async function ensurePendingChannelThread(db: Transaction, target: PendingChannelThreadTarget) {
-	return await tracer.asyncSpan('ensure-pending-channel-thread', async span => {
-		span.setAttribute('spectro.channel.id', target.channelId.toString());
-		if (target.parentMessageId !== null) {
-			span.setAttribute('spectro.parent.message.id', target.parentMessageId.toString());
-			await db.execute(sql`select pg_advisory_xact_lock(${target.parentMessageId})`);
-
-			const existing = await loadPendingChannelThreadByReplyTarget(
-				db,
-				target.channelId,
-				target.parentMessageId,
-			);
-			if (typeof existing !== 'undefined') {
-				span.setAttributes({
-					'spectro.pending.channel.thread.id': existing.id.toString(),
-					'spectro.pending.channel.thread.resolution': 'existing-reply',
-				});
-				return existing;
-			}
-
-			const approved = await loadPendingChannelThreadForApprovedThread(
-				db,
-				target.channelId,
-				target.parentMessageId,
-			);
-			if (typeof approved !== 'undefined') {
-				span.setAttributes({
-					'spectro.pending.channel.thread.id': approved.id.toString(),
-					'spectro.pending.channel.thread.resolution': 'existing-approved',
-				});
-				return approved;
-			}
-		}
-
-		const created = await insertPendingChannelThread(db, target);
-		span.setAttributes({
-			'spectro.pending.channel.thread.id': created.id.toString(),
-			'spectro.pending.channel.thread.resolution': 'created',
-		});
-		return created;
-	});
-}
-
-async function loadPendingChannelThreadByReplyTarget(
+async function insertConfessionThread(
 	db: Interface,
-	channelId: bigint,
-	parentMessageId: bigint,
+	{ confessionInternalId, title, threadId }: schema.ConfessionThread,
 ) {
-	return await tracer.asyncSpan('load-pending-channel-thread-by-reply-target', async span => {
-		span.setAttributes({
-			'spectro.channel.id': channelId.toString(),
-			'spectro.parent.message.id': parentMessageId.toString(),
-		});
+	await tracer.asyncSpan('insert-confession-thread', async span => {
+		span.setAttribute('spectro.confession.internal.id', confessionInternalId.toString());
+		if (threadId !== null) span.setAttribute('spectro.thread.id', threadId.toString());
 
-		const approvedTitle = aliasedTable(schema.pendingChannelThreadTitle, 'approved_title');
-		const approvedThread = db
-			.select({
-				pendingChannelThreadId: approvedTitle.pendingChannelThreadId,
-				threadId: schema.approvedChannelThread.threadId,
-			})
-			.from(schema.approvedChannelThread)
-			.innerJoin(
-				approvedTitle,
-				eq(
-					schema.approvedChannelThread.confessionInternalId,
-					approvedTitle.confessionInternalId,
-				),
-			)
-			.as('approved_thread');
-
-		const pendingThread = assertOptional(
-			await db
-				.select({
-					id: schema.pendingChannelThread.id,
-					parentMessageId: schema.pendingChannelThread.parentMessageId,
-					approved: { threadId: approvedThread.threadId },
-				})
-				.from(schema.pendingChannelThread)
-				.leftJoin(
-					approvedThread,
-					eq(schema.pendingChannelThread.id, approvedThread.pendingChannelThreadId),
-				)
-				.where(
-					and(
-						eq(schema.pendingChannelThread.channelId, channelId),
-						eq(schema.pendingChannelThread.parentMessageId, parentMessageId),
-					),
-				)
-				.limit(1),
-		);
-		if (typeof pendingThread === 'undefined') {
-			span.setAttribute('spectro.pending.channel.thread.found', false);
-			return;
-		}
-		span.setAttributes({
-			'spectro.pending.channel.thread.found': true,
-			'spectro.pending.channel.thread.id': pendingThread.id.toString(),
-		});
-		return pendingThread;
-	});
-}
-
-async function insertPendingChannelThreadTitle(
-	db: Interface,
-	{ confessionInternalId, pendingChannelThreadId, title }: schema.NewPendingChannelThreadTitle,
-) {
-	await tracer.asyncSpan('insert-pending-channel-thread-title', async span => {
-		span.setAttributes({
-			'spectro.confession.internal.id': confessionInternalId.toString(),
-			'spectro.pending.channel.thread.id': pendingChannelThreadId.toString(),
-		});
-
-		const { rowCount = null } = await db.insert(schema.pendingChannelThreadTitle).values({
-			confessionInternalId,
-			pendingChannelThreadId,
-			title,
-		});
+		const { rowCount = null } = await db
+			.insert(schema.confessionThread)
+			.values({ confessionInternalId, title, threadId });
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
 		switch (rowCount) {
@@ -406,93 +176,6 @@ async function insertPendingChannelThreadTitle(
 				return UnexpectedRowCountDatabaseError.throwNew(rowCount);
 		}
 	});
-}
-
-async function loadPendingChannelThreadForApprovedThread(
-	db: Interface,
-	channelId: bigint,
-	threadId: bigint,
-) {
-	return await tracer.asyncSpan('load-pending-channel-thread-for-approved-thread', async span => {
-		span.setAttributes({
-			'spectro.channel.id': channelId.toString(),
-			'spectro.thread.id': threadId.toString(),
-		});
-
-		const pendingThread = assertOptional(
-			await db
-				.select({
-					id: schema.pendingChannelThread.id,
-					parentMessageId: schema.pendingChannelThread.parentMessageId,
-					approved: { threadId: schema.approvedChannelThread.threadId },
-				})
-				.from(schema.approvedChannelThread)
-				.innerJoin(
-					schema.pendingChannelThreadTitle,
-					eq(
-						schema.approvedChannelThread.confessionInternalId,
-						schema.pendingChannelThreadTitle.confessionInternalId,
-					),
-				)
-				.innerJoin(
-					schema.pendingChannelThread,
-					eq(
-						schema.pendingChannelThreadTitle.pendingChannelThreadId,
-						schema.pendingChannelThread.id,
-					),
-				)
-				.where(
-					and(
-						eq(schema.pendingChannelThread.channelId, channelId),
-						eq(schema.approvedChannelThread.threadId, threadId),
-					),
-				)
-				.limit(1),
-		);
-		if (typeof pendingThread === 'undefined') {
-			span.setAttribute('spectro.pending.channel.thread.found', false);
-			return;
-		}
-
-		span.setAttributes({
-			'spectro.pending.channel.thread.found': true,
-			'spectro.pending.channel.thread.id': pendingThread.id.toString(),
-		});
-		return pendingThread;
-	});
-}
-
-async function insertPendingChannelThread(db: Interface, target: PendingChannelThreadTarget) {
-	return await tracer.asyncSpan('insert-pending-channel-thread', async span => {
-		span.setAttribute('spectro.channel.id', target.channelId.toString());
-
-		if (target.parentMessageId !== null) {
-			span.setAttribute('spectro.parent.message.id', target.parentMessageId.toString());
-		}
-
-		const { id } = assertSingle(
-			await db
-				.insert(schema.pendingChannelThread)
-				.values({
-					channelId: target.channelId,
-					kind: getPendingThreadKind(target.parentMessageId),
-					parentMessageId: target.parentMessageId,
-				})
-				.returning({ id: schema.pendingChannelThread.id }),
-		);
-
-		span.setAttribute('spectro.pending.channel.thread.id', id.toString());
-
-		return {
-			id,
-			parentMessageId: target.parentMessageId,
-			approved: null,
-		};
-	});
-}
-
-export function getPendingThreadKind(parentMessageId: bigint | null) {
-	return parentMessageId === null ? 'new-thread' : 'new-thread-reply';
 }
 
 export async function insertConfession(

@@ -1,7 +1,6 @@
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import {
 	createConfessionPayload,
 	createLogPayload,
@@ -19,13 +18,10 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 import { loadApprovedConfession } from './query.ts';
 import { ConfessionVerdictEvent } from './schema.ts';
 import {
-	type ApprovedConfession,
-	createApprovedConfession,
 	describePendingApproval,
-	findUncreatedThread,
 	MissingVerdictDispatchConfessionError,
-	serializeLoadedApprovedConfession,
-	UnavailableApprovedThreadDestinationError,
+	serializeApprovedConfession,
+	type SerializedVerdictConfession,
 } from './state.ts';
 import { prepareApproval, recoverVerdictFailure, submitConfessionVerdict } from './submit.ts';
 
@@ -134,6 +130,8 @@ export const processConfessionVerdict = inngest.createFunction(
 								internalId,
 								moderatorId: event.data.moderatorId,
 								verdict: event.data.verdict,
+								createdThreadId:
+									createdThreadId === null ? null : BigInt(createdThreadId),
 							}),
 					),
 			);
@@ -185,7 +183,7 @@ export const processConfessionVerdict = inngest.createFunction(
 				return;
 			}
 
-			const loaded = await step.run(
+			const confession = await step.run(
 				{ id: 'load-approved-confession', name: 'Load Approved Confession' },
 				async () => {
 					const loaded = await loadApprovedConfession(db, internalId);
@@ -193,34 +191,9 @@ export const processConfessionVerdict = inngest.createFunction(
 						MissingVerdictDispatchConfessionError.throwNew(event.data.internalId);
 					}
 
-					return serializeLoadedApprovedConfession(loaded);
+					return serializeApprovedConfession(loaded);
 				},
 			);
-
-			let approvedThreadId = loaded.pendingThread?.approvedThreadId ?? null;
-			if (findUncreatedThread(loaded) !== null) {
-				if (createdThreadId === null) {
-					UnavailableApprovedThreadDestinationError.throwNew(loaded.confessionId);
-				}
-
-				const discordThreadId = BigInt(createdThreadId);
-				approvedThreadId = await step.run(
-					{ id: 'resolve-approved-thread', name: 'Resolve Approved Thread' },
-					async () => {
-						const { threadId } = await db.transaction(
-							async tx =>
-								await resolveApprovedChannelThread(tx, {
-									threadId: discordThreadId,
-									confessionInternalId: internalId,
-								}),
-							{ isolationLevel: 'read committed' },
-						);
-						return threadId.toString();
-					},
-				);
-			}
-
-			const confession = createApprovedConfession(loaded, approvedThreadId);
 
 			const result = await step.run(
 				{ id: 'process-confession-verdict', name: 'Process Confession Verdict' },
@@ -345,7 +318,7 @@ interface ApprovalEvent {
 }
 
 interface ApprovalLogEdit {
-	confession: ApprovedConfession;
+	confession: SerializedVerdictConfession;
 	operation: string;
 }
 
