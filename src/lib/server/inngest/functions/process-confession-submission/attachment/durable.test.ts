@@ -6,7 +6,7 @@ import { AssertionError } from '#lib/server/assert.ts';
 
 import { type DurableAttachmentMessage, extractDurableAttachmentMetadata } from './durable.ts';
 
-const baseMessage = {
+const BASE_MESSAGE = {
 	id: '987654321987654321',
 	channel_id: '1012345678900020080',
 };
@@ -15,7 +15,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	test('extracts durable metadata from returned message attachments', () => {
 		expect.assertions(1);
 		const message = {
-			...baseMessage,
+			...BASE_MESSAGE,
 			attachments: [
 				{
 					id: '1234567891233211234',
@@ -46,7 +46,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	test('extracts durable metadata from returned embed images', () => {
 		expect.assertions(1);
 		const message = {
-			...baseMessage,
+			...BASE_MESSAGE,
 			attachments: [],
 			embeds: [
 				{
@@ -79,7 +79,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	test('returns null when no durable attachment shape is present', () => {
 		expect.assertions(1);
 		const message = {
-			...baseMessage,
+			...BASE_MESSAGE,
 			attachments: [],
 			embeds: [],
 		} satisfies DurableAttachmentMessage;
@@ -90,7 +90,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	test('rejects multiple returned attachments', () => {
 		expect.assertions(1);
 		const message = {
-			...baseMessage,
+			...BASE_MESSAGE,
 			attachments: [
 				{
 					id: '1234567891233211234',
@@ -119,7 +119,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	test('rejects embed image URLs outside the durable attachment CDN namespace', () => {
 		expect.assertions(1);
 		const message = {
-			...baseMessage,
+			...BASE_MESSAGE,
 			attachments: [],
 			embeds: [
 				{
@@ -144,7 +144,7 @@ describe(extractDurableAttachmentMetadata, () => {
 	test('rejects embed images owned by a different channel', () => {
 		expect.assertions(1);
 		const message = {
-			...baseMessage,
+			...BASE_MESSAGE,
 			attachments: [],
 			embeds: [
 				{

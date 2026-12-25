@@ -5,7 +5,7 @@ import type { CreateMessage } from '#lib/server/models/discord/message/index.ts'
 
 import { createConfessionPayload, createLogPayload } from './confession-payload.ts';
 
-const confession = {
+const CONFESSION = {
 	confessionId: '42',
 	content: 'hello world',
 	createdAt: '2026-05-15T00:00:00.000Z',
@@ -17,12 +17,12 @@ const confession = {
 };
 
 const logConfession = {
-	...confession,
+	...CONFESSION,
 	channelId: '100000000000000001',
 	publishChannelId: '100000000000000002',
 	authorId: '100000000000000003',
 	channel: {
-		...confession.channel,
+		...CONFESSION.channel,
 		guildId: '100000000000000004',
 	},
 	attachment: null,
@@ -33,7 +33,7 @@ describe(createConfessionPayload, () => {
 	test('serializes image attachments as embed images', () => {
 		expect.assertions(2);
 		const { embeds } = createConfessionPayload({
-			...confession,
+			...CONFESSION,
 			attachment: {
 				id: '1234567891233211234',
 				filename: 'image.png',
@@ -56,7 +56,7 @@ describe(createConfessionPayload, () => {
 	test('serializes non-image attachments as embed fields', () => {
 		expect.assertions(2);
 		const { embeds } = createConfessionPayload({
-			...confession,
+			...CONFESSION,
 			attachment: {
 				id: '1234567891233211234',
 				filename: 'notes.txt',
@@ -79,7 +79,7 @@ describe(createConfessionPayload, () => {
 	test('omits attachment rendering when no attachment exists', () => {
 		expect.assertions(2);
 		const { embeds } = createConfessionPayload({
-			...confession,
+			...CONFESSION,
 			attachment: null,
 		});
 		const { image, fields } = getEmbed(embeds);
@@ -326,8 +326,8 @@ const IMAGE = {
 describe('confession embeds', () => {
 	test('converts the stored color bits', () => {
 		expect.assertions(1);
-		const channel = { ...confession.channel, color: '000000001111111100000000' };
-		const { embeds } = createConfessionPayload({ ...confession, channel, attachment: null });
+		const channel = { ...CONFESSION.channel, color: '000000001111111100000000' };
+		const { embeds } = createConfessionPayload({ ...CONFESSION, channel, attachment: null });
 		const { color } = getEmbed(embeds);
 		expect(color).toBe(0x00_ff_00);
 	});
@@ -335,7 +335,7 @@ describe('confession embeds', () => {
 	test('replies to the parent message', () => {
 		expect.assertions(1);
 		const { message_reference } = createConfessionPayload({
-			...confession,
+			...CONFESSION,
 			parentMessageId: '600',
 			attachment: null,
 		});
@@ -349,7 +349,7 @@ describe('confession embeds', () => {
 	test('omits unknown image dimensions', () => {
 		expect.assertions(1);
 		const attachment = { ...IMAGE, height: null, width: null };
-		const { embeds } = createConfessionPayload({ ...confession, attachment });
+		const { embeds } = createConfessionPayload({ ...CONFESSION, attachment });
 		const { image } = getEmbed(embeds);
 		expect(image).toStrictEqual({ url: IMAGE.url });
 	});
@@ -357,7 +357,7 @@ describe('confession embeds', () => {
 	test('links an attachment without a content type', () => {
 		expect.assertions(1);
 		const attachment = { ...IMAGE, contentType: null };
-		const { embeds } = createConfessionPayload({ ...confession, attachment });
+		const { embeds } = createConfessionPayload({ ...CONFESSION, attachment });
 		const { fields } = getEmbed(embeds);
 		expect(fields).toStrictEqual([{ name: 'Attachment', value: IMAGE.url, inline: true }]);
 	});
@@ -370,9 +370,9 @@ describe('log embeds', () => {
 		{
 			mode: { type: 'pending', internalId: 9n },
 			color: 0xf7_95_1d,
-			dated: confession.createdAt,
+			dated: CONFESSION.createdAt,
 		},
-		{ mode: { type: 'published' }, color: 0x2d_7d_46, dated: confession.createdAt },
+		{ mode: { type: 'published' }, color: 0x2d_7d_46, dated: CONFESSION.createdAt },
 		{
 			mode: { type: 'resent', moderatorId: 8n, timestamp },
 			color: 0x63_67_b5,

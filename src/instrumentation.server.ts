@@ -8,18 +8,19 @@ import { InngestSpanProcessor } from 'inngest/experimental';
 
 import { inngest } from '#lib/server/inngest/client/index.ts';
 
-const instrumentations: InstrumentationOptionOrName[] = [];
-if (SPECTRO_DATABASE_DRIVER === 'pg') {
-	const { PgInstrumentation } = await import('@opentelemetry/instrumentation-pg');
-	instrumentations.push(new PgInstrumentation());
-}
-
 registerOTel({
 	serviceName: 'spectro',
-	instrumentations,
+	instrumentations: await loadInstrumentations(),
 	spanProcessors: [
 		new BatchSpanProcessor({ exporter: new OTLPTraceExporter() }),
 		new InngestSpanProcessor(inngest),
 	],
 	logRecordProcessors: [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })],
 });
+
+async function loadInstrumentations(): Promise<InstrumentationOptionOrName[]> {
+	if (SPECTRO_DATABASE_DRIVER !== 'pg') return [];
+
+	const { PgInstrumentation } = await import('@opentelemetry/instrumentation-pg');
+	return [new PgInstrumentation()];
+}
