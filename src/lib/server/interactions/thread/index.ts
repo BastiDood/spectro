@@ -1,5 +1,4 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import { createThreadConfessionModal } from '#lib/server/confession/index.ts';
 import type { ConfessionDestination } from '#lib/server/interactions/confession-context.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
@@ -10,6 +9,8 @@ import {
 } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { createThreadConfessionModal } from './modal.ts';
 
 const SERVICE_NAME = 'webhook.interaction.thread';
 const tracer = Tracer.byName(SERVICE_NAME);

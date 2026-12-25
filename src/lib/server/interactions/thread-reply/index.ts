@@ -1,5 +1,4 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import { createThreadReplyConfessionModal } from '#lib/server/confession/index.ts';
 import type {
 	ConfessionChannelDestination,
 	ConfessionThreadDestination,
@@ -16,6 +15,8 @@ import {
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { createThreadReplyConfessionModal } from './modal.ts';
 
 const SERVICE_NAME = 'webhook.interaction.thread-reply-modal';
 const logger = Logger.byName(SERVICE_NAME);
@@ -192,9 +193,13 @@ function renderThreadReplyModal({
 		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS)) {
 			MissingThreadReplyPermissionError.throwNew('create-public-threads');
 		}
-		if (hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
-			return createThreadReplyConfessionModal(destination.channelId, messageId);
+		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
+			MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
 		}
-		MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
+
+		return createThreadReplyConfessionModal({
+			channelId: destination.channelId,
+			parentMessageId: messageId,
+		});
 	});
 }

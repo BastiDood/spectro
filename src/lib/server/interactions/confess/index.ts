@@ -1,11 +1,11 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import { createConfessionModal } from '#lib/server/confession/index.ts';
 import {
 	type ConfessionChannelDestination,
 	type ConfessionThreadDestination,
 	type ConfessionVoiceDestination,
 	UnsupportedConfessionChannelError,
 } from '#lib/server/interactions/confession-context.ts';
+import { createConfessionModal } from '#lib/server/interactions/confession-modal.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';

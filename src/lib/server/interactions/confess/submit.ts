@@ -5,9 +5,9 @@ import { assertDefined, assertOptional } from '#lib/server/assert.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
 	ConfessionSubmitEvent,
-	parseConfessionSubmitMode,
 	type RequestedAttachmentData,
 } from '#lib/server/inngest/functions/process-confession-submission/schema.ts';
+import { parseModalId } from '#lib/server/interactions/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
@@ -33,22 +33,6 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 const SERVICE_NAME = 'webhook.interaction.confess-submit';
 const tracer = Tracer.byName(SERVICE_NAME);
-
-interface MessageModalState {
-	mode: 'message';
-	channelId: Snowflake;
-	threadId: Snowflake | null;
-	parentMessageId: Snowflake | null;
-}
-
-interface NewThreadModalState {
-	mode: 'new-thread' | 'new-thread-reply';
-	channelId: Snowflake;
-	threadId: null;
-	parentMessageId: Snowflake | null;
-}
-
-type ModalState = MessageModalState | NewThreadModalState;
 
 interface ModalChannelContext {
 	channelId: Snowflake;
@@ -82,7 +66,7 @@ export async function handleModalSubmit({
 	resolvedAttachments,
 }: ModalSubmitRequest) {
 	return await tracer.asyncSpan('handle-confess-submit', async span => {
-		const { channelId, mode, threadId, parentMessageId } = parseModalState(customId);
+		const { channelId, mode, threadId, parentMessageId } = parseModalId(customId);
 		span.setAttributes({
 			'spectro.discord.channel.id': channelId,
 			'spectro.author.id': authorId,
@@ -276,38 +260,4 @@ export async function handleModalSubmit({
 			data: { flags: EPHEMERAL },
 		} satisfies InteractionResponse;
 	});
-}
-
-function parseModalState(customId: string): ModalState {
-	const [namespace, mode, channelId, threadId, parentMessageId, ...rest] = customId.split(':');
-	strictEqual(namespace, 'confess');
-	strictEqual(rest.length, 0);
-	ok(typeof mode !== 'undefined');
-	ok(typeof channelId !== 'undefined');
-	const submitMode = parseConfessionSubmitMode(mode);
-	switch (submitMode) {
-		case 'message':
-			return {
-				mode: submitMode,
-				channelId,
-				threadId: typeof threadId === 'undefined' || threadId === '' ? null : threadId,
-				parentMessageId:
-					typeof parentMessageId === 'undefined' || parentMessageId === ''
-						? null
-						: parentMessageId,
-			};
-		case 'new-thread':
-		case 'new-thread-reply':
-			return {
-				mode: submitMode,
-				channelId,
-				threadId: null,
-				parentMessageId:
-					typeof parentMessageId === 'undefined' || parentMessageId === ''
-						? null
-						: parentMessageId,
-			};
-		case null:
-			throw new Error('unknown confession modal state');
-	}
 }

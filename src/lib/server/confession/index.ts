@@ -19,201 +19,19 @@ import {
 	ERROR_UNKNOWN_WEBHOOK,
 	type DiscordErrorCode,
 } from '#lib/server/models/discord/errors.ts';
-import { RESPONSE_MODAL } from '#lib/server/models/discord/interaction-response/base.ts';
-import type { InteractionResponseModal } from '#lib/server/models/discord/interaction-response/modal/index.ts';
 import {
 	COMPONENT_ACTION_ROW,
 	COMPONENT_BUTTON,
-	COMPONENT_FILE_UPLOAD,
-	COMPONENT_LABEL,
-	COMPONENT_TEXT_DISPLAY,
-	COMPONENT_TEXT_INPUT,
 } from '#lib/server/models/discord/message/component/base.ts';
 import {
 	BUTTON_STYLE_DANGER,
 	BUTTON_STYLE_SUCCESS,
 } from '#lib/server/models/discord/message/component/button/base.ts';
-import {
-	TEXT_INPUT_LONG,
-	TEXT_INPUT_SHORT,
-} from '#lib/server/models/discord/message/component/text-input/index.ts';
 import { SUPPRESS_NOTIFICATIONS } from '#lib/server/models/discord/message/flags.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 import { REFERENCE_DEFAULT } from '#lib/server/models/discord/message/reference/base.ts';
-import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
-interface CreateConfessionModalOptions {
-	channelId: Snowflake;
-	threadId: Snowflake | null;
-	parentMessageId: Snowflake | null;
-}
-
-export function createConfessionModal({
-	channelId,
-	threadId,
-	parentMessageId,
-}: CreateConfessionModalOptions): InteractionResponseModal {
-	let title: string;
-	let label: string;
-	let description: string;
-	let placeholder: string;
-	let parentKey = '';
-	if (parentMessageId === null) {
-		title = 'Submit Confession';
-		label = 'Confession';
-		description = 'Your confession will be posted anonymously to the channel.';
-		placeholder = 'What would you like to confess?';
-	} else {
-		title = 'Reply to a Message';
-		label = 'Reply';
-		description = 'Your reply will be posted anonymously in response to the selected message.';
-		placeholder = 'What would you like to say?';
-		parentKey = parentMessageId;
-	}
-
-	return {
-		type: RESPONSE_MODAL,
-		data: {
-			custom_id: ['confess', 'message', channelId, threadId ?? '', parentKey].join(':'),
-			title,
-			components: [
-				{
-					type: COMPONENT_LABEL,
-					label,
-					description,
-					component: {
-						custom_id: 'content',
-						type: COMPONENT_TEXT_INPUT,
-						style: TEXT_INPUT_LONG,
-						required: true,
-						placeholder,
-					},
-				},
-				{
-					type: COMPONENT_LABEL,
-					label: 'Attachment',
-					description: 'Optional. Attach an image or file to your confession.',
-					component: {
-						custom_id: 'attachment',
-						type: COMPONENT_FILE_UPLOAD,
-						required: false,
-					},
-				},
-				{
-					type: COMPONENT_TEXT_DISPLAY,
-					content:
-						'-# For moderation purposes, server administrators can view the authors of all confessions.',
-				},
-			],
-		},
-	};
-}
-
-export function createThreadConfessionModal(channelId: Snowflake): InteractionResponseModal {
-	return {
-		type: RESPONSE_MODAL,
-		data: {
-			custom_id: ['confess', 'new-thread', channelId].join(':'),
-			title: 'Create Anonymous Thread',
-			components: [
-				{
-					type: COMPONENT_LABEL,
-					label: 'Thread Title',
-					description: 'This will be used as the Discord thread name.',
-					component: {
-						custom_id: 'title',
-						type: COMPONENT_TEXT_INPUT,
-						style: TEXT_INPUT_SHORT,
-						required: true,
-						placeholder: 'What should this thread be called?',
-					},
-				},
-				{
-					type: COMPONENT_LABEL,
-					label: 'Confession',
-					description: 'Your confession will start the anonymous thread.',
-					component: {
-						custom_id: 'content',
-						type: COMPONENT_TEXT_INPUT,
-						style: TEXT_INPUT_LONG,
-						required: true,
-						placeholder: 'What would you like to confess?',
-					},
-				},
-				{
-					type: COMPONENT_LABEL,
-					label: 'Attachment',
-					description: 'Optional. Attach an image or file to your confession.',
-					component: {
-						custom_id: 'attachment',
-						type: COMPONENT_FILE_UPLOAD,
-						required: false,
-					},
-				},
-				{
-					type: COMPONENT_TEXT_DISPLAY,
-					content:
-						'-# For moderation purposes, server administrators can view the authors of all confessions.',
-				},
-			],
-		},
-	};
-}
-
-export function createThreadReplyConfessionModal(
-	channelId: Snowflake,
-	parentMessageId: Snowflake,
-): InteractionResponseModal {
-	return {
-		type: RESPONSE_MODAL,
-		data: {
-			custom_id: ['confess', 'new-thread-reply', channelId, '', parentMessageId].join(':'),
-			title: 'Create Anonymous Reply Thread',
-			components: [
-				{
-					type: COMPONENT_LABEL,
-					label: 'Thread Title',
-					description: 'This will be used as the Discord thread name.',
-					component: {
-						custom_id: 'title',
-						type: COMPONENT_TEXT_INPUT,
-						style: TEXT_INPUT_SHORT,
-						required: true,
-						placeholder: 'What should this thread be called?',
-					},
-				},
-				{
-					type: COMPONENT_LABEL,
-					label: 'Reply',
-					description:
-						'Your reply will start an anonymous thread from the selected message.',
-					component: {
-						custom_id: 'content',
-						type: COMPONENT_TEXT_INPUT,
-						style: TEXT_INPUT_LONG,
-						required: true,
-						placeholder: 'What would you like to say?',
-					},
-				},
-				{
-					type: COMPONENT_LABEL,
-					label: 'Attachment',
-					description: 'Optional. Attach an image or file to your reply.',
-					component: {
-						custom_id: 'attachment',
-						type: COMPONENT_FILE_UPLOAD,
-						required: false,
-					},
-				},
-				{
-					type: COMPONENT_TEXT_DISPLAY,
-					content:
-						'-# For moderation purposes, server administrators can view the authors of all confessions.',
-				},
-			],
-		},
-	};
-}
+import { formatApprovalId } from './approval-id.ts';
 
 export type LogPayloadType =
 	| 'pending'
@@ -481,8 +299,7 @@ export function createLogPayload(
 	};
 
 	switch (mode.type) {
-		case 'pending': {
-			const customId = mode.internalId.toString();
+		case 'pending':
 			params.components = [
 				{
 					type: COMPONENT_ACTION_ROW,
@@ -492,20 +309,19 @@ export function createLogPayload(
 							style: BUTTON_STYLE_SUCCESS,
 							label: 'Publish',
 							emoji: { name: '✒️' },
-							custom_id: `publish:${customId}`,
+							custom_id: formatApprovalId('approve', mode.internalId),
 						},
 						{
 							type: COMPONENT_BUTTON,
 							style: BUTTON_STYLE_DANGER,
 							label: 'Delete',
 							emoji: { name: '🗑️' },
-							custom_id: `delete:${customId}`,
+							custom_id: formatApprovalId('delete', mode.internalId),
 						},
 					],
 				},
 			];
 			break;
-		}
 		case 'verdict-approved':
 		case 'verdict-deleted':
 			params.components = [];

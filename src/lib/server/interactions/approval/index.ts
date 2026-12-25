@@ -1,6 +1,5 @@
-import { strictEqual } from 'node:assert/strict';
-
 import { hasAllFlags } from '#lib/bits.ts';
+import { parseApprovalId } from '#lib/server/confession/approval-id.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ConfessionVerdictEvent } from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
 import {
@@ -12,8 +11,6 @@ import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
-
-import { MalformedCustomIdFormatError } from './errors.ts';
 
 const SERVICE_NAME = 'webhook.interaction.approval';
 const tracer = Tracer.byName(SERVICE_NAME);
@@ -38,12 +35,7 @@ export async function handleApproval({
 	permissions,
 }: ApprovalRequest) {
 	return await tracer.asyncSpan('handle-approval', async span => {
-		const [key, internalId, ...rest] = customId.split(':');
-		strictEqual(rest.length, 0);
-		if (typeof key === 'undefined') MalformedCustomIdFormatError.throwNew(customId);
-		if (typeof internalId === 'undefined') MalformedCustomIdFormatError.throwNew(customId);
-
-		const verdict = parseVerdict(key);
+		const { verdict, internalId } = parseApprovalId(customId);
 		span.setAttributes({
 			'spectro.confession.internal.id': internalId,
 			'spectro.moderator.id': userId,
@@ -80,15 +72,4 @@ export async function handleApproval({
 			type: RESPONSE_DEFERRED_UPDATE_MESSAGE,
 		} satisfies InteractionResponse;
 	});
-}
-
-function parseVerdict(key: string) {
-	switch (key) {
-		case 'publish':
-			return 'approve';
-		case 'delete':
-			return 'delete';
-		default:
-			MalformedCustomIdFormatError.throwNew(key);
-	}
 }
