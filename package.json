@@ -56,8 +56,8 @@
 		}
 	},
 	"devDependencies": {
-		"@bastidood/eslint-config": "^0.24.0",
-		"@bastidood/eslint-config-svelte": "^0.24.0",
+		"@bastidood/eslint-config": "^0.25.0",
+		"@bastidood/eslint-config-svelte": "^0.25.0",
 		"@bastidood/oxfmt-config": "^0.8.0",
 		"@bastidood/tsconfig": "^0.1.1",
 		"@electric-sql/pglite": "^0.5.17",
