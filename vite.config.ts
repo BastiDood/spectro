@@ -31,6 +31,10 @@ export default defineConfig(({ mode }) => {
 		],
 		server: { host: true, allowedHosts },
 		preview: { host: true, allowedHosts },
-		test: { environment: 'node' },
+		test: {
+			environment: 'node',
+			pool: 'threads',
+			isolate: false,
+		},
 	};
 });
