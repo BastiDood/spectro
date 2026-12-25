@@ -1,14 +1,13 @@
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
-import { assertSingle } from '#lib/server/assert.ts';
 import { db } from '#lib/server/database/index.ts';
-import { channel } from '#lib/server/database/models/schema.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { saveChannelSettings } from './query.ts';
 import { ChannelSetupEvent } from './schema.ts';
-import { createChannelSettings, createChannelUpdate, describeSetup } from './settings.ts';
+import { createChannelSettings, describeSetup } from './settings.ts';
 
 const SERVICE_NAME = 'inngest.process-channel-setup';
 const logger = Logger.byName(SERVICE_NAME);
@@ -41,19 +40,7 @@ export const processChannelSetup = inngest.createFunction(
 					const settings = createChannelSettings(data);
 					if (typeof settings === 'string') return settings;
 
-					const saved = assertSingle(
-						await db
-							.insert(channel)
-							.values(settings)
-							.onConflictDoUpdate({
-								target: channel.id,
-								set: createChannelUpdate(settings),
-							})
-							.returning({
-								label: channel.label,
-								isApprovalRequired: channel.isApprovalRequired,
-							}),
-					);
+					const saved = await saveChannelSettings(db, settings);
 					logger.info(
 						'Confessions enabled',
 						'spectro.inngest.channel_setup.confessions_enabled',

@@ -4,6 +4,7 @@ import { DISCORD_PUBLIC_KEY } from '$app/env/private';
 import { ATTR_ENDUSER_ID } from '@opentelemetry/semantic-conventions/incubating'; // Incubating: preserves the `enduser.id` log attribute.
 import { parse } from 'valibot';
 
+import { db } from '#lib/server/database/index.ts';
 import { handleApplicationAuthorized } from '#lib/server/events/application-authorized.ts';
 import {
 	INTEGRATION_GUILD,
@@ -47,7 +48,7 @@ async function handleWebhook(timestamp: Date, webhook: Webhook) {
 			strictEqual(webhook.event.type, 'APPLICATION_AUTHORIZED');
 			switch (webhook.event.data.integration_type) {
 				case INTEGRATION_GUILD:
-					await handleApplicationAuthorized(timestamp, webhook.event.data.guild.id);
+					await handleApplicationAuthorized(db, timestamp, webhook.event.data.guild.id);
 					break;
 				case INTEGRATION_USER:
 					logger.warn(

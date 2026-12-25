@@ -1,11 +1,5 @@
-import { strictEqual } from 'node:assert/strict';
-
-import { eq } from 'drizzle-orm';
-
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { db } from '#lib/server/database/index.ts';
-import type { Database } from '#lib/server/database/models/index.ts';
-import * as schema from '#lib/server/database/models/schema.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import {
@@ -22,22 +16,18 @@ import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { loadApprovedConfession, loadVerdictConfession } from './query.ts';
-import { type ConfessionVerdict, ConfessionVerdictEvent } from './schema.ts';
+import { loadApprovedConfession } from './query.ts';
+import { ConfessionVerdictEvent } from './schema.ts';
 import {
 	type ApprovedConfession,
-	assertVerdictAllowed,
-	ConfessionVerdictError,
 	createApprovedConfession,
 	describePendingApproval,
-	findLostAttachmentId,
 	findUncreatedThread,
 	MissingVerdictDispatchConfessionError,
-	planThread,
-	serializeDeletedLogConfession,
 	serializeLoadedApprovedConfession,
 	UnavailableApprovedThreadDestinationError,
 } from './state.ts';
+import { prepareApproval, recoverVerdictFailure, submitConfessionVerdict } from './submit.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict';
 const logger = Logger.byName(SERVICE_NAME);
@@ -385,117 +375,4 @@ async function editApprovalLog(
 				),
 			),
 	);
-}
-
-/** Returns the explanation for the moderator if the verdict cannot apply. */
-async function recoverVerdictFailure<T>(apply: () => Promise<T>) {
-	try {
-		return await apply();
-	} catch (error) {
-		if (!(error instanceof ConfessionVerdictError)) throw error;
-		logger.warn(
-			'Confession verdict failure returned to the moderator',
-			'spectro.inngest.confession_verdict.failure_recovered.exception',
-			{ error },
-		);
-		return error.message;
-	}
-}
-
-/** @throws {ConfessionVerdictError} If the approval cannot apply. */
-async function prepareApproval(db: Database, internalId: bigint, timestamp: Date) {
-	const confession = await db.transaction(
-		async tx => await loadVerdictConfession(tx, internalId),
-		{ isolationLevel: 'read committed' },
-	);
-	assertVerdictAllowed(confession, 'approve', timestamp);
-	return planThread(confession);
-}
-
-interface VerdictSubmission {
-	timestamp: Date;
-	internalId: bigint;
-	moderatorId: string;
-	verdict: ConfessionVerdict;
-}
-
-async function submitConfessionVerdict(
-	db: Database,
-	{ timestamp, internalId, moderatorId, verdict }: VerdictSubmission,
-) {
-	return await tracer.asyncSpan('submit-verdict', async span => {
-		span.setAttributes({
-			'spectro.confession.verdict_at': timestamp.toISOString(),
-			'spectro.confession.verdict': verdict,
-			'spectro.confession.internal.id': internalId.toString(),
-			'spectro.moderator.id': moderatorId,
-		});
-
-		return await db.transaction(
-			async tx => {
-				const confession = await loadVerdictConfession(tx, internalId);
-				const lostAttachmentId = findLostAttachmentId(confession);
-				if (lostAttachmentId !== null && verdict === 'delete') {
-					logger.warn(
-						'Durable attachment is missing for rejected confession',
-						'spectro.inngest.confession_verdict.durable_attachment_missing',
-						{
-							attributes: {
-								'spectro.attachment.id': lostAttachmentId.toString(),
-							},
-						},
-					);
-				}
-
-				assertVerdictAllowed(confession, verdict, timestamp);
-
-				switch (verdict) {
-					case 'approve': {
-						const { rowCount } = await tx
-							.update(schema.confession)
-							.set({ approvedAt: timestamp })
-							.where(eq(schema.confession.internalId, internalId));
-						strictEqual(rowCount, 1);
-						span.setAttributes({
-							'spectro.confession.id': confession.confessionId.toString(),
-							'spectro.confession.verdict_applied': true,
-							'spectro.database.affected_row_count': rowCount,
-						});
-						logger.info(
-							'Confession approved',
-							'spectro.inngest.confession_verdict.approved',
-							{
-								attributes: {
-									'spectro.confession.id': confession.confessionId.toString(),
-								},
-							},
-						);
-						return null;
-					}
-					case 'delete': {
-						const { rowCount } = await tx
-							.delete(schema.confession)
-							.where(eq(schema.confession.internalId, internalId));
-						strictEqual(rowCount, 1);
-						span.setAttributes({
-							'spectro.confession.id': confession.confessionId.toString(),
-							'spectro.confession.verdict_applied': true,
-							'spectro.database.affected_row_count': rowCount,
-						});
-						logger.info(
-							'Confession rejected',
-							'spectro.inngest.confession_verdict.rejected',
-							{
-								attributes: {
-									'spectro.confession.id': confession.confessionId.toString(),
-								},
-							},
-						);
-						return serializeDeletedLogConfession(confession, timestamp);
-					}
-				}
-			},
-			{ isolationLevel: 'read committed' },
-		);
-	});
 }
