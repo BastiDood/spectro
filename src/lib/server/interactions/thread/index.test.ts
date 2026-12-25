@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+	RESPONSE_MODAL,
+} from '#lib/server/models/discord/interaction-response/base.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	CREATE_PUBLIC_THREADS,
@@ -17,14 +19,14 @@ describe('handleThread', () => {
 		expect(
 			handleThread(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				THREAD_PERMISSIONS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'Use `/confess` to post anonymously inside this thread.',
@@ -36,14 +38,14 @@ describe('handleThread', () => {
 		expect(
 			handleThread(
 				{
-					type: ConfessionDestinationType.Voice,
+					type: 'voice',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				THREAD_PERMISSIONS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'Anonymous threads are not supported in voice channels.',
@@ -55,14 +57,14 @@ describe('handleThread', () => {
 		expect(
 			handleThread(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				SEND_MESSAGES_IN_THREADS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'You do not have permission to create public threads in this channel.',
@@ -74,14 +76,14 @@ describe('handleThread', () => {
 		expect(
 			handleThread(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				CREATE_PUBLIC_THREADS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'You do not have permission to send messages in threads.',
@@ -93,14 +95,14 @@ describe('handleThread', () => {
 		expect(
 			handleThread(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				THREAD_PERMISSIONS,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:new-thread:1012345678900020080',
 				title: 'Create Anonymous Thread',

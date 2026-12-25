@@ -1,6 +1,6 @@
 import { type InferOutput, literal, object, string } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/base.ts';
 
 /**
  * Inbound schema for button interaction data.
@@ -8,7 +8,7 @@ import { MessageComponentType } from '#lib/server/models/discord/message/compone
  * Note: Link buttons don't trigger interactions (they open URLs directly).
  */
 export const InteractionDataButton = object({
-	component_type: literal(MessageComponentType.Button),
+	component_type: literal(COMPONENT_BUTTON),
 	custom_id: string(),
 });
 

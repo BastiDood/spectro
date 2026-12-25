@@ -2,16 +2,10 @@ import { array, boolean, type InferOutput, object, picklist } from 'valibot';
 
 import { Snowflake } from './snowflake.ts';
 
-export const enum AllowedMentionType {
-	Roles = 'roles',
-	Users = 'users',
-	Everyone = 'everyone',
-}
+export type AllowedMentionType = 'roles' | 'users' | 'everyone';
 
 export const AllowedMentions = object({
-	parse: array(
-		picklist([AllowedMentionType.Roles, AllowedMentionType.Users, AllowedMentionType.Everyone]),
-	),
+	parse: array(picklist(['roles', 'users', 'everyone'])),
 	roles: array(Snowflake),
 	users: array(Snowflake),
 	replied_user: boolean(),

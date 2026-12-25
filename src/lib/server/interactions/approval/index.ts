@@ -2,12 +2,12 @@ import { strictEqual } from 'node:assert/strict';
 
 import { hasAllFlags } from '#lib/bits.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import {
-	ConfessionVerdict,
-	ConfessionVerdictEvent,
-} from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
+import { ConfessionVerdictEvent } from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
 import { MalformedCustomIdFormatError } from '#lib/server/interactions/errors.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+	RESPONSE_DEFERRED_UPDATE_MESSAGE,
+} from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
@@ -20,9 +20,9 @@ const tracer = Tracer.byName(SERVICE_NAME);
 function parseVerdict(key: string) {
 	switch (key) {
 		case 'publish':
-			return ConfessionVerdict.Approve;
+			return 'approve';
 		case 'delete':
-			return ConfessionVerdict.Delete;
+			return 'delete';
 		default:
 			MalformedCustomIdFormatError.throwNew(key);
 	}
@@ -52,7 +52,7 @@ export async function handleApproval(
 
 		if (!hasAllFlags(permissions, MANAGE_MESSAGES))
 			return {
-				type: InteractionResponseType.ChannelMessageWithSource,
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: {
 					flags: EPHEMERAL,
 					content:
@@ -75,6 +75,6 @@ export async function handleApproval(
 		);
 		span.setAttribute('spectro.inngest.event.ids', ids);
 
-		return { type: InteractionResponseType.DeferredUpdateMessage };
+		return { type: RESPONSE_DEFERRED_UPDATE_MESSAGE };
 	});
 }

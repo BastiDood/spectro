@@ -1,4 +1,4 @@
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_MEDIA_GALLERY } from '#lib/server/models/discord/message/component/base.ts';
 import type { UnfurledMediaItem } from '#lib/server/models/discord/message/component/unfurled-media/index.ts';
 
 /**
@@ -22,7 +22,7 @@ export interface MediaGalleryItem {
  */
 export interface MessageComponentMediaGallery {
 	/** Component type identifier. */
-	type: MessageComponentType.MediaGallery;
+	type: typeof COMPONENT_MEDIA_GALLERY;
 	/** The media items to display (1-10 items). */
 	items: MediaGalleryItem[];
 }

@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 
-import { type Channel, ChannelType } from '#lib/server/models/discord/channel.ts';
+import {
+	CHANNEL_ANNOUNCEMENT_THREAD,
+	CHANNEL_DIRECT_MESSAGE,
+	CHANNEL_GROUP_DIRECT_MESSAGE,
+	CHANNEL_GUILD_ANNOUNCEMENT,
+	CHANNEL_GUILD_CATEGORY,
+	CHANNEL_GUILD_DIRECTORY,
+	CHANNEL_GUILD_FORUM,
+	CHANNEL_GUILD_MEDIA,
+	CHANNEL_GUILD_STAGE_VOICE,
+	CHANNEL_GUILD_TEXT,
+	CHANNEL_GUILD_VOICE,
+	CHANNEL_PRIVATE_THREAD,
+	CHANNEL_PUBLIC_THREAD,
+	type Channel,
+	type ChannelType,
+} from '#lib/server/models/discord/channel.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
@@ -9,19 +25,15 @@ const logger = Logger.byName(SERVICE_NAME);
 
 type ChannelRefInput = Pick<Channel, 'id' | 'parent_id' | 'type'>;
 
-export const enum ConfessionDestinationType {
-	Channel = 'channel',
-	Thread = 'thread',
-	Voice = 'voice',
-}
+export type ConfessionDestinationType = 'channel' | 'thread' | 'voice';
 
 export interface ConfessionChannelDestination {
-	type: ConfessionDestinationType.Channel;
+	type: 'channel';
 	channelId: Snowflake;
 }
 
 export interface ConfessionThreadDestination {
-	type: ConfessionDestinationType.Thread;
+	type: 'thread';
 	channelId: Snowflake;
 	threadId: Snowflake;
 	isLocked: boolean;
@@ -29,7 +41,7 @@ export interface ConfessionThreadDestination {
 }
 
 export interface ConfessionVoiceDestination {
-	type: ConfessionDestinationType.Voice;
+	type: 'voice';
 	channelId: Snowflake;
 }
 
@@ -59,23 +71,23 @@ export class UnsupportedConfessionChannelError extends Error {
 
 export function resolveConfessionChannelId(channel: ChannelRefInput): Snowflake {
 	switch (channel.type) {
-		case ChannelType.GuildText:
-		case ChannelType.GuildVoice:
+		case CHANNEL_GUILD_TEXT:
+		case CHANNEL_GUILD_VOICE:
 			return channel.id;
-		case ChannelType.AnnouncementThread:
-		case ChannelType.PublicThread:
-		case ChannelType.PrivateThread:
+		case CHANNEL_ANNOUNCEMENT_THREAD:
+		case CHANNEL_PUBLIC_THREAD:
+		case CHANNEL_PRIVATE_THREAD:
 			assert(typeof channel.parent_id !== 'undefined');
 			assert(channel.parent_id !== null);
 			return channel.parent_id;
-		case ChannelType.DirectMessage:
-		case ChannelType.GroupDirectMessage:
-		case ChannelType.GuildAnnouncement:
-		case ChannelType.GuildCategory:
-		case ChannelType.GuildDirectory:
-		case ChannelType.GuildForum:
-		case ChannelType.GuildMedia:
-		case ChannelType.GuildStageVoice:
+		case CHANNEL_DIRECT_MESSAGE:
+		case CHANNEL_GROUP_DIRECT_MESSAGE:
+		case CHANNEL_GUILD_ANNOUNCEMENT:
+		case CHANNEL_GUILD_CATEGORY:
+		case CHANNEL_GUILD_DIRECTORY:
+		case CHANNEL_GUILD_FORUM:
+		case CHANNEL_GUILD_MEDIA:
+		case CHANNEL_GUILD_STAGE_VOICE:
 			UnsupportedConfessionChannelError.throwNew(channel.type);
 	}
 }
@@ -84,36 +96,36 @@ export function resolveConfessionDestination(
 	channel: Pick<Channel, 'id' | 'name' | 'parent_id' | 'thread_metadata' | 'type'>,
 ): ConfessionDestination {
 	switch (channel.type) {
-		case ChannelType.GuildText:
+		case CHANNEL_GUILD_TEXT:
 			return {
-				type: ConfessionDestinationType.Channel,
+				type: 'channel',
 				channelId: resolveConfessionChannelId(channel),
 			};
-		case ChannelType.GuildVoice:
+		case CHANNEL_GUILD_VOICE:
 			return {
-				type: ConfessionDestinationType.Voice,
+				type: 'voice',
 				channelId: resolveConfessionChannelId(channel),
 			};
-		case ChannelType.AnnouncementThread:
-		case ChannelType.PublicThread:
-		case ChannelType.PrivateThread:
+		case CHANNEL_ANNOUNCEMENT_THREAD:
+		case CHANNEL_PUBLIC_THREAD:
+		case CHANNEL_PRIVATE_THREAD:
 			assert(typeof channel.thread_metadata !== 'undefined');
 			assert(typeof channel.name === 'string');
 			return {
-				type: ConfessionDestinationType.Thread,
+				type: 'thread',
 				channelId: resolveConfessionChannelId(channel),
 				threadId: channel.id,
 				isLocked: channel.thread_metadata.locked,
 				title: channel.name,
 			};
-		case ChannelType.DirectMessage:
-		case ChannelType.GroupDirectMessage:
-		case ChannelType.GuildAnnouncement:
-		case ChannelType.GuildCategory:
-		case ChannelType.GuildDirectory:
-		case ChannelType.GuildForum:
-		case ChannelType.GuildMedia:
-		case ChannelType.GuildStageVoice:
+		case CHANNEL_DIRECT_MESSAGE:
+		case CHANNEL_GROUP_DIRECT_MESSAGE:
+		case CHANNEL_GUILD_ANNOUNCEMENT:
+		case CHANNEL_GUILD_CATEGORY:
+		case CHANNEL_GUILD_DIRECTORY:
+		case CHANNEL_GUILD_FORUM:
+		case CHANNEL_GUILD_MEDIA:
+		case CHANNEL_GUILD_STAGE_VOICE:
 			UnsupportedConfessionChannelError.throwNew(channel.type);
 	}
 }

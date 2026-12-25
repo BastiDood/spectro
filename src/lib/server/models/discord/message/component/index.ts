@@ -1,16 +1,16 @@
 // Re-export all component types
-export { MessageComponentType } from './base.ts';
+export type { MessageComponentType } from './base.ts';
 export type {
 	MessageComponentActionRow,
 	MessageComponentActionRowButtons,
 } from './action-row/index.ts';
 export type { MessageComponentButton, CreateButton } from './button/index.ts';
-export { MessageComponentButtonStyle } from './button/base.ts';
+export type { MessageComponentButtonStyle } from './button/base.ts';
 export type {
 	MessageComponentTextInput,
 	CreateMessageComponentTextInput,
 } from './text-input/index.ts';
-export { MessageComponentTextInputStyle } from './text-input/index.ts';
+export type { MessageComponentTextInputStyle } from './text-input/index.ts';
 export type {
 	MessageComponentTextDisplay,
 	CreateMessageComponentTextDisplay,
@@ -19,7 +19,7 @@ export type { MessageComponentThumbnail } from './thumbnail/index.ts';
 export type { MessageComponentMediaGallery, MediaGalleryItem } from './media-gallery/index.ts';
 export type { MessageComponentFile } from './file/index.ts';
 export type { MessageComponentSeparator } from './separator/index.ts';
-export { SeparatorSpacing } from './separator/index.ts';
+export type { SeparatorSpacing } from './separator/index.ts';
 export type { MessageComponentSection, SectionAccessory } from './section/index.ts';
 export type { MessageComponentContainer, ContainerChildComponent } from './container/index.ts';
 export type {

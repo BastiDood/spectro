@@ -1,8 +1,9 @@
 import { array, type InferOutput, object, picklist, variant } from 'valibot';
 
 import {
+	OPTION_SUB_COMMAND,
+	OPTION_SUB_COMMAND_GROUP,
 	InteractionApplicationCommandChatInputOptionBase,
-	InteractionApplicationCommandChatInputOptionType,
 } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 import { InteractionApplicationCommandChatInputOptionBoolean } from '#lib/server/models/discord/interaction/application-command/chat-input/option/boolean/index.ts';
 import { InteractionApplicationCommandChatInputOptionInteger } from '#lib/server/models/discord/interaction/application-command/chat-input/option/integer/index.ts';
@@ -12,10 +13,7 @@ import { InteractionApplicationCommandChatInputOptionString } from '#lib/server/
 
 export const InteractionApplicationCommandChatInputOptionSubCommand = object({
 	...InteractionApplicationCommandChatInputOptionBase.entries,
-	type: picklist([
-		InteractionApplicationCommandChatInputOptionType.SubCommand,
-		InteractionApplicationCommandChatInputOptionType.SubCommandGroup,
-	]),
+	type: picklist([OPTION_SUB_COMMAND, OPTION_SUB_COMMAND_GROUP]),
 	options: array(
 		variant('type', [
 			InteractionApplicationCommandChatInputOptionString,

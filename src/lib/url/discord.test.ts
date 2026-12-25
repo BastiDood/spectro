@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	DiscordAttachmentCdnNamespace,
-	normalizeDiscordAttachmentUrl,
-	parseDiscordAttachmentCdnUrl,
-} from './discord.ts';
+import { normalizeDiscordAttachmentUrl, parseDiscordAttachmentCdnUrl } from './discord.ts';
 
 describe('parseDiscordAttachmentCdnUrl', () => {
 	it('parses signed Discord attachment CDN URLs', () => {
@@ -16,7 +12,7 @@ describe('parseDiscordAttachmentCdnUrl', () => {
 			attachmentId: '1234567891233211234',
 			channelId: '1012345678900020080',
 			filename: 'my_image.png',
-			namespace: DiscordAttachmentCdnNamespace.Durable,
+			namespace: 'attachments',
 		});
 		expect(parsed?.url.search).toBe(
 			'?ex=65d903de&is=65c68ede&hm=2481f30dd67f503f54d020ae3b5533b9987fae4e55f2b4e3926e08a3fa3ee24f&',
@@ -32,7 +28,7 @@ describe('parseDiscordAttachmentCdnUrl', () => {
 			attachmentId: '1234567891233211234',
 			channelId: '1012345678900020080',
 			filename: 'my_image.png',
-			namespace: DiscordAttachmentCdnNamespace.Ephemeral,
+			namespace: 'ephemeral-attachments',
 		});
 	});
 

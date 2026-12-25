@@ -2,7 +2,7 @@ import assert, { strictEqual } from 'node:assert/strict';
 
 import { assertOptional } from '#lib/server/assert.ts';
 import type { Message } from '#lib/server/models/discord/message/index.ts';
-import { DiscordAttachmentCdnNamespace, parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
+import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
 
 export interface DurableAttachmentMetadata {
 	id: string;
@@ -33,7 +33,7 @@ export function extractDurableAttachmentMetadata(message: DurableAttachmentMessa
 
 			const parsedAttachmentUrl = parseDiscordAttachmentCdnUrl(embed.image.url);
 			assert(parsedAttachmentUrl !== null);
-			strictEqual(parsedAttachmentUrl.namespace, DiscordAttachmentCdnNamespace.Durable);
+			strictEqual(parsedAttachmentUrl.namespace, 'attachments');
 			strictEqual(parsedAttachmentUrl.channelId, message.channel_id);
 
 			durableAttachment = {

@@ -21,7 +21,8 @@ pnpm test
 
 - Discriminated unions with explicit `interface` types
 - `switch` for union discrimination, not `if` chains
-- `const enum` for string constants
+- Literal unions for string constants
+- Constants with a union type for Discord's numeric codes. Never `enum`, which leaves a runtime object
 - Prefer type inference over explicit return types
 - Runtime non-null assertions (no `!` operator)
 - Use `assert` from `node:assert/strict` for runtime checks

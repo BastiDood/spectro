@@ -3,8 +3,14 @@ import { strictEqual } from 'node:assert/strict';
 import { combineFlags } from '#lib/bits.ts';
 import { parsePublic } from '#lib/server/interactions/response-visibility.ts';
 import type { InteractionApplicationCommandChatInputOption } from '#lib/server/models/discord/interaction/application-command/chat-input/option/index.ts';
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
-import { MessageComponentButtonStyle } from '#lib/server/models/discord/message/component/button/base.ts';
+import {
+	COMPONENT_ACTION_ROW,
+	COMPONENT_BUTTON,
+	COMPONENT_CONTAINER,
+	COMPONENT_SEPARATOR,
+	COMPONENT_TEXT_DISPLAY,
+} from '#lib/server/models/discord/message/component/base.ts';
+import { BUTTON_STYLE_LINK } from '#lib/server/models/discord/message/component/button/base.ts';
 import type { MessageComponent } from '#lib/server/models/discord/message/component/index.ts';
 import {
 	EPHEMERAL,
@@ -28,42 +34,42 @@ export function handleInfo(
 		span.setAttribute('spectro.response.public', isPublic);
 		const components: MessageComponent[] = [
 			{
-				type: MessageComponentType.Container,
+				type: COMPONENT_CONTAINER,
 				accent_color: 0xf7951d,
 				components: [
 					{
-						type: MessageComponentType.TextDisplay,
+						type: COMPONENT_TEXT_DISPLAY,
 						content: `[Spectro](${origin}/) enables your community members to post anonymous confessions and replies to moderator-configured channels. However, for the sake of moderation, confessions are still logged for later viewing.`,
 					},
 					{
-						type: MessageComponentType.Separator,
+						type: COMPONENT_SEPARATOR,
 						divider: true,
 					},
 					{
-						type: MessageComponentType.TextDisplay,
+						type: COMPONENT_TEXT_DISPLAY,
 						content:
 							'-# Coded with love by [Basti Ortiz](https://bastidood.dev/). Themes, designs, and branding by [Jelly Raborar](https://github.com/Anjellyrika).',
 					},
 					{
-						type: MessageComponentType.ActionRow,
+						type: COMPONENT_ACTION_ROW,
 						components: [
 							{
-								type: MessageComponentType.Button,
-								style: MessageComponentButtonStyle.Link,
+								type: COMPONENT_BUTTON,
+								style: BUTTON_STYLE_LINK,
 								emoji: { id: null, name: '📚' },
 								label: 'Read the Docs',
 								url: `${origin}/guide/`,
 							},
 							{
-								type: MessageComponentType.Button,
-								style: MessageComponentButtonStyle.Link,
+								type: COMPONENT_BUTTON,
+								style: BUTTON_STYLE_LINK,
 								emoji: { id: null, name: '🐛' },
 								label: 'Report a Bug',
 								url: 'https://github.com/BastiDood/spectro/issues/new',
 							},
 							{
-								type: MessageComponentType.Button,
-								style: MessageComponentButtonStyle.Link,
+								type: COMPONENT_BUTTON,
+								style: BUTTON_STYLE_LINK,
 								emoji: { id: null, name: '💻' },
 								label: 'Fork the Code',
 								url: 'https://github.com/BastiDood/spectro/fork',

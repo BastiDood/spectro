@@ -1,6 +1,6 @@
 import { array, type InferOutput, literal, object, optional, variant } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_MENTIONABLE_SELECT } from '#lib/server/models/discord/message/component/base.ts';
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
@@ -38,7 +38,7 @@ export type MentionableSelectDefaultValue = InferOutput<typeof MentionableSelect
 export const MessageComponentMentionableSelect = object({
 	...MessageComponentSelectBase.entries,
 	/** Component type identifier. */
-	type: literal(MessageComponentType.MentionableSelect),
+	type: literal(COMPONENT_MENTIONABLE_SELECT),
 	/** Default selected mentionables. */
 	default_values: optional(array(MentionableSelectDefaultValue)),
 });

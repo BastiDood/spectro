@@ -16,15 +16,7 @@ import {
 import { Url } from '#lib/server/models/discord/embed/url.ts';
 import { Timestamp } from '#lib/server/models/discord/timestamp.ts';
 
-export const enum EmbedType {
-	Rich = 'rich',
-	Image = 'image',
-	Video = 'video',
-	Gifv = 'gifv',
-	Article = 'article',
-	Link = 'link',
-	PollResult = 'poll_result',
-}
+export type EmbedType = 'rich' | 'image' | 'video' | 'gifv' | 'article' | 'link' | 'poll_result';
 
 export const EmbedFooter = object({
 	text: string(),
@@ -78,17 +70,7 @@ export const EmbedField = object({
 export type EmbedField = InferOutput<typeof EmbedField>;
 
 export const Embed = object({
-	type: optional(
-		picklist([
-			EmbedType.Rich,
-			EmbedType.Image,
-			EmbedType.Video,
-			EmbedType.Gifv,
-			EmbedType.Article,
-			EmbedType.Link,
-			EmbedType.PollResult,
-		]),
-	),
+	type: optional(picklist(['rich', 'image', 'video', 'gifv', 'article', 'link', 'poll_result'])),
 	title: optional(string()),
 	description: optional(string()),
 	url: optional(Url),

@@ -1,6 +1,6 @@
 import { array, type InferOutput, literal, object, optional, string } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_FILE_UPLOAD } from '#lib/server/models/discord/message/component/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
 /**
@@ -9,7 +9,7 @@ import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
  */
 export const MessageComponentFileUpload = object({
 	/** Component type identifier. */
-	type: literal(MessageComponentType.FileUpload),
+	type: literal(COMPONENT_FILE_UPLOAD),
 	/** A developer-defined identifier for the file upload. */
 	custom_id: string(),
 	/** IDs of uploaded files (populated on modal submit, resolved via `resolved.attachments`). */
@@ -24,7 +24,7 @@ export type MessageComponentFileUpload = InferOutput<typeof MessageComponentFile
  */
 export interface CreateMessageComponentFileUpload {
 	/** Component type identifier. */
-	type: MessageComponentType.FileUpload;
+	type: typeof COMPONENT_FILE_UPLOAD;
 	/** A developer-defined identifier for the file upload. */
 	custom_id: string;
 	/** Accepted file types (MIME types or extensions). */

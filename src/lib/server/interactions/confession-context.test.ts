@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { ChannelType } from '#lib/server/models/discord/channel.ts';
+import {
+	CHANNEL_ANNOUNCEMENT_THREAD,
+	CHANNEL_DIRECT_MESSAGE,
+	CHANNEL_GUILD_TEXT,
+	CHANNEL_GUILD_VOICE,
+	CHANNEL_PRIVATE_THREAD,
+	CHANNEL_PUBLIC_THREAD,
+} from '#lib/server/models/discord/channel.ts';
 
 import {
-	ConfessionDestinationType,
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
 	UnsupportedConfessionChannelError,
@@ -15,7 +21,7 @@ describe('resolveConfessionChannelId', () => {
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
 				parent_id: null,
-				type: ChannelType.GuildText,
+				type: CHANNEL_GUILD_TEXT,
 			}),
 		).toBe('1012345678900020080');
 	});
@@ -25,12 +31,12 @@ describe('resolveConfessionChannelId', () => {
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
 				parent_id: '2012345678900020080',
-				type: ChannelType.GuildVoice,
+				type: CHANNEL_GUILD_VOICE,
 			}),
 		).toBe('1012345678900020080');
 	});
 
-	it.each([ChannelType.AnnouncementThread, ChannelType.PublicThread, ChannelType.PrivateThread])(
+	it.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
 		'uses the parent of thread type %s as the configured confession channel',
 		type => {
 			expect(
@@ -48,7 +54,7 @@ describe('resolveConfessionChannelId', () => {
 			resolveConfessionChannelId({
 				id: '1012345678900020080',
 				parent_id: null,
-				type: ChannelType.DirectMessage,
+				type: CHANNEL_DIRECT_MESSAGE,
 			}),
 		).toThrow(UnsupportedConfessionChannelError);
 	});
@@ -61,10 +67,10 @@ describe('resolveConfessionDestination', () => {
 				id: '1012345678900020080',
 				name: 'Confessions',
 				parent_id: null,
-				type: ChannelType.GuildText,
+				type: CHANNEL_GUILD_TEXT,
 			}),
 		).toEqual({
-			type: ConfessionDestinationType.Channel,
+			type: 'channel',
 			channelId: '1012345678900020080',
 		});
 	});
@@ -75,15 +81,15 @@ describe('resolveConfessionDestination', () => {
 				id: '1012345678900020080',
 				name: 'Voice',
 				parent_id: null,
-				type: ChannelType.GuildVoice,
+				type: CHANNEL_GUILD_VOICE,
 			}),
 		).toEqual({
-			type: ConfessionDestinationType.Voice,
+			type: 'voice',
 			channelId: '1012345678900020080',
 		});
 	});
 
-	it.each([ChannelType.AnnouncementThread, ChannelType.PublicThread, ChannelType.PrivateThread])(
+	it.for([CHANNEL_ANNOUNCEMENT_THREAD, CHANNEL_PUBLIC_THREAD, CHANNEL_PRIVATE_THREAD] as const)(
 		'preserves the state of thread destination type %s',
 		type => {
 			expect(
@@ -95,7 +101,7 @@ describe('resolveConfessionDestination', () => {
 					type,
 				}),
 			).toEqual({
-				type: ConfessionDestinationType.Thread,
+				type: 'thread',
 				channelId: '1012345678900020080',
 				threadId: '2012345678900020080',
 				isLocked: true,

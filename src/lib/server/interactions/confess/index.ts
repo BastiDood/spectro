@@ -2,12 +2,11 @@ import { hasAllFlags } from '#lib/bits.ts';
 import { createConfessionModal } from '#lib/server/confession/index.ts';
 import {
 	type ConfessionChannelDestination,
-	ConfessionDestinationType,
 	type ConfessionThreadDestination,
 	type ConfessionVoiceDestination,
 	UnsupportedConfessionChannelError,
 } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
@@ -40,11 +39,11 @@ export function handleConfess(
 
 			let threadId: string | null = null;
 			switch (destination.type) {
-				case ConfessionDestinationType.Channel:
-				case ConfessionDestinationType.Voice:
+				case 'channel':
+				case 'voice':
 					if (!hasAllFlags(permissions, SEND_MESSAGES))
 						return {
-							type: InteractionResponseType.ChannelMessageWithSource,
+							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 							data: {
 								flags: EPHEMERAL,
 								content:
@@ -52,12 +51,12 @@ export function handleConfess(
 							},
 						};
 					break;
-				case ConfessionDestinationType.Thread:
+				case 'thread':
 					({ threadId } = destination);
 					span.setAttribute('spectro.discord.thread.id', threadId);
 					if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
 						return {
-							type: InteractionResponseType.ChannelMessageWithSource,
+							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 							data: {
 								flags: EPHEMERAL,
 								content:
@@ -66,7 +65,7 @@ export function handleConfess(
 						};
 					if (destination.isLocked && !hasAllFlags(permissions, MANAGE_THREADS))
 						return {
-							type: InteractionResponseType.ChannelMessageWithSource,
+							type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 							data: {
 								flags: EPHEMERAL,
 								content:
@@ -85,7 +84,7 @@ export function handleConfess(
 	} catch (error) {
 		if (error instanceof UnsupportedConfessionChannelError)
 			return {
-				type: InteractionResponseType.ChannelMessageWithSource,
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: { flags: EPHEMERAL, content: error.message },
 			};
 		throw error;

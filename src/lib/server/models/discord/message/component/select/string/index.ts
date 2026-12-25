@@ -11,7 +11,7 @@ import {
 	string,
 } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_STRING_SELECT } from '#lib/server/models/discord/message/component/base.ts';
 import { Emoji } from '#lib/server/models/discord/message/component/emoji.ts';
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 
@@ -40,7 +40,7 @@ export type StringSelectOption = InferOutput<typeof StringSelectOption>;
 export const MessageComponentStringSelect = object({
 	...MessageComponentSelectBase.entries,
 	/** Component type identifier. */
-	type: literal(MessageComponentType.StringSelect),
+	type: literal(COMPONENT_STRING_SELECT),
 	/** The options to choose from (max 25). */
 	options: pipe(array(StringSelectOption), minLength(1), maxLength(25)),
 });

@@ -8,10 +8,11 @@ import { parse } from 'valibot';
 
 import { handleApplicationAuthorized } from '#lib/server/events/application-authorized.ts';
 import {
-	IntegrationType,
+	INTEGRATION_GUILD,
+	INTEGRATION_USER,
+	WEBHOOK_EVENT,
+	WEBHOOK_PING,
 	Webhook,
-	WebhookEventType,
-	WebhookType,
 } from '#lib/server/models/discord/event/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -22,15 +23,15 @@ const tracer = Tracer.byName(SERVICE_NAME);
 
 async function handleWebhook(timestamp: Date, webhook: Webhook) {
 	switch (webhook.type) {
-		case WebhookType.Ping:
+		case WEBHOOK_PING:
 			break;
-		case WebhookType.Event:
-			strictEqual(webhook.event.type, WebhookEventType.ApplicationAuthorized);
+		case WEBHOOK_EVENT:
+			strictEqual(webhook.event.type, 'APPLICATION_AUTHORIZED');
 			switch (webhook.event.data.integration_type) {
-				case IntegrationType.Guild:
+				case INTEGRATION_GUILD:
 					await handleApplicationAuthorized(timestamp, webhook.event.data.guild.id);
 					break;
-				case IntegrationType.User:
+				case INTEGRATION_USER:
 					logger.warn(
 						'User installed application',
 						'spectro.discord.webhook_event.user_installed',

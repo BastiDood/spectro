@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
-import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+	RESPONSE_MODAL,
+} from '#lib/server/models/discord/interaction-response/base.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	SEND_MESSAGES,
@@ -17,14 +19,14 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				0n,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'You do not have permission to send confessions in this channel.',
@@ -36,14 +38,14 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				SEND_MESSAGES,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:message:1012345678900020080::',
 				title: 'Submit Confession',
@@ -55,14 +57,14 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Voice,
+					type: 'voice',
 					channelId: '1012345678900020080',
 				},
 				'4012345678900020080',
 				SEND_MESSAGES,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:message:1012345678900020080::',
 				title: 'Submit Confession',
@@ -74,7 +76,7 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: false,
@@ -83,7 +85,7 @@ describe('handleConfess', () => {
 				SEND_MESSAGES,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'You do not have permission to send confessions in this thread.',
@@ -95,7 +97,7 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: true,
@@ -104,7 +106,7 @@ describe('handleConfess', () => {
 				SEND_MESSAGES_IN_THREADS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'You do not have permission to post anonymously in this locked thread.',
@@ -116,7 +118,7 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: false,
@@ -125,7 +127,7 @@ describe('handleConfess', () => {
 				SEND_MESSAGES_IN_THREADS,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:message:1012345678900020080:2012345678900020080:',
 				title: 'Submit Confession',
@@ -137,7 +139,7 @@ describe('handleConfess', () => {
 		expect(
 			handleConfess(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: true,
@@ -146,7 +148,7 @@ describe('handleConfess', () => {
 				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:message:1012345678900020080:2012345678900020080:',
 				title: 'Submit Confession',

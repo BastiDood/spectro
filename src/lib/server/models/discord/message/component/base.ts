@@ -1,19 +1,36 @@
-export const enum MessageComponentType {
-	ActionRow = 1,
-	Button = 2,
-	StringSelect = 3,
-	TextInput = 4,
-	UserSelect = 5,
-	RoleSelect = 6,
-	MentionableSelect = 7,
-	ChannelSelect = 8,
-	Section = 9,
-	TextDisplay = 10,
-	Thumbnail = 11,
-	MediaGallery = 12,
-	File = 13,
-	Separator = 14,
-	Container = 17,
-	Label = 18,
-	FileUpload = 19,
-}
+export const COMPONENT_ACTION_ROW = 1;
+export const COMPONENT_BUTTON = 2;
+export const COMPONENT_STRING_SELECT = 3;
+export const COMPONENT_TEXT_INPUT = 4;
+export const COMPONENT_USER_SELECT = 5;
+export const COMPONENT_ROLE_SELECT = 6;
+export const COMPONENT_MENTIONABLE_SELECT = 7;
+export const COMPONENT_CHANNEL_SELECT = 8;
+export const COMPONENT_SECTION = 9;
+export const COMPONENT_TEXT_DISPLAY = 10;
+export const COMPONENT_THUMBNAIL = 11;
+export const COMPONENT_MEDIA_GALLERY = 12;
+export const COMPONENT_FILE = 13;
+export const COMPONENT_SEPARATOR = 14;
+export const COMPONENT_CONTAINER = 17;
+export const COMPONENT_LABEL = 18;
+export const COMPONENT_FILE_UPLOAD = 19;
+
+export type MessageComponentType =
+	| typeof COMPONENT_ACTION_ROW
+	| typeof COMPONENT_BUTTON
+	| typeof COMPONENT_STRING_SELECT
+	| typeof COMPONENT_TEXT_INPUT
+	| typeof COMPONENT_USER_SELECT
+	| typeof COMPONENT_ROLE_SELECT
+	| typeof COMPONENT_MENTIONABLE_SELECT
+	| typeof COMPONENT_CHANNEL_SELECT
+	| typeof COMPONENT_SECTION
+	| typeof COMPONENT_TEXT_DISPLAY
+	| typeof COMPONENT_THUMBNAIL
+	| typeof COMPONENT_MEDIA_GALLERY
+	| typeof COMPONENT_FILE
+	| typeof COMPONENT_SEPARATOR
+	| typeof COMPONENT_CONTAINER
+	| typeof COMPONENT_LABEL
+	| typeof COMPONENT_FILE_UPLOAD;

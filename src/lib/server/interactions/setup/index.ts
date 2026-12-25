@@ -6,10 +6,37 @@ import {
 	UnexpectedSetupArgumentError,
 	UnexpectedSetupOptionTypeError,
 } from '#lib/server/interactions/errors.ts';
-import { type Channel, ChannelType } from '#lib/server/models/discord/channel.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	CHANNEL_ANNOUNCEMENT_THREAD,
+	CHANNEL_DIRECT_MESSAGE,
+	CHANNEL_GROUP_DIRECT_MESSAGE,
+	CHANNEL_GUILD_ANNOUNCEMENT,
+	CHANNEL_GUILD_CATEGORY,
+	CHANNEL_GUILD_DIRECTORY,
+	CHANNEL_GUILD_FORUM,
+	CHANNEL_GUILD_MEDIA,
+	CHANNEL_GUILD_STAGE_VOICE,
+	CHANNEL_GUILD_TEXT,
+	CHANNEL_GUILD_VOICE,
+	CHANNEL_PRIVATE_THREAD,
+	CHANNEL_PUBLIC_THREAD,
+	type Channel,
+} from '#lib/server/models/discord/channel.ts';
+import { RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
-import { InteractionApplicationCommandChatInputOptionType } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
+import {
+	OPTION_ATTACHMENT,
+	OPTION_BOOLEAN,
+	OPTION_CHANNEL,
+	OPTION_INTEGER,
+	OPTION_MENTIONABLE,
+	OPTION_NUMBER,
+	OPTION_ROLE,
+	OPTION_STRING,
+	OPTION_SUB_COMMAND,
+	OPTION_SUB_COMMAND_GROUP,
+	OPTION_USER,
+} from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 import type { InteractionApplicationCommandChatInputOption } from '#lib/server/models/discord/interaction/application-command/chat-input/option/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
@@ -45,7 +72,7 @@ export async function handleSetup(
 
 		for (const option of options)
 			switch (option.type) {
-				case InteractionApplicationCommandChatInputOptionType.Channel:
+				case OPTION_CHANNEL:
 					switch (option.name) {
 						case 'log-channel':
 							logChannelId = option.value;
@@ -57,7 +84,7 @@ export async function handleSetup(
 							UnexpectedSetupArgumentError.throwNew(option.name);
 					}
 					break;
-				case InteractionApplicationCommandChatInputOptionType.String:
+				case OPTION_STRING:
 					switch (option.name) {
 						case 'label':
 							label = option.value;
@@ -69,18 +96,18 @@ export async function handleSetup(
 							UnexpectedSetupArgumentError.throwNew(option.name);
 					}
 					break;
-				case InteractionApplicationCommandChatInputOptionType.Boolean:
+				case OPTION_BOOLEAN:
 					strictEqual(option.name, 'approval');
 					isApprovalRequired = option.value;
 					break;
-				case InteractionApplicationCommandChatInputOptionType.Attachment:
-				case InteractionApplicationCommandChatInputOptionType.Integer:
-				case InteractionApplicationCommandChatInputOptionType.Mentionable:
-				case InteractionApplicationCommandChatInputOptionType.Number:
-				case InteractionApplicationCommandChatInputOptionType.Role:
-				case InteractionApplicationCommandChatInputOptionType.SubCommand:
-				case InteractionApplicationCommandChatInputOptionType.SubCommandGroup:
-				case InteractionApplicationCommandChatInputOptionType.User:
+				case OPTION_ATTACHMENT:
+				case OPTION_INTEGER:
+				case OPTION_MENTIONABLE:
+				case OPTION_NUMBER:
+				case OPTION_ROLE:
+				case OPTION_SUB_COMMAND:
+				case OPTION_SUB_COMMAND_GROUP:
+				case OPTION_USER:
 					UnexpectedSetupOptionTypeError.throwNew(option.type);
 			}
 
@@ -90,21 +117,21 @@ export async function handleSetup(
 		const logChannel = resolvedChannels[logChannelId];
 		assert(typeof logChannel !== 'undefined');
 		switch (logChannel.type) {
-			case ChannelType.GuildText:
-			case ChannelType.GuildVoice:
+			case CHANNEL_GUILD_TEXT:
+			case CHANNEL_GUILD_VOICE:
 				break;
-			case ChannelType.AnnouncementThread:
-			case ChannelType.DirectMessage:
-			case ChannelType.GroupDirectMessage:
-			case ChannelType.GuildAnnouncement:
-			case ChannelType.GuildCategory:
-			case ChannelType.GuildDirectory:
-			case ChannelType.GuildForum:
-			case ChannelType.GuildMedia:
-			case ChannelType.GuildStageVoice:
-			case ChannelType.PrivateThread:
-			case ChannelType.PublicThread:
-				strictEqual(logChannel.type, ChannelType.GuildText);
+			case CHANNEL_ANNOUNCEMENT_THREAD:
+			case CHANNEL_DIRECT_MESSAGE:
+			case CHANNEL_GROUP_DIRECT_MESSAGE:
+			case CHANNEL_GUILD_ANNOUNCEMENT:
+			case CHANNEL_GUILD_CATEGORY:
+			case CHANNEL_GUILD_DIRECTORY:
+			case CHANNEL_GUILD_FORUM:
+			case CHANNEL_GUILD_MEDIA:
+			case CHANNEL_GUILD_STAGE_VOICE:
+			case CHANNEL_PRIVATE_THREAD:
+			case CHANNEL_PUBLIC_THREAD:
+				strictEqual(logChannel.type, CHANNEL_GUILD_TEXT);
 		}
 
 		if (targetChannelId !== null)
@@ -135,7 +162,7 @@ export async function handleSetup(
 		span.setAttribute('spectro.inngest.event.ids', ids);
 
 		return {
-			type: InteractionResponseType.DeferredChannelMessageWithSource,
+			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL },
 		};
 	});

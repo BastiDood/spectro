@@ -1,18 +1,18 @@
 import { type InferOutput, literal, object, optional, string } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_TEXT_INPUT } from '#lib/server/models/discord/message/component/base.ts';
 
-export const enum MessageComponentTextInputStyle {
-	Short = 1,
-	Long = 2,
-}
+export const TEXT_INPUT_SHORT = 1;
+export const TEXT_INPUT_LONG = 2;
+
+export type MessageComponentTextInputStyle = typeof TEXT_INPUT_SHORT | typeof TEXT_INPUT_LONG;
 
 /**
  * Inbound schema for TextInput - only fields Discord returns on modal submit.
  * Discord strips: style, label, min_length, max_length, required, placeholder.
  */
 export const MessageComponentTextInput = object({
-	type: literal(MessageComponentType.TextInput),
+	type: literal(COMPONENT_TEXT_INPUT),
 	custom_id: string(),
 	value: optional(string()),
 });
@@ -24,7 +24,7 @@ export type MessageComponentTextInput = InferOutput<typeof MessageComponentTextI
  * All configuration fields are available when sending.
  */
 export interface CreateMessageComponentTextInput {
-	type: MessageComponentType.TextInput;
+	type: typeof COMPONENT_TEXT_INPUT;
 	custom_id: string;
 	style?: MessageComponentTextInputStyle;
 	label?: string;

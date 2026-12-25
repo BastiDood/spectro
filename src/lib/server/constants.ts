@@ -1,9 +1,13 @@
-export const enum Color {
-	Success = 0x2d7d46,
-	Failure = 0xed4245,
-	Pending = 0xf7951d,
-	Replay = 0x6367b5,
-}
+export const COLOR_SUCCESS = 0x2d7d46;
+export const COLOR_FAILURE = 0xed4245;
+export const COLOR_PENDING = 0xf7951d;
+export const COLOR_REPLAY = 0x6367b5;
+
+export type Color =
+	| typeof COLOR_SUCCESS
+	| typeof COLOR_FAILURE
+	| typeof COLOR_PENDING
+	| typeof COLOR_REPLAY;
 
 export const APP_ICON_URL =
 	'https://cdn.discordapp.com/app-icons/1310159012234264617/bd6113e80b99a55937748ad9bdfa364b.png?size=32';

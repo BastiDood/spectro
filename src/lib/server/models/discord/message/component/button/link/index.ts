@@ -1,5 +1,5 @@
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
-import { MessageComponentButtonStyle } from '#lib/server/models/discord/message/component/button/base.ts';
+import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/base.ts';
+import { BUTTON_STYLE_LINK } from '#lib/server/models/discord/message/component/button/base.ts';
 import type { Emoji } from '#lib/server/models/discord/message/component/emoji.ts';
 
 /**
@@ -7,8 +7,8 @@ import type { Emoji } from '#lib/server/models/discord/message/component/emoji.t
  * Note: Link buttons don't trigger interactions - they open URLs directly.
  */
 export interface MessageComponentButtonLink {
-	type: MessageComponentType.Button;
-	style: MessageComponentButtonStyle.Link;
+	type: typeof COMPONENT_BUTTON;
+	style: typeof BUTTON_STYLE_LINK;
 	url: string;
 	label?: string;
 	disabled?: boolean;

@@ -1,20 +1,45 @@
-import { APP_ICON_URL, Color } from '#lib/server/constants.ts';
-import { AllowedMentionType } from '#lib/server/models/discord/allowed-mentions.ts';
 import {
-	type Embed,
-	type EmbedField,
-	type EmbedImage,
-	EmbedType,
-} from '#lib/server/models/discord/embed.ts';
-import { DiscordErrorCode } from '#lib/server/models/discord/errors.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+	COLOR_FAILURE,
+	COLOR_PENDING,
+	COLOR_REPLAY,
+	COLOR_SUCCESS,
+	APP_ICON_URL,
+	type Color,
+} from '#lib/server/constants.ts';
+import type { Embed, EmbedField, EmbedImage } from '#lib/server/models/discord/embed.ts';
+import {
+	ERROR_INVALID_FORM_BODY,
+	ERROR_INVALID_WEBHOOK_TOKEN,
+	ERROR_MAX_ACTIVE_THREADS_REACHED,
+	ERROR_MISSING_ACCESS,
+	ERROR_MISSING_PERMISSIONS,
+	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
+	ERROR_THREAD_LOCKED,
+	ERROR_UNKNOWN_CHANNEL,
+	ERROR_UNKNOWN_WEBHOOK,
+	type DiscordErrorCode,
+} from '#lib/server/models/discord/errors.ts';
+import { RESPONSE_MODAL } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseModal } from '#lib/server/models/discord/interaction-response/modal/index.ts';
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
-import { MessageComponentButtonStyle } from '#lib/server/models/discord/message/component/button/base.ts';
-import { MessageComponentTextInputStyle } from '#lib/server/models/discord/message/component/text-input/index.ts';
+import {
+	COMPONENT_ACTION_ROW,
+	COMPONENT_BUTTON,
+	COMPONENT_FILE_UPLOAD,
+	COMPONENT_LABEL,
+	COMPONENT_TEXT_DISPLAY,
+	COMPONENT_TEXT_INPUT,
+} from '#lib/server/models/discord/message/component/base.ts';
+import {
+	BUTTON_STYLE_DANGER,
+	BUTTON_STYLE_SUCCESS,
+} from '#lib/server/models/discord/message/component/button/base.ts';
+import {
+	TEXT_INPUT_LONG,
+	TEXT_INPUT_SHORT,
+} from '#lib/server/models/discord/message/component/text-input/index.ts';
 import { SUPPRESS_NOTIFICATIONS } from '#lib/server/models/discord/message/flags.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
-import { MessageReferenceType } from '#lib/server/models/discord/message/reference/base.ts';
+import { REFERENCE_DEFAULT } from '#lib/server/models/discord/message/reference/base.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
 interface CreateConfessionModalOptions {
@@ -46,7 +71,7 @@ export function createConfessionModal({
 	}
 
 	return {
-		type: InteractionResponseType.Modal,
+		type: RESPONSE_MODAL,
 		data: {
 			custom_id: [
 				'confess',
@@ -58,29 +83,29 @@ export function createConfessionModal({
 			title,
 			components: [
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label,
 					description,
 					component: {
 						custom_id: 'content',
-						type: MessageComponentType.TextInput,
-						style: MessageComponentTextInputStyle.Long,
+						type: COMPONENT_TEXT_INPUT,
+						style: TEXT_INPUT_LONG,
 						required: true,
 						placeholder,
 					},
 				},
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Attachment',
 					description: 'Optional. Attach an image or file to your confession.',
 					component: {
 						custom_id: 'attachment',
-						type: MessageComponentType.FileUpload,
+						type: COMPONENT_FILE_UPLOAD,
 						required: false,
 					},
 				},
 				{
-					type: MessageComponentType.TextDisplay,
+					type: COMPONENT_TEXT_DISPLAY,
 					content:
 						'-# For moderation purposes, server administrators can view the authors of all confessions.',
 				},
@@ -91,47 +116,47 @@ export function createConfessionModal({
 
 export function createThreadConfessionModal(channelId: Snowflake): InteractionResponseModal {
 	return {
-		type: InteractionResponseType.Modal,
+		type: RESPONSE_MODAL,
 		data: {
 			custom_id: ['confess', 'new-thread', channelId].join(':'),
 			title: 'Create Anonymous Thread',
 			components: [
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Thread Title',
 					description: 'This will be used as the Discord thread name.',
 					component: {
 						custom_id: 'title',
-						type: MessageComponentType.TextInput,
-						style: MessageComponentTextInputStyle.Short,
+						type: COMPONENT_TEXT_INPUT,
+						style: TEXT_INPUT_SHORT,
 						required: true,
 						placeholder: 'What should this thread be called?',
 					},
 				},
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Confession',
 					description: 'Your confession will start the anonymous thread.',
 					component: {
 						custom_id: 'content',
-						type: MessageComponentType.TextInput,
-						style: MessageComponentTextInputStyle.Long,
+						type: COMPONENT_TEXT_INPUT,
+						style: TEXT_INPUT_LONG,
 						required: true,
 						placeholder: 'What would you like to confess?',
 					},
 				},
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Attachment',
 					description: 'Optional. Attach an image or file to your confession.',
 					component: {
 						custom_id: 'attachment',
-						type: MessageComponentType.FileUpload,
+						type: COMPONENT_FILE_UPLOAD,
 						required: false,
 					},
 				},
 				{
-					type: MessageComponentType.TextDisplay,
+					type: COMPONENT_TEXT_DISPLAY,
 					content:
 						'-# For moderation purposes, server administrators can view the authors of all confessions.',
 				},
@@ -145,48 +170,48 @@ export function createThreadReplyConfessionModal(
 	parentMessageId: Snowflake,
 ): InteractionResponseModal {
 	return {
-		type: InteractionResponseType.Modal,
+		type: RESPONSE_MODAL,
 		data: {
 			custom_id: ['confess', 'new-thread-reply', channelId, '', parentMessageId].join(':'),
 			title: 'Create Anonymous Reply Thread',
 			components: [
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Thread Title',
 					description: 'This will be used as the Discord thread name.',
 					component: {
 						custom_id: 'title',
-						type: MessageComponentType.TextInput,
-						style: MessageComponentTextInputStyle.Short,
+						type: COMPONENT_TEXT_INPUT,
+						style: TEXT_INPUT_SHORT,
 						required: true,
 						placeholder: 'What should this thread be called?',
 					},
 				},
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Reply',
 					description:
 						'Your reply will start an anonymous thread from the selected message.',
 					component: {
 						custom_id: 'content',
-						type: MessageComponentType.TextInput,
-						style: MessageComponentTextInputStyle.Long,
+						type: COMPONENT_TEXT_INPUT,
+						style: TEXT_INPUT_LONG,
 						required: true,
 						placeholder: 'What would you like to say?',
 					},
 				},
 				{
-					type: MessageComponentType.Label,
+					type: COMPONENT_LABEL,
 					label: 'Attachment',
 					description: 'Optional. Attach an image or file to your reply.',
 					component: {
 						custom_id: 'attachment',
-						type: MessageComponentType.FileUpload,
+						type: COMPONENT_FILE_UPLOAD,
 						required: false,
 					},
 				},
 				{
-					type: MessageComponentType.TextDisplay,
+					type: COMPONENT_TEXT_DISPLAY,
 					content:
 						'-# For moderation purposes, server administrators can view the authors of all confessions.',
 				},
@@ -195,36 +220,35 @@ export function createThreadReplyConfessionModal(
 	};
 }
 
-export const enum LogPayloadType {
-	Pending = 'pending',
-	Published = 'published',
-	Resent = 'resent',
-	VerdictApproved = 'verdict-approved',
-	VerdictDeleted = 'verdict-deleted',
-}
+export type LogPayloadType =
+	| 'pending'
+	| 'published'
+	| 'resent'
+	| 'verdict-approved'
+	| 'verdict-deleted';
 
 export interface PendingLogPayload {
-	type: LogPayloadType.Pending;
+	type: 'pending';
 	internalId: bigint;
 }
 
 export interface PublishedLogPayload {
-	type: LogPayloadType.Published;
+	type: 'published';
 }
 
 export interface ResentLogPayload {
-	type: LogPayloadType.Resent;
+	type: 'resent';
 	moderatorId: bigint;
 }
 
 export interface VerdictApprovedLogPayload {
-	type: LogPayloadType.VerdictApproved;
+	type: 'verdict-approved';
 	moderatorId: bigint;
 	timestamp: Date;
 }
 
 export interface VerdictDeletedLogPayload {
-	type: LogPayloadType.VerdictDeleted;
+	type: 'verdict-deleted';
 	moderatorId: bigint;
 	timestamp: Date;
 }
@@ -236,10 +260,7 @@ export type LogPayloadMode =
 	| VerdictApprovedLogPayload
 	| VerdictDeletedLogPayload;
 
-export const enum ConfessionChannel {
-	Confession = 'confession channel',
-	Log = 'log channel',
-}
+export type ConfessionChannel = 'confession channel' | 'log channel';
 
 interface ErrorMessageContext {
 	label: string;
@@ -317,7 +338,7 @@ export function createConfessionPayload(
 	if (confession.channel.color !== null) hex = Number.parseInt(confession.channel.color, 2);
 
 	const embed: Embed = {
-		type: EmbedType.Rich,
+		type: 'rich',
 		title: `${confession.channel.label} #${confession.confessionId}`,
 		description: confession.content,
 		timestamp: timestampOverride?.toISOString() ?? confession.createdAt,
@@ -338,13 +359,13 @@ export function createConfessionPayload(
 		}
 
 	const params: CreateMessage = {
-		allowed_mentions: { parse: [AllowedMentionType.Users] },
+		allowed_mentions: { parse: ['users'] },
 		embeds: [embed],
 	};
 
 	if (confession.parentMessageId !== null)
 		params.message_reference = {
-			type: MessageReferenceType.Default,
+			type: REFERENCE_DEFAULT,
 			message_id: confession.parentMessageId,
 			fail_if_not_exists: false,
 		};
@@ -365,17 +386,17 @@ export function createLogPayload(
 	];
 
 	switch (mode.type) {
-		case LogPayloadType.Resent:
+		case 'resent':
 			fields.push({ name: 'Resent by', value: `<@${mode.moderatorId}>`, inline: true });
 			break;
-		case LogPayloadType.VerdictApproved:
+		case 'verdict-approved':
 			fields.push({ name: 'Approved by', value: `<@${mode.moderatorId}>`, inline: true });
 			break;
-		case LogPayloadType.VerdictDeleted:
+		case 'verdict-deleted':
 			fields.push({ name: 'Deleted by', value: `<@${mode.moderatorId}>`, inline: true });
 			break;
-		case LogPayloadType.Pending:
-		case LogPayloadType.Published:
+		case 'pending':
+		case 'published':
 			break;
 	}
 
@@ -416,42 +437,42 @@ export function createLogPayload(
 
 	let color: Color;
 	switch (mode.type) {
-		case LogPayloadType.Pending:
-			color = Color.Pending;
+		case 'pending':
+			color = COLOR_PENDING;
 			break;
-		case LogPayloadType.Resent:
-			color = Color.Replay;
+		case 'resent':
+			color = COLOR_REPLAY;
 			break;
-		case LogPayloadType.Published:
-		case LogPayloadType.VerdictApproved:
-			color = Color.Success;
+		case 'published':
+		case 'verdict-approved':
+			color = COLOR_SUCCESS;
 			break;
-		case LogPayloadType.VerdictDeleted:
-			color = Color.Failure;
+		case 'verdict-deleted':
+			color = COLOR_FAILURE;
 			break;
 	}
 
 	let timestamp: string;
 	switch (mode.type) {
-		case LogPayloadType.Resent:
+		case 'resent':
 			timestamp = new Date().toISOString();
 			break;
-		case LogPayloadType.VerdictApproved:
-		case LogPayloadType.VerdictDeleted:
+		case 'verdict-approved':
+		case 'verdict-deleted':
 			timestamp = mode.timestamp.toISOString();
 			break;
-		case LogPayloadType.Published:
-		case LogPayloadType.Pending:
+		case 'published':
+		case 'pending':
 			timestamp = confession.createdAt;
 			break;
 	}
 
 	const params: CreateMessage = {
 		flags: SUPPRESS_NOTIFICATIONS,
-		allowed_mentions: { parse: [AllowedMentionType.Users] },
+		allowed_mentions: { parse: ['users'] },
 		embeds: [
 			{
-				type: EmbedType.Rich,
+				type: 'rich',
 				title: `${confession.channel.label} #${confession.confessionId}`,
 				color,
 				timestamp,
@@ -464,22 +485,22 @@ export function createLogPayload(
 	};
 
 	switch (mode.type) {
-		case LogPayloadType.Pending: {
+		case 'pending': {
 			const customId = mode.internalId.toString();
 			params.components = [
 				{
-					type: MessageComponentType.ActionRow,
+					type: COMPONENT_ACTION_ROW,
 					components: [
 						{
-							type: MessageComponentType.Button,
-							style: MessageComponentButtonStyle.Success,
+							type: COMPONENT_BUTTON,
+							style: BUTTON_STYLE_SUCCESS,
 							label: 'Publish',
 							emoji: { name: '✒️' },
 							custom_id: `publish:${customId}`,
 						},
 						{
-							type: MessageComponentType.Button,
-							style: MessageComponentButtonStyle.Danger,
+							type: COMPONENT_BUTTON,
+							style: BUTTON_STYLE_DANGER,
 							label: 'Delete',
 							emoji: { name: '🗑️' },
 							custom_id: `delete:${customId}`,
@@ -489,12 +510,12 @@ export function createLogPayload(
 			];
 			break;
 		}
-		case LogPayloadType.VerdictApproved:
-		case LogPayloadType.VerdictDeleted:
+		case 'verdict-approved':
+		case 'verdict-deleted':
 			params.components = [];
 			break;
-		case LogPayloadType.Published:
-		case LogPayloadType.Resent:
+		case 'published':
+		case 'resent':
 			break;
 	}
 
@@ -506,18 +527,18 @@ export function getConfessionErrorMessage(
 	{ label, confessionId, channel, status }: ErrorMessageContext,
 ) {
 	switch (code) {
-		case DiscordErrorCode.UnknownChannel:
+		case ERROR_UNKNOWN_CHANNEL:
 			return `${label} #${confessionId} has been ${status}, but the ${channel} no longer exists.`;
-		case DiscordErrorCode.MissingAccess:
+		case ERROR_MISSING_ACCESS:
 			return `${label} #${confessionId} has been ${status}, but Spectro cannot access the ${channel}.`;
-		case DiscordErrorCode.MissingPermissions:
+		case ERROR_MISSING_PERMISSIONS:
 			return `${label} #${confessionId} has been ${status}, but Spectro doesn't have permission to send messages in the ${channel}.`;
-		case DiscordErrorCode.InvalidFormBody:
-		case DiscordErrorCode.InvalidWebhookToken:
-		case DiscordErrorCode.MaxActiveThreadsReached:
-		case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-		case DiscordErrorCode.ThreadLocked:
-		case DiscordErrorCode.UnknownWebhook:
+		case ERROR_INVALID_FORM_BODY:
+		case ERROR_INVALID_WEBHOOK_TOKEN:
+		case ERROR_MAX_ACTIVE_THREADS_REACHED:
+		case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+		case ERROR_THREAD_LOCKED:
+		case ERROR_UNKNOWN_WEBHOOK:
 			return `${label} #${confessionId} has been ${status}, but an unexpected error occurred. Please report this bug to the Spectro developers.`;
 	}
 }
@@ -527,21 +548,21 @@ export function getThreadCreationErrorMessage(
 	{ label, confessionId }: Pick<ErrorMessageContext, 'label' | 'confessionId'>,
 ) {
 	switch (code) {
-		case DiscordErrorCode.UnknownChannel:
+		case ERROR_UNKNOWN_CHANNEL:
 			return `${label} #${confessionId} has been submitted, but the channel for the Discord thread no longer exists.`;
-		case DiscordErrorCode.MissingAccess:
+		case ERROR_MISSING_ACCESS:
 			return `${label} #${confessionId} has been submitted, but Spectro cannot access the channel to create a thread.`;
-		case DiscordErrorCode.MissingPermissions:
+		case ERROR_MISSING_PERMISSIONS:
 			return `${label} #${confessionId} has been submitted, but Spectro does not have permission to create the thread.`;
-		case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
+		case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
 			return `${label} #${confessionId} has been submitted, but Discord already has a thread for the selected message.`;
-		case DiscordErrorCode.ThreadLocked:
+		case ERROR_THREAD_LOCKED:
 			return `${label} #${confessionId} has been submitted, but Discord rejected the thread because it is locked.`;
-		case DiscordErrorCode.MaxActiveThreadsReached:
+		case ERROR_MAX_ACTIVE_THREADS_REACHED:
 			return `${label} #${confessionId} has been submitted, but Discord has reached the maximum number of active threads for this server.`;
-		case DiscordErrorCode.InvalidFormBody:
-		case DiscordErrorCode.InvalidWebhookToken:
-		case DiscordErrorCode.UnknownWebhook:
+		case ERROR_INVALID_FORM_BODY:
+		case ERROR_INVALID_WEBHOOK_TOKEN:
+		case ERROR_UNKNOWN_WEBHOOK:
 			return `${label} #${confessionId} has been submitted, but Spectro could not create the Discord thread. Please report this bug to the Spectro developers.`;
 	}
 }

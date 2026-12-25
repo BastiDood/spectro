@@ -1,6 +1,6 @@
 import { array, type InferOutput, literal, object, optional } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_ROLE_SELECT } from '#lib/server/models/discord/message/component/base.ts';
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
@@ -23,7 +23,7 @@ export type RoleSelectDefaultValue = InferOutput<typeof RoleSelectDefaultValue>;
 export const MessageComponentRoleSelect = object({
 	...MessageComponentSelectBase.entries,
 	/** Component type identifier. */
-	type: literal(MessageComponentType.RoleSelect),
+	type: literal(COMPONENT_ROLE_SELECT),
 	/** Default selected roles. */
 	default_values: optional(array(RoleSelectDefaultValue)),
 });

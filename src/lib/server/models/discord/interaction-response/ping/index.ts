@@ -1,5 +1,5 @@
-import type { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import { RESPONSE_PONG } from '#lib/server/models/discord/interaction-response/base.ts';
 
 export interface InteractionResponsePing {
-	type: InteractionResponseType.Pong;
+	type: typeof RESPONSE_PONG;
 }

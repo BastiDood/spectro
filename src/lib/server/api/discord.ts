@@ -12,14 +12,14 @@ import {
 import { parse } from 'valibot';
 
 import {
+	CHANNEL_PUBLIC_THREAD,
 	Channel,
-	ChannelType,
 	type CreatePublicThread,
 	type CreatePublicThreadFromMessage,
 } from '#lib/server/models/discord/channel.ts';
 import {
+	ERROR_UNKNOWN_WEBHOOK,
 	DiscordError,
-	DiscordErrorCode,
 	DiscordErrorResponse,
 	parseDiscordErrorCode,
 } from '#lib/server/models/discord/errors.ts';
@@ -140,7 +140,7 @@ export class DiscordClient {
 			const response = await fetch(`${DiscordClient.#API_ORIGIN}${path}`, {
 				body: JSON.stringify({
 					name,
-					type: ChannelType.PublicThread,
+					type: CHANNEL_PUBLIC_THREAD,
 				} satisfies CreatePublicThread),
 				method: HTTP_REQUEST_METHOD_VALUE_POST,
 				headers: {
@@ -294,7 +294,7 @@ export class DiscordClient {
 
 			const json: unknown = await response.json();
 			const { code, message } = parse(DiscordErrorResponse, json);
-			if (parseDiscordErrorCode(code) === DiscordErrorCode.UnknownWebhook) {
+			if (parseDiscordErrorCode(code) === ERROR_UNKNOWN_WEBHOOK) {
 				// The user can delete the ephemeral message before the job responds, leaving the webhook gone.
 				span.setAttribute('spectro.discord.interaction_response.already_missing', true);
 				logger.warn(

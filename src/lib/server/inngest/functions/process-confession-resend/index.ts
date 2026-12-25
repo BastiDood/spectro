@@ -3,17 +3,23 @@ import { NonRetriableError } from 'inngest';
 import { hasAllFlags } from '#lib/bits.ts';
 import { DiscordClient } from '#lib/server/api/discord.ts';
 import {
-	ConfessionChannel,
 	createConfessionPayload,
 	createLogPayload,
 	getConfessionErrorMessage,
-	LogPayloadType,
 } from '#lib/server/confession/index.ts';
 import { db, resetLogChannel } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
+	ERROR_INVALID_FORM_BODY,
+	ERROR_INVALID_WEBHOOK_TOKEN,
+	ERROR_MAX_ACTIVE_THREADS_REACHED,
+	ERROR_MISSING_ACCESS,
+	ERROR_MISSING_PERMISSIONS,
+	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
+	ERROR_THREAD_LOCKED,
+	ERROR_UNKNOWN_CHANNEL,
+	ERROR_UNKNOWN_WEBHOOK,
 	DiscordError,
-	DiscordErrorCode,
 	parseDiscordErrorCode,
 } from '#lib/server/models/discord/errors.ts';
 import { ATTACH_FILES } from '#lib/server/models/discord/permission.ts';
@@ -90,8 +96,8 @@ export const processConfessionResend = inngest.createFunction(
 						} catch (cause) {
 							if (cause instanceof DiscordError)
 								switch (parseDiscordErrorCode(cause.code)) {
-									case DiscordErrorCode.UnknownWebhook:
-									case DiscordErrorCode.InvalidWebhookToken: {
+									case ERROR_UNKNOWN_WEBHOOK:
+									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
 											{ cause },
@@ -106,13 +112,13 @@ export const processConfessionResend = inngest.createFunction(
 										);
 										throw wrapped;
 									}
-									case DiscordErrorCode.InvalidFormBody:
-									case DiscordErrorCode.MaxActiveThreadsReached:
-									case DiscordErrorCode.MissingAccess:
-									case DiscordErrorCode.MissingPermissions:
-									case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-									case DiscordErrorCode.ThreadLocked:
-									case DiscordErrorCode.UnknownChannel:
+									case ERROR_INVALID_FORM_BODY:
+									case ERROR_MAX_ACTIVE_THREADS_REACHED:
+									case ERROR_MISSING_ACCESS:
+									case ERROR_MISSING_PERMISSIONS:
+									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+									case ERROR_THREAD_LOCKED:
+									case ERROR_UNKNOWN_CHANNEL:
 									case null:
 										break;
 								}
@@ -130,7 +136,7 @@ export const processConfessionResend = inngest.createFunction(
 						await DiscordClient.ENV.createMessage(
 							confession.channel.logChannelId,
 							createLogPayload(confession, {
-								type: LogPayloadType.Resent,
+								type: 'resent',
 								moderatorId: BigInt(data.moderatorId),
 							}),
 							`${eventId}:log`,
@@ -139,7 +145,7 @@ export const processConfessionResend = inngest.createFunction(
 						if (error instanceof DiscordError) {
 							const code = parseDiscordErrorCode(error.code);
 							switch (code) {
-								case DiscordErrorCode.InvalidFormBody: {
+								case ERROR_INVALID_FORM_BODY: {
 									const wrapped = new NonRetriableError(
 										'discord rejected createMessage nonce payload',
 										{
@@ -156,7 +162,7 @@ export const processConfessionResend = inngest.createFunction(
 									);
 									throw wrapped;
 								}
-								case DiscordErrorCode.UnknownChannel:
+								case ERROR_UNKNOWN_CHANNEL:
 									logger.warn(
 										`Recovered Discord log-channel failure code ${error.code}.`,
 										'spectro.inngest.confession_resend.log_channel_failure_recovered.exception',
@@ -167,13 +173,13 @@ export const processConfessionResend = inngest.createFunction(
 										content: getConfessionErrorMessage(code, {
 											label: confession.channel.label,
 											confessionId: confession.confessionId,
-											channel: ConfessionChannel.Log,
+											channel: 'log channel',
 											status: 'resent',
 										}),
 										resetLogChannelId: confession.channelId,
 									};
-								case DiscordErrorCode.MissingAccess:
-								case DiscordErrorCode.MissingPermissions:
+								case ERROR_MISSING_ACCESS:
+								case ERROR_MISSING_PERMISSIONS:
 									logger.warn(
 										`Recovered Discord log-message failure code ${error.code}.`,
 										'spectro.inngest.confession_resend.log_message_failure_recovered.exception',
@@ -184,16 +190,16 @@ export const processConfessionResend = inngest.createFunction(
 										content: getConfessionErrorMessage(code, {
 											label: confession.channel.label,
 											confessionId: confession.confessionId,
-											channel: ConfessionChannel.Log,
+											channel: 'log channel',
 											status: 'resent',
 										}),
 										resetLogChannelId: null,
 									};
-								case DiscordErrorCode.InvalidWebhookToken:
-								case DiscordErrorCode.MaxActiveThreadsReached:
-								case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-								case DiscordErrorCode.ThreadLocked:
-								case DiscordErrorCode.UnknownWebhook:
+								case ERROR_INVALID_WEBHOOK_TOKEN:
+								case ERROR_MAX_ACTIVE_THREADS_REACHED:
+								case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+								case ERROR_THREAD_LOCKED:
+								case ERROR_UNKNOWN_WEBHOOK:
 								case null:
 									break;
 							}
@@ -237,8 +243,8 @@ export const processConfessionResend = inngest.createFunction(
 						} catch (cause) {
 							if (cause instanceof DiscordError)
 								switch (parseDiscordErrorCode(cause.code)) {
-									case DiscordErrorCode.UnknownWebhook:
-									case DiscordErrorCode.InvalidWebhookToken: {
+									case ERROR_UNKNOWN_WEBHOOK:
+									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
 											{ cause },
@@ -253,13 +259,13 @@ export const processConfessionResend = inngest.createFunction(
 										);
 										throw wrapped;
 									}
-									case DiscordErrorCode.InvalidFormBody:
-									case DiscordErrorCode.MaxActiveThreadsReached:
-									case DiscordErrorCode.MissingAccess:
-									case DiscordErrorCode.MissingPermissions:
-									case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-									case DiscordErrorCode.ThreadLocked:
-									case DiscordErrorCode.UnknownChannel:
+									case ERROR_INVALID_FORM_BODY:
+									case ERROR_MAX_ACTIVE_THREADS_REACHED:
+									case ERROR_MISSING_ACCESS:
+									case ERROR_MISSING_PERMISSIONS:
+									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+									case ERROR_THREAD_LOCKED:
+									case ERROR_UNKNOWN_CHANNEL:
 									case null:
 										break;
 								}
@@ -283,7 +289,7 @@ export const processConfessionResend = inngest.createFunction(
 						if (error instanceof DiscordError) {
 							const code = parseDiscordErrorCode(error.code);
 							switch (code) {
-								case DiscordErrorCode.InvalidFormBody: {
+								case ERROR_INVALID_FORM_BODY: {
 									const wrapped = new NonRetriableError(
 										'discord rejected createMessage nonce payload',
 										{
@@ -300,9 +306,9 @@ export const processConfessionResend = inngest.createFunction(
 									);
 									throw wrapped;
 								}
-								case DiscordErrorCode.UnknownChannel:
-								case DiscordErrorCode.MissingAccess:
-								case DiscordErrorCode.MissingPermissions:
+								case ERROR_UNKNOWN_CHANNEL:
+								case ERROR_MISSING_ACCESS:
+								case ERROR_MISSING_PERMISSIONS:
 									logger.warn(
 										`Recovered Discord publish failure code ${error.code}.`,
 										'spectro.inngest.confession_resend.publish_failure_recovered.exception',
@@ -312,14 +318,14 @@ export const processConfessionResend = inngest.createFunction(
 									return getConfessionErrorMessage(code, {
 										label: confession.channel.label,
 										confessionId: confession.confessionId,
-										channel: ConfessionChannel.Confession,
+										channel: 'confession channel',
 										status: 'resent',
 									});
-								case DiscordErrorCode.InvalidWebhookToken:
-								case DiscordErrorCode.MaxActiveThreadsReached:
-								case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-								case DiscordErrorCode.ThreadLocked:
-								case DiscordErrorCode.UnknownWebhook:
+								case ERROR_INVALID_WEBHOOK_TOKEN:
+								case ERROR_MAX_ACTIVE_THREADS_REACHED:
+								case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+								case ERROR_THREAD_LOCKED:
+								case ERROR_UNKNOWN_WEBHOOK:
 								case null:
 									break;
 							}
@@ -349,8 +355,8 @@ export const processConfessionResend = inngest.createFunction(
 						} catch (cause) {
 							if (cause instanceof DiscordError)
 								switch (parseDiscordErrorCode(cause.code)) {
-									case DiscordErrorCode.UnknownWebhook:
-									case DiscordErrorCode.InvalidWebhookToken: {
+									case ERROR_UNKNOWN_WEBHOOK:
+									case ERROR_INVALID_WEBHOOK_TOKEN: {
 										const wrapped = new NonRetriableError(
 											'discord rejected original interaction response edit',
 											{ cause },
@@ -365,13 +371,13 @@ export const processConfessionResend = inngest.createFunction(
 										);
 										throw wrapped;
 									}
-									case DiscordErrorCode.InvalidFormBody:
-									case DiscordErrorCode.MaxActiveThreadsReached:
-									case DiscordErrorCode.MissingAccess:
-									case DiscordErrorCode.MissingPermissions:
-									case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-									case DiscordErrorCode.ThreadLocked:
-									case DiscordErrorCode.UnknownChannel:
+									case ERROR_INVALID_FORM_BODY:
+									case ERROR_MAX_ACTIVE_THREADS_REACHED:
+									case ERROR_MISSING_ACCESS:
+									case ERROR_MISSING_PERMISSIONS:
+									case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+									case ERROR_THREAD_LOCKED:
+									case ERROR_UNKNOWN_CHANNEL:
 									case null:
 										break;
 								}

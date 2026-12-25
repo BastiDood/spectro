@@ -1,12 +1,11 @@
 import { hasAllFlags } from '#lib/bits.ts';
 import { createConfessionModal } from '#lib/server/confession/index.ts';
-import {
-	type ConfessionChannelDestination,
-	ConfessionDestinationType,
-	type ConfessionThreadDestination,
-	type ConfessionVoiceDestination,
+import type {
+	ConfessionChannelDestination,
+	ConfessionThreadDestination,
+	ConfessionVoiceDestination,
 } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseMessage } from '#lib/server/models/discord/interaction-response/message/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
@@ -56,11 +55,10 @@ class ReplyChannelMismatchError extends ReplyModalError {
 	}
 }
 
-const enum MissingReplyPermissionErrorType {
-	SendMessages = 'send-messages',
-	SendMessagesInThreads = 'send-messages-in-threads',
-	ManageThreads = 'manage-threads',
-}
+type MissingReplyPermissionErrorType =
+	| 'send-messages'
+	| 'send-messages-in-threads'
+	| 'manage-threads';
 
 class MissingReplyPermissionError extends ReplyModalError {
 	override name = 'MissingReplyPermissionError';
@@ -102,24 +100,24 @@ function renderReplyModal(
 			ReplyChannelMismatchError.throwNew(currentChannelId, messageChannelId);
 
 		switch (destination.type) {
-			case ConfessionDestinationType.Channel:
-			case ConfessionDestinationType.Voice:
+			case 'channel':
+			case 'voice':
 				if (!hasAllFlags(permissions, SEND_MESSAGES))
 					MissingReplyPermissionError.throwNew(
-						MissingReplyPermissionErrorType.SendMessages,
+						'send-messages',
 						'You do not have permission to send anonymous replies in this channel.',
 					);
 				break;
-			case ConfessionDestinationType.Thread:
+			case 'thread':
 				span.setAttribute('spectro.discord.thread.id', destination.threadId);
 				if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
 					MissingReplyPermissionError.throwNew(
-						MissingReplyPermissionErrorType.SendMessagesInThreads,
+						'send-messages-in-threads',
 						'You do not have permission to send anonymous replies in this thread.',
 					);
 				if (destination.isLocked && !hasAllFlags(permissions, MANAGE_THREADS))
 					MissingReplyPermissionError.throwNew(
-						MissingReplyPermissionErrorType.ManageThreads,
+						'manage-threads',
 						'You do not have permission to reply anonymously in this locked thread.',
 					);
 				break;
@@ -127,8 +125,7 @@ function renderReplyModal(
 
 		return createConfessionModal({
 			channelId: destination.channelId,
-			threadId:
-				destination.type === ConfessionDestinationType.Thread ? destination.threadId : null,
+			threadId: destination.type === 'thread' ? destination.threadId : null,
 			parentMessageId: messageId,
 		});
 	});
@@ -158,7 +155,7 @@ export function handleReplyModal(
 				error,
 			);
 			return {
-				type: InteractionResponseType.ChannelMessageWithSource,
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: { flags: EPHEMERAL, content: error.message },
 			} satisfies InteractionResponseMessage;
 		}

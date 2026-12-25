@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { DiscordErrorCode } from '#lib/server/models/discord/errors.ts';
-
 import {
-	createConfessionPayload,
-	createLogPayload,
-	getThreadCreationErrorMessage,
-	LogPayloadType,
-} from '.';
+	ERROR_MAX_ACTIVE_THREADS_REACHED,
+	ERROR_MISSING_PERMISSIONS,
+	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
+} from '#lib/server/models/discord/errors.ts';
+
+import { createConfessionPayload, createLogPayload, getThreadCreationErrorMessage } from '.';
 
 const confession = {
 	confessionId: '42',
@@ -99,7 +98,7 @@ describe('createLogPayload', () => {
 					title: 'A thread title',
 				},
 			},
-			{ type: LogPayloadType.Published },
+			{ type: 'published' },
 		);
 
 		expect(payload.embeds?.[0]?.fields).toEqual([
@@ -140,7 +139,7 @@ describe('createLogPayload', () => {
 					title: 'A thread title',
 				},
 			},
-			{ type: LogPayloadType.Resent, moderatorId: 100000000000000006n },
+			{ type: 'resent', moderatorId: 100000000000000006n },
 		);
 
 		expect(payload.embeds?.[0]?.fields).toEqual([
@@ -179,7 +178,7 @@ describe('createLogPayload', () => {
 				parentMessageId: '100000000000000005',
 				pendingThreadTitle: 'A pending thread title',
 			},
-			{ type: LogPayloadType.Pending, internalId: 100000000000000007n },
+			{ type: 'pending', internalId: 100000000000000007n },
 		);
 
 		expect(payload.embeds?.[0]?.fields).toEqual([
@@ -207,7 +206,7 @@ describe('createLogPayload', () => {
 	});
 
 	it('omits thread-only fields for channel logs', () => {
-		const payload = createLogPayload(logConfession, { type: LogPayloadType.Published });
+		const payload = createLogPayload(logConfession, { type: 'published' });
 
 		expect(payload.embeds?.[0]?.fields).toEqual([
 			{
@@ -225,7 +224,7 @@ describe('createLogPayload', () => {
 
 	it('orders verdict channel log fields', () => {
 		const payload = createLogPayload(logConfession, {
-			type: LogPayloadType.VerdictDeleted,
+			type: 'verdict-deleted',
 			moderatorId: 100000000000000006n,
 			timestamp: new Date('2026-05-15T01:00:00.000Z'),
 		});
@@ -262,7 +261,7 @@ describe('createLogPayload', () => {
 				},
 			},
 			{
-				type: LogPayloadType.VerdictApproved,
+				type: 'verdict-approved',
 				moderatorId: 100000000000000006n,
 				timestamp: new Date('2026-05-15T01:00:00.000Z'),
 			},
@@ -302,7 +301,7 @@ describe('createLogPayload', () => {
 describe('getThreadCreationErrorMessage', () => {
 	it('explains when Discord already has a thread for the selected message', () => {
 		expect(
-			getThreadCreationErrorMessage(DiscordErrorCode.ThreadAlreadyCreatedForMessage, {
+			getThreadCreationErrorMessage(ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE, {
 				label: 'Confession',
 				confessionId: '42',
 			}),
@@ -313,7 +312,7 @@ describe('getThreadCreationErrorMessage', () => {
 
 	it('explains when Spectro cannot create more active threads', () => {
 		expect(
-			getThreadCreationErrorMessage(DiscordErrorCode.MaxActiveThreadsReached, {
+			getThreadCreationErrorMessage(ERROR_MAX_ACTIVE_THREADS_REACHED, {
 				label: 'Confession',
 				confessionId: '42',
 			}),
@@ -324,7 +323,7 @@ describe('getThreadCreationErrorMessage', () => {
 
 	it('explains when Spectro lacks Discord permissions to create a thread', () => {
 		expect(
-			getThreadCreationErrorMessage(DiscordErrorCode.MissingPermissions, {
+			getThreadCreationErrorMessage(ERROR_MISSING_PERMISSIONS, {
 				label: 'Confession',
 				confessionId: '42',
 			}),

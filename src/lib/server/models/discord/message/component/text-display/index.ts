@@ -1,6 +1,6 @@
 import { type InferOutput, literal, object, optional, string } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_TEXT_DISPLAY } from '#lib/server/models/discord/message/component/base.ts';
 
 /**
  * Inbound schema for TextDisplay in modal submissions.
@@ -9,7 +9,7 @@ import { MessageComponentType } from '#lib/server/models/discord/message/compone
  */
 export const MessageComponentTextDisplay = object({
 	/** Component type identifier. */
-	type: literal(MessageComponentType.TextDisplay),
+	type: literal(COMPONENT_TEXT_DISPLAY),
 	/** The markdown text content. Optional when receiving modal submissions (Discord strips it). */
 	content: optional(string()),
 });
@@ -22,7 +22,7 @@ export type MessageComponentTextDisplay = InferOutput<typeof MessageComponentTex
  */
 export interface CreateMessageComponentTextDisplay {
 	/** Component type identifier. */
-	type: MessageComponentType.TextDisplay;
+	type: typeof COMPONENT_TEXT_DISPLAY;
 	/** Optional identifier for the component. */
 	id?: number;
 	/** The markdown text content (max 4000 characters). Required when sending. */

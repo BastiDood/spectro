@@ -1,10 +1,10 @@
 import { type InferOutput, literal, object } from 'valibot';
 
-import { InteractionBase, InteractionType } from '#lib/server/models/discord/interaction/base.ts';
+import { INTERACTION_PING, InteractionBase } from '#lib/server/models/discord/interaction/base.ts';
 
 export const InteractionPing = object({
 	...InteractionBase.entries,
-	type: literal(InteractionType.Ping),
+	type: literal(INTERACTION_PING),
 });
 
 export type InteractionPing = InferOutput<typeof InteractionPing>;

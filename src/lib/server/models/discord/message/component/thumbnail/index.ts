@@ -1,4 +1,4 @@
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_THUMBNAIL } from '#lib/server/models/discord/message/component/base.ts';
 import type { UnfurledMediaItem } from '#lib/server/models/discord/message/component/unfurled-media/index.ts';
 
 /**
@@ -9,7 +9,7 @@ import type { UnfurledMediaItem } from '#lib/server/models/discord/message/compo
  */
 export interface MessageComponentThumbnail {
 	/** Component type identifier. */
-	type: MessageComponentType.Thumbnail;
+	type: typeof COMPONENT_THUMBNAIL;
 	/** The media to display. */
 	media: UnfurledMediaItem;
 	/** Alt text for the media (max 1024 characters). */

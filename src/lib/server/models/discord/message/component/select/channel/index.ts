@@ -9,7 +9,7 @@ import {
 	safeInteger,
 } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_CHANNEL_SELECT } from '#lib/server/models/discord/message/component/base.ts';
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
@@ -32,7 +32,7 @@ export type ChannelSelectDefaultValue = InferOutput<typeof ChannelSelectDefaultV
 export const MessageComponentChannelSelect = object({
 	...MessageComponentSelectBase.entries,
 	/** Component type identifier. */
-	type: literal(MessageComponentType.ChannelSelect),
+	type: literal(COMPONENT_CHANNEL_SELECT),
 	/** Channel types to include in the options. */
 	channel_types: optional(array(pipe(number(), safeInteger()))),
 	/** Default selected channels. */

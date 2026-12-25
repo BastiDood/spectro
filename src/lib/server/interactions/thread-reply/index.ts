@@ -1,12 +1,11 @@
 import { hasAllFlags } from '#lib/bits.ts';
 import { createThreadReplyConfessionModal } from '#lib/server/confession/index.ts';
-import {
-	type ConfessionChannelDestination,
-	ConfessionDestinationType,
-	type ConfessionThreadDestination,
-	type ConfessionVoiceDestination,
+import type {
+	ConfessionChannelDestination,
+	ConfessionThreadDestination,
+	ConfessionVoiceDestination,
 } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseMessage } from '#lib/server/models/discord/interaction-response/message/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
@@ -58,11 +57,10 @@ class ThreadReplyChannelMismatchError extends ThreadReplyModalError {
 	}
 }
 
-const enum MissingThreadReplyPermissionErrorType {
-	SendMessages = 'send-messages',
-	CreatePublicThreads = 'create-public-threads',
-	SendMessagesInThreads = 'send-messages-in-threads',
-}
+type MissingThreadReplyPermissionErrorType =
+	| 'send-messages'
+	| 'create-public-threads'
+	| 'send-messages-in-threads';
 
 class MissingThreadReplyPermissionError extends ThreadReplyModalError {
 	override name = 'MissingThreadReplyPermissionError';
@@ -77,13 +75,13 @@ class MissingThreadReplyPermissionError extends ThreadReplyModalError {
 	static throwNew(type: MissingThreadReplyPermissionErrorType): never {
 		let message: string;
 		switch (type) {
-			case MissingThreadReplyPermissionErrorType.SendMessages:
+			case 'send-messages':
 				message = 'You do not have permission to send anonymous replies in this channel.';
 				break;
-			case MissingThreadReplyPermissionErrorType.CreatePublicThreads:
+			case 'create-public-threads':
 				message = 'You do not have permission to create public threads in this channel.';
 				break;
-			case MissingThreadReplyPermissionErrorType.SendMessagesInThreads:
+			case 'send-messages-in-threads':
 				message = 'You do not have permission to send messages in threads.';
 				break;
 		}
@@ -131,14 +129,14 @@ function renderThreadReplyModal(
 		});
 
 		switch (destination.type) {
-			case ConfessionDestinationType.Channel:
+			case 'channel':
 				break;
-			case ConfessionDestinationType.Thread:
+			case 'thread':
 				span.setAttribute('spectro.discord.thread.id', destination.threadId);
 				return RecursiveThreadReplyError.throwNew();
-			case ConfessionDestinationType.Voice:
+			case 'voice':
 				return {
-					type: InteractionResponseType.ChannelMessageWithSource,
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
 						flags: EPHEMERAL,
 						content: 'Anonymous threads are not supported in voice channels.',
@@ -150,17 +148,11 @@ function renderThreadReplyModal(
 			ThreadReplyChannelMismatchError.throwNew(currentChannelId, messageChannelId);
 
 		if (!hasAllFlags(permissions, SEND_MESSAGES))
-			MissingThreadReplyPermissionError.throwNew(
-				MissingThreadReplyPermissionErrorType.SendMessages,
-			);
+			MissingThreadReplyPermissionError.throwNew('send-messages');
 		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS))
-			MissingThreadReplyPermissionError.throwNew(
-				MissingThreadReplyPermissionErrorType.CreatePublicThreads,
-			);
+			MissingThreadReplyPermissionError.throwNew('create-public-threads');
 		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
-			MissingThreadReplyPermissionError.throwNew(
-				MissingThreadReplyPermissionErrorType.SendMessagesInThreads,
-			);
+			MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
 
 		return createThreadReplyConfessionModal(destination.channelId, messageId);
 	});
@@ -190,7 +182,7 @@ export function handleThreadReplyModal(
 				error,
 			);
 			return {
-				type: InteractionResponseType.ChannelMessageWithSource,
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: { flags: EPHEMERAL, content: error.message },
 			} satisfies InteractionResponseMessage;
 		}

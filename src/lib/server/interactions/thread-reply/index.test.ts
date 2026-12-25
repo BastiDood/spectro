@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
-import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+	RESPONSE_MODAL,
+} from '#lib/server/models/discord/interaction-response/base.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	SEND_MESSAGES,
@@ -23,7 +25,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 				},
@@ -33,7 +35,7 @@ describe('handleThreadReplyModal', () => {
 				THREAD_REPLY_PERMISSIONS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'Use `/confess` to post anonymously inside this thread.',
@@ -45,7 +47,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Voice,
+					type: 'voice',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -54,7 +56,7 @@ describe('handleThreadReplyModal', () => {
 				THREAD_REPLY_PERMISSIONS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content: 'Anonymous threads are not supported in voice channels.',
@@ -66,7 +68,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -75,7 +77,7 @@ describe('handleThreadReplyModal', () => {
 				THREAD_REPLY_PERMISSIONS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -88,7 +90,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -97,7 +99,7 @@ describe('handleThreadReplyModal', () => {
 				combineMasks(CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS),
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -110,7 +112,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -119,7 +121,7 @@ describe('handleThreadReplyModal', () => {
 				combineMasks(SEND_MESSAGES, SEND_MESSAGES_IN_THREADS),
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -132,7 +134,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -141,7 +143,7 @@ describe('handleThreadReplyModal', () => {
 				combineMasks(SEND_MESSAGES, CREATE_PUBLIC_THREADS),
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -154,7 +156,7 @@ describe('handleThreadReplyModal', () => {
 		expect(
 			handleThreadReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -163,7 +165,7 @@ describe('handleThreadReplyModal', () => {
 				THREAD_REPLY_PERMISSIONS,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:new-thread-reply:1012345678900020080::3012345678900020080',
 				title: 'Create Anonymous Reply Thread',

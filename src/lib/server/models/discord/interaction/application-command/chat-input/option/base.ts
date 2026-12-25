@@ -1,18 +1,29 @@
 import { type InferOutput, object, string } from 'valibot';
 
-export const enum InteractionApplicationCommandChatInputOptionType {
-	SubCommand = 1,
-	SubCommandGroup = 2,
-	String = 3,
-	Integer = 4,
-	Boolean = 5,
-	User = 6,
-	Channel = 7,
-	Role = 8,
-	Mentionable = 9,
-	Number = 10,
-	Attachment = 11,
-}
+export const OPTION_SUB_COMMAND = 1;
+export const OPTION_SUB_COMMAND_GROUP = 2;
+export const OPTION_STRING = 3;
+export const OPTION_INTEGER = 4;
+export const OPTION_BOOLEAN = 5;
+export const OPTION_USER = 6;
+export const OPTION_CHANNEL = 7;
+export const OPTION_ROLE = 8;
+export const OPTION_MENTIONABLE = 9;
+export const OPTION_NUMBER = 10;
+export const OPTION_ATTACHMENT = 11;
+
+export type InteractionApplicationCommandChatInputOptionType =
+	| typeof OPTION_SUB_COMMAND
+	| typeof OPTION_SUB_COMMAND_GROUP
+	| typeof OPTION_STRING
+	| typeof OPTION_INTEGER
+	| typeof OPTION_BOOLEAN
+	| typeof OPTION_USER
+	| typeof OPTION_CHANNEL
+	| typeof OPTION_ROLE
+	| typeof OPTION_MENTIONABLE
+	| typeof OPTION_NUMBER
+	| typeof OPTION_ATTACHMENT;
 
 export const InteractionApplicationCommandChatInputOptionBase = object({ name: string() });
 

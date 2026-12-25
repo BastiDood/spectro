@@ -4,8 +4,16 @@ import { DiscordClient } from '#lib/server/api/discord.ts';
 import { db, disableConfessionChannel } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
+	ERROR_INVALID_FORM_BODY,
+	ERROR_INVALID_WEBHOOK_TOKEN,
+	ERROR_MAX_ACTIVE_THREADS_REACHED,
+	ERROR_MISSING_ACCESS,
+	ERROR_MISSING_PERMISSIONS,
+	ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE,
+	ERROR_THREAD_LOCKED,
+	ERROR_UNKNOWN_CHANNEL,
+	ERROR_UNKNOWN_WEBHOOK,
 	DiscordError,
-	DiscordErrorCode,
 	parseDiscordErrorCode,
 } from '#lib/server/models/discord/errors.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
@@ -71,8 +79,8 @@ export const processChannelLockdown = inngest.createFunction(
 					} catch (cause) {
 						if (cause instanceof DiscordError)
 							switch (parseDiscordErrorCode(cause.code)) {
-								case DiscordErrorCode.UnknownWebhook:
-								case DiscordErrorCode.InvalidWebhookToken: {
+								case ERROR_UNKNOWN_WEBHOOK:
+								case ERROR_INVALID_WEBHOOK_TOKEN: {
 									const wrapped = new NonRetriableError(
 										'discord rejected original interaction response edit',
 										{ cause },
@@ -85,13 +93,13 @@ export const processChannelLockdown = inngest.createFunction(
 									);
 									throw wrapped;
 								}
-								case DiscordErrorCode.InvalidFormBody:
-								case DiscordErrorCode.MaxActiveThreadsReached:
-								case DiscordErrorCode.MissingAccess:
-								case DiscordErrorCode.MissingPermissions:
-								case DiscordErrorCode.ThreadAlreadyCreatedForMessage:
-								case DiscordErrorCode.ThreadLocked:
-								case DiscordErrorCode.UnknownChannel:
+								case ERROR_INVALID_FORM_BODY:
+								case ERROR_MAX_ACTIVE_THREADS_REACHED:
+								case ERROR_MISSING_ACCESS:
+								case ERROR_MISSING_PERMISSIONS:
+								case ERROR_THREAD_ALREADY_CREATED_FOR_MESSAGE:
+								case ERROR_THREAD_LOCKED:
+								case ERROR_UNKNOWN_CHANNEL:
 								case null:
 									break;
 							}

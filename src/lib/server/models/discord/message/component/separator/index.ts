@@ -1,9 +1,9 @@
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_SEPARATOR } from '#lib/server/models/discord/message/component/base.ts';
 
-export const enum SeparatorSpacing {
-	Small = 1,
-	Large = 2,
-}
+export const SEPARATOR_SPACING_SMALL = 1;
+export const SEPARATOR_SPACING_LARGE = 2;
+
+export type SeparatorSpacing = typeof SEPARATOR_SPACING_SMALL | typeof SEPARATOR_SPACING_LARGE;
 
 /**
  * Outbound interface for a separator component.
@@ -12,7 +12,7 @@ export const enum SeparatorSpacing {
  */
 export interface MessageComponentSeparator {
 	/** Component type identifier. */
-	type: MessageComponentType.Separator;
+	type: typeof COMPONENT_SEPARATOR;
 	/** Whether to display a visual divider line. Defaults to true. */
 	divider?: boolean;
 	/** The size of the separator padding. Defaults to Small. */

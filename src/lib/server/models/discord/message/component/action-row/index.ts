@@ -1,4 +1,4 @@
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_ACTION_ROW } from '#lib/server/models/discord/message/component/base.ts';
 import type { MessageComponentButton } from '#lib/server/models/discord/message/component/button/index.ts';
 
 /**
@@ -7,7 +7,7 @@ import type { MessageComponentButton } from '#lib/server/models/discord/message/
  */
 export interface MessageComponentActionRowButtons {
 	/** Component type identifier. */
-	type: MessageComponentType.ActionRow;
+	type: typeof COMPONENT_ACTION_ROW;
 	/** 1-5 button components. */
 	components: MessageComponentButton[];
 }

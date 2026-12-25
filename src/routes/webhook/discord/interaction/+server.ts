@@ -28,13 +28,40 @@ import { handleResend } from '#lib/server/interactions/resend/index.ts';
 import { handleSetup } from '#lib/server/interactions/setup/index.ts';
 import { handleThreadReplyModal } from '#lib/server/interactions/thread-reply/index.ts';
 import { handleThread } from '#lib/server/interactions/thread/index.ts';
-import { type Channel, ChannelType } from '#lib/server/models/discord/channel.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	CHANNEL_ANNOUNCEMENT_THREAD,
+	CHANNEL_DIRECT_MESSAGE,
+	CHANNEL_GROUP_DIRECT_MESSAGE,
+	CHANNEL_GUILD_ANNOUNCEMENT,
+	CHANNEL_GUILD_CATEGORY,
+	CHANNEL_GUILD_DIRECTORY,
+	CHANNEL_GUILD_FORUM,
+	CHANNEL_GUILD_MEDIA,
+	CHANNEL_GUILD_STAGE_VOICE,
+	CHANNEL_GUILD_TEXT,
+	CHANNEL_GUILD_VOICE,
+	CHANNEL_PRIVATE_THREAD,
+	CHANNEL_PUBLIC_THREAD,
+	type Channel,
+} from '#lib/server/models/discord/channel.ts';
+import {
+	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+	RESPONSE_PONG,
+} from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
-import { InteractionApplicationCommandType } from '#lib/server/models/discord/interaction/application-command/base.ts';
-import { InteractionType } from '#lib/server/models/discord/interaction/base.ts';
+import {
+	COMMAND_CHAT_INPUT,
+	COMMAND_MESSAGE,
+	COMMAND_USER,
+} from '#lib/server/models/discord/interaction/application-command/base.ts';
+import {
+	INTERACTION_APPLICATION_COMMAND,
+	INTERACTION_MESSAGE_COMPONENT,
+	INTERACTION_MODAL_SUBMIT,
+	INTERACTION_PING,
+} from '#lib/server/models/discord/interaction/base.ts';
 import { Interaction } from '#lib/server/models/discord/interaction/index.ts';
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_BUTTON } from '#lib/server/models/discord/message/component/base.ts';
 import { MANAGE_CHANNELS, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -47,9 +74,9 @@ function getModalChannelContext(
 	channel: Pick<Channel, 'id' | 'name' | 'thread_metadata' | 'type'>,
 ) {
 	switch (channel.type) {
-		case ChannelType.AnnouncementThread:
-		case ChannelType.PublicThread:
-		case ChannelType.PrivateThread:
+		case CHANNEL_ANNOUNCEMENT_THREAD:
+		case CHANNEL_PUBLIC_THREAD:
+		case CHANNEL_PRIVATE_THREAD:
 			assert(typeof channel.thread_metadata !== 'undefined');
 			assert(typeof channel.name === 'string');
 			return {
@@ -57,16 +84,16 @@ function getModalChannelContext(
 				isLockedThread: channel.thread_metadata.locked,
 				threadTitle: channel.name,
 			};
-		case ChannelType.DirectMessage:
-		case ChannelType.GroupDirectMessage:
-		case ChannelType.GuildAnnouncement:
-		case ChannelType.GuildCategory:
-		case ChannelType.GuildDirectory:
-		case ChannelType.GuildForum:
-		case ChannelType.GuildMedia:
-		case ChannelType.GuildStageVoice:
-		case ChannelType.GuildText:
-		case ChannelType.GuildVoice:
+		case CHANNEL_DIRECT_MESSAGE:
+		case CHANNEL_GROUP_DIRECT_MESSAGE:
+		case CHANNEL_GUILD_ANNOUNCEMENT:
+		case CHANNEL_GUILD_CATEGORY:
+		case CHANNEL_GUILD_DIRECTORY:
+		case CHANNEL_GUILD_FORUM:
+		case CHANNEL_GUILD_MEDIA:
+		case CHANNEL_GUILD_STAGE_VOICE:
+		case CHANNEL_GUILD_TEXT:
+		case CHANNEL_GUILD_VOICE:
 			return {
 				channelId: channel.id,
 				isLockedThread: null,
@@ -81,11 +108,11 @@ async function handleInteraction(
 	interaction: Interaction,
 ): Promise<InteractionResponse> {
 	switch (interaction.type) {
-		case InteractionType.Ping:
-			return { type: InteractionResponseType.Pong };
-		case InteractionType.ApplicationCommand:
+		case INTERACTION_PING:
+			return { type: RESPONSE_PONG };
+		case INTERACTION_APPLICATION_COMMAND:
 			switch (interaction.data.type) {
-				case InteractionApplicationCommandType.ChatInput:
+				case COMMAND_CHAT_INPUT:
 					switch (interaction.data.name) {
 						case 'confess':
 							assert(typeof interaction.channel !== 'undefined');
@@ -107,7 +134,7 @@ async function handleInteraction(
 							);
 						case 'help':
 							return {
-								type: InteractionResponseType.ChannelMessageWithSource,
+								type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 								data: handleHelp(origin, interaction.data.options ?? []),
 							};
 						case 'setup':
@@ -159,7 +186,7 @@ async function handleInteraction(
 							);
 						case 'info':
 							return {
-								type: InteractionResponseType.ChannelMessageWithSource,
+								type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 								data: handleInfo(origin, interaction.data.options ?? []),
 							};
 						default:
@@ -168,7 +195,7 @@ async function handleInteraction(
 					return UnexpectedApplicationCommandChatInputNameError.throwNew(
 						interaction.data.name,
 					);
-				case InteractionApplicationCommandType.Message:
+				case COMMAND_MESSAGE:
 					switch (interaction.data.name) {
 						case 'Reply Anonymously':
 							assert(typeof interaction.channel !== 'undefined');
@@ -208,15 +235,15 @@ async function handleInteraction(
 					return UnexpectedApplicationCommandMessageNameError.throwNew(
 						interaction.data.name,
 					);
-				case InteractionApplicationCommandType.User:
+				case COMMAND_USER:
 					break;
 			}
 			return UnexpectedApplicationCommandTypeError.throwNew(interaction.data.type);
-		case InteractionType.MessageComponent:
+		case INTERACTION_MESSAGE_COMPONENT:
 			assert(typeof interaction.message !== 'undefined');
 			assert(typeof interaction.member?.user !== 'undefined');
 			assert(typeof interaction.member.permissions !== 'undefined');
-			strictEqual(interaction.data.component_type, MessageComponentType.Button);
+			strictEqual(interaction.data.component_type, COMPONENT_BUTTON);
 			return await handleApproval(
 				timestamp,
 				interaction.application_id,
@@ -226,7 +253,7 @@ async function handleInteraction(
 				interaction.member.user.id,
 				interaction.member.permissions,
 			);
-		case InteractionType.ModalSubmit:
+		case INTERACTION_MODAL_SUBMIT:
 			assert(typeof interaction.member?.user !== 'undefined');
 			assert(typeof interaction.member.permissions !== 'undefined');
 			assert(typeof interaction.channel !== 'undefined');

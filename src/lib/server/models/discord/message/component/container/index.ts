@@ -1,5 +1,5 @@
 import type { MessageComponentActionRowButtons } from '#lib/server/models/discord/message/component/action-row/index.ts';
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_CONTAINER } from '#lib/server/models/discord/message/component/base.ts';
 import type { MessageComponentFile } from '#lib/server/models/discord/message/component/file/index.ts';
 import type { MessageComponentMediaGallery } from '#lib/server/models/discord/message/component/media-gallery/index.ts';
 import type { MessageComponentSection } from '#lib/server/models/discord/message/component/section/index.ts';
@@ -28,7 +28,7 @@ export type ContainerChildComponent =
  */
 export interface MessageComponentContainer {
 	/** Component type identifier. */
-	type: MessageComponentType.Container;
+	type: typeof COMPONENT_CONTAINER;
 	/** The child components inside the container. */
 	components: ContainerChildComponent[];
 	/** The accent color as RGB integer (0x000000 to 0xFFFFFF). */

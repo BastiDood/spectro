@@ -1,4 +1,4 @@
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_FILE } from '#lib/server/models/discord/message/component/base.ts';
 import type { UnfurledMediaItem } from '#lib/server/models/discord/message/component/unfurled-media/index.ts';
 
 /**
@@ -8,7 +8,7 @@ import type { UnfurledMediaItem } from '#lib/server/models/discord/message/compo
  */
 export interface MessageComponentFile {
 	/** Component type identifier. */
-	type: MessageComponentType.File;
+	type: typeof COMPONENT_FILE;
 	/** The file to display. */
 	file: UnfurledMediaItem;
 	/** Whether the file should be blurred out as a spoiler. */

@@ -1,6 +1,6 @@
 import { array, type InferOutput, literal, object, optional } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_USER_SELECT } from '#lib/server/models/discord/message/component/base.ts';
 import { MessageComponentSelectBase } from '#lib/server/models/discord/message/component/select/base.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
@@ -23,7 +23,7 @@ export type UserSelectDefaultValue = InferOutput<typeof UserSelectDefaultValue>;
 export const MessageComponentUserSelect = object({
 	...MessageComponentSelectBase.entries,
 	/** Component type identifier. */
-	type: literal(MessageComponentType.UserSelect),
+	type: literal(COMPONENT_USER_SELECT),
 	/** Default selected users. */
 	default_values: optional(array(UserSelectDefaultValue)),
 });

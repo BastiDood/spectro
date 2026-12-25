@@ -1,10 +1,7 @@
 import { eventType } from 'inngest';
 import { object, picklist, string } from 'valibot';
 
-export const enum ConfessionVerdict {
-	Approve = 'approve',
-	Delete = 'delete',
-}
+export type ConfessionVerdict = 'approve' | 'delete';
 
 const ConfessionVerdictEventData = object({
 	applicationId: string(),
@@ -12,7 +9,7 @@ const ConfessionVerdictEventData = object({
 	interactionId: string(),
 	internalId: string(),
 	moderatorId: string(),
-	verdict: picklist([ConfessionVerdict.Approve, ConfessionVerdict.Delete]),
+	verdict: picklist(['approve', 'delete']),
 });
 
 export const ConfessionVerdictEvent = eventType('discord/confession.verdict', {

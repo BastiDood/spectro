@@ -1,9 +1,6 @@
 const DISCORD_ATTACHMENT_CDN_HOST = 'cdn.discordapp.com';
 
-export const enum DiscordAttachmentCdnNamespace {
-	Durable = 'attachments',
-	Ephemeral = 'ephemeral-attachments',
-}
+export type DiscordAttachmentCdnNamespace = 'attachments' | 'ephemeral-attachments';
 
 export interface DiscordAttachmentCdnUrl {
 	attachmentId: string;
@@ -14,15 +11,13 @@ export interface DiscordAttachmentCdnUrl {
 }
 
 function validateAttachmentNamespace(namespace: string) {
-	/* eslint-disable @typescript-eslint/no-unsafe-enum-comparison -- Narrows raw namespaces into the enum. */
 	switch (namespace) {
-		case DiscordAttachmentCdnNamespace.Durable:
-		case DiscordAttachmentCdnNamespace.Ephemeral:
+		case 'attachments':
+		case 'ephemeral-attachments':
 			return namespace;
 		default:
 			break;
 	}
-	/* eslint-enable @typescript-eslint/no-unsafe-enum-comparison */
 }
 
 export function parseDiscordAttachmentCdnUrl(url: string) {

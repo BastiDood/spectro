@@ -1,6 +1,6 @@
 import { type InferOutput, literal, object, variant } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_LABEL } from '#lib/server/models/discord/message/component/base.ts';
 import {
 	type CreateMessageComponentFileUpload,
 	MessageComponentFileUpload,
@@ -48,7 +48,7 @@ export type CreateLabelChildComponent =
  */
 export const MessageComponentLabel = object({
 	/** Component type identifier. */
-	type: literal(MessageComponentType.Label),
+	type: literal(COMPONENT_LABEL),
 	/** The wrapped component. */
 	component: LabelChildComponent,
 });
@@ -61,7 +61,7 @@ export type MessageComponentLabel = InferOutput<typeof MessageComponentLabel>;
  */
 export interface CreateMessageComponentLabel {
 	/** Component type identifier. */
-	type: MessageComponentType.Label;
+	type: typeof COMPONENT_LABEL;
 	/** Optional identifier for the component. */
 	id?: number;
 	/** The label text displayed above the component. Required when sending. */

@@ -1,12 +1,12 @@
 import { array, type InferOutput, literal, object, string } from 'valibot';
 
-import { MessageComponentType } from '#lib/server/models/discord/message/component/base.ts';
+import { COMPONENT_STRING_SELECT } from '#lib/server/models/discord/message/component/base.ts';
 
 /**
  * Inbound schema for string select interaction data.
  */
 export const InteractionDataStringSelect = object({
-	component_type: literal(MessageComponentType.StringSelect),
+	component_type: literal(COMPONENT_STRING_SELECT),
 	custom_id: string(),
 	values: array(string()),
 });

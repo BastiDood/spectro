@@ -2,10 +2,10 @@ import { boolean, type InferOutput, object, optional } from 'valibot';
 
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
-export const enum MessageReferenceType {
-	Default = 0,
-	Forward = 1,
-}
+export const REFERENCE_DEFAULT = 0;
+export const REFERENCE_FORWARD = 1;
+
+export type MessageReferenceType = typeof REFERENCE_DEFAULT | typeof REFERENCE_FORWARD;
 
 export const MessageReferenceBase = object({
 	message_id: optional(Snowflake),

@@ -1,10 +1,7 @@
 import { hasAllFlags } from '#lib/bits.ts';
 import { createThreadConfessionModal } from '#lib/server/confession/index.ts';
-import {
-	type ConfessionDestination,
-	ConfessionDestinationType,
-} from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import type { ConfessionDestination } from '#lib/server/interactions/confession-context.ts';
+import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
@@ -29,19 +26,19 @@ export function handleThread(
 		});
 
 		switch (destination.type) {
-			case ConfessionDestinationType.Channel:
+			case 'channel':
 				break;
-			case ConfessionDestinationType.Thread:
+			case 'thread':
 				return {
-					type: InteractionResponseType.ChannelMessageWithSource,
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
 						flags: EPHEMERAL,
 						content: 'Use `/confess` to post anonymously inside this thread.',
 					},
 				};
-			case ConfessionDestinationType.Voice:
+			case 'voice':
 				return {
-					type: InteractionResponseType.ChannelMessageWithSource,
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
 						flags: EPHEMERAL,
 						content: 'Anonymous threads are not supported in voice channels.',
@@ -51,7 +48,7 @@ export function handleThread(
 
 		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS))
 			return {
-				type: InteractionResponseType.ChannelMessageWithSource,
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: {
 					flags: EPHEMERAL,
 					content: 'You do not have permission to create public threads in this channel.',
@@ -60,7 +57,7 @@ export function handleThread(
 
 		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS))
 			return {
-				type: InteractionResponseType.ChannelMessageWithSource,
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: {
 					flags: EPHEMERAL,
 					content: 'You do not have permission to send messages in threads.',

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
-import { ConfessionDestinationType } from '#lib/server/interactions/confession-context.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import {
+	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+	RESPONSE_MODAL,
+} from '#lib/server/models/discord/interaction-response/base.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import {
 	SEND_MESSAGES,
@@ -17,7 +19,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -26,7 +28,7 @@ describe('handleReplyModal', () => {
 				SEND_MESSAGES,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -39,7 +41,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -48,7 +50,7 @@ describe('handleReplyModal', () => {
 				0n,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -61,7 +63,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Channel,
+					type: 'channel',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -70,7 +72,7 @@ describe('handleReplyModal', () => {
 				SEND_MESSAGES,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:message:1012345678900020080::3012345678900020080',
 				title: 'Reply to a Message',
@@ -82,7 +84,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Voice,
+					type: 'voice',
 					channelId: '1012345678900020080',
 				},
 				'1012345678900020080',
@@ -91,7 +93,7 @@ describe('handleReplyModal', () => {
 				SEND_MESSAGES,
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id: 'confess:message:1012345678900020080::3012345678900020080',
 				title: 'Reply to a Message',
@@ -103,7 +105,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: false,
@@ -114,7 +116,7 @@ describe('handleReplyModal', () => {
 				SEND_MESSAGES,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -127,7 +129,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: true,
@@ -138,7 +140,7 @@ describe('handleReplyModal', () => {
 				SEND_MESSAGES_IN_THREADS,
 			),
 		).toEqual({
-			type: InteractionResponseType.ChannelMessageWithSource,
+			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
 				content:
@@ -151,7 +153,7 @@ describe('handleReplyModal', () => {
 		expect(
 			handleReplyModal(
 				{
-					type: ConfessionDestinationType.Thread,
+					type: 'thread',
 					channelId: '1012345678900020080',
 					threadId: '2012345678900020080',
 					isLocked: true,
@@ -162,7 +164,7 @@ describe('handleReplyModal', () => {
 				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
 			),
 		).toMatchObject({
-			type: InteractionResponseType.Modal,
+			type: RESPONSE_MODAL,
 			data: {
 				custom_id:
 					'confess:message:1012345678900020080:2012345678900020080:3012345678900020080',

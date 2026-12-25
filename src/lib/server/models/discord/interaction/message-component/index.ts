@@ -1,6 +1,9 @@
 import { type InferOutput, literal, object, variant } from 'valibot';
 
-import { InteractionBase, InteractionType } from '#lib/server/models/discord/interaction/base.ts';
+import {
+	INTERACTION_MESSAGE_COMPONENT,
+	InteractionBase,
+} from '#lib/server/models/discord/interaction/base.ts';
 
 import { InteractionDataButton } from './button/index.ts';
 import { InteractionDataSnowflakeSelect } from './snowflake-select/index.ts';
@@ -12,7 +15,7 @@ import { InteractionDataStringSelect } from './string-select/index.ts';
  */
 export const InteractionMessageComponent = object({
 	...InteractionBase.entries,
-	type: literal(InteractionType.MessageComponent),
+	type: literal(INTERACTION_MESSAGE_COMPONENT),
 	data: variant('component_type', [
 		InteractionDataButton,
 		InteractionDataStringSelect,

@@ -1,6 +1,6 @@
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ChannelLockdownEvent } from '#lib/server/inngest/functions/process-channel-lockdown/schema.ts';
-import { InteractionResponseType } from '#lib/server/models/discord/interaction-response/base.ts';
+import { RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
@@ -37,7 +37,7 @@ export async function handleLockdown(
 		span.setAttribute('spectro.inngest.event.ids', ids);
 
 		return {
-			type: InteractionResponseType.DeferredChannelMessageWithSource,
+			type: RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL },
 		};
 	});

@@ -5,13 +5,18 @@ import { GuildMember } from '#lib/server/models/discord/interaction/guild-member
 import { Message } from '#lib/server/models/discord/message/index.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
-export const enum InteractionType {
-	Ping = 1,
-	ApplicationCommand = 2,
-	MessageComponent = 3,
-	ApplicationCommandAutocomplete = 4,
-	ModalSubmit = 5,
-}
+export const INTERACTION_PING = 1;
+export const INTERACTION_APPLICATION_COMMAND = 2;
+export const INTERACTION_MESSAGE_COMPONENT = 3;
+export const INTERACTION_APPLICATION_COMMAND_AUTOCOMPLETE = 4;
+export const INTERACTION_MODAL_SUBMIT = 5;
+
+export type InteractionType =
+	| typeof INTERACTION_PING
+	| typeof INTERACTION_APPLICATION_COMMAND
+	| typeof INTERACTION_MESSAGE_COMPONENT
+	| typeof INTERACTION_APPLICATION_COMMAND_AUTOCOMPLETE
+	| typeof INTERACTION_MODAL_SUBMIT;
 
 export const InteractionBase = object({
 	version: literal(1),

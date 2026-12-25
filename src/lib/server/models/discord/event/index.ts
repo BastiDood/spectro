@@ -11,23 +11,22 @@ const BaseWebhook = object({
 	application_id: Snowflake,
 });
 
-export const enum WebhookType {
-	Ping = 0,
-	Event = 1,
-}
+export const WEBHOOK_PING = 0;
+export const WEBHOOK_EVENT = 1;
 
-export const enum WebhookEventType {
-	ApplicationAuthorized = 'APPLICATION_AUTHORIZED',
-	EntitlementCreate = 'ENTITLEMENT_CREATE',
-	QuestUserEnrollment = 'QUEST_USER_ENROLLMENT',
-}
+export type WebhookType = typeof WEBHOOK_PING | typeof WEBHOOK_EVENT;
+
+export type WebhookEventType =
+	| 'APPLICATION_AUTHORIZED'
+	| 'ENTITLEMENT_CREATE'
+	| 'QUEST_USER_ENROLLMENT';
 
 export const BaseWebhookEvent = object({ timestamp: Timestamp });
 
-export const enum IntegrationType {
-	Guild = 0,
-	User = 1,
-}
+export const INTEGRATION_GUILD = 0;
+export const INTEGRATION_USER = 1;
+
+export type IntegrationType = typeof INTEGRATION_GUILD | typeof INTEGRATION_USER;
 
 export const BaseWebhookEventApplicationAuthorizedData = object({
 	user: User,
@@ -37,24 +36,24 @@ export const BaseWebhookEventApplicationAuthorizedData = object({
 export const Webhook = variant('type', [
 	object({
 		...BaseWebhook.entries,
-		type: literal(WebhookType.Ping),
+		type: literal(WEBHOOK_PING),
 	}),
 	object({
 		...BaseWebhook.entries,
-		type: literal(WebhookType.Event),
+		type: literal(WEBHOOK_EVENT),
 		event: variant('type', [
 			object({
 				...BaseWebhookEvent.entries,
-				type: literal(WebhookEventType.ApplicationAuthorized),
+				type: literal('APPLICATION_AUTHORIZED'),
 				data: variant('integration_type', [
 					object({
 						...BaseWebhookEventApplicationAuthorizedData.entries,
-						integration_type: literal(IntegrationType.Guild),
+						integration_type: literal(INTEGRATION_GUILD),
 						guild: Guild,
 					}),
 					object({
 						...BaseWebhookEventApplicationAuthorizedData.entries,
-						integration_type: literal(IntegrationType.User),
+						integration_type: literal(INTEGRATION_USER),
 					}),
 				]),
 			}),
