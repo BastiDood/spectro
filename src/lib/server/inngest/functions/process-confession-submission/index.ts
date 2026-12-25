@@ -1,7 +1,8 @@
 import { NonRetriableError } from 'inngest';
 
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
-import { type Database, db } from '#lib/server/database/index.ts';
+import { db } from '#lib/server/database/index.ts';
+import type { Database } from '#lib/server/database/models/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { resolveApprovedChannelThread } from '#lib/server/inngest/functions/approved-thread.ts';
 import {

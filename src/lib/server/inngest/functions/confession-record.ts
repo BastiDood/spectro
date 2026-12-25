@@ -1,6 +1,6 @@
 import { aliasedTable, eq } from 'drizzle-orm';
 
-import type { Interface } from '#lib/server/database/index.ts';
+import type { Interface } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
 import type { SerializedAttachment } from '#lib/server/inngest/functions/confession-payload.ts';
 

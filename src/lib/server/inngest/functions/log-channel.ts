@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
-import type { Interface } from '#lib/server/database/index.ts';
+import type { Interface } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';

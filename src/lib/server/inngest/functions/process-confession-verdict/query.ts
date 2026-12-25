@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 
 import { assertOptional, assertSingle } from '#lib/server/assert.ts';
-import type { Interface, Transaction } from '#lib/server/database/index.ts';
+import type { Interface, Transaction } from '#lib/server/database/models/index.ts';
 import {
 	confession,
 	createConfessionRecord,

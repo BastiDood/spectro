@@ -5,16 +5,15 @@ import { POSTGRES_DATABASE_URL, SPECTRO_DATABASE_DRIVER } from '$app/env/private
 import { UnreachableCodeError } from '#lib/server/assert.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import type { Database } from './models/index.ts';
 import * as schema from './models/schema.ts';
 
 const SERVICE_NAME = 'database';
 const tracer = Tracer.byName(SERVICE_NAME);
 
-export type Database = typeof db;
-export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export const db = await init();
 
-async function init() {
+async function init(): Promise<Database> {
 	// eslint-disable-next-line slopstopper/prefer-switch -- Separate branches let the static driver tree-shake the unused one.
 	if (SPECTRO_DATABASE_DRIVER === 'pg') {
 		const [{ drizzle }, { Pool }] = await Promise.all([
@@ -49,4 +48,3 @@ async function init() {
 
 	return UnreachableCodeError.throwNew();
 }
-export type Interface = Database | Transaction;
