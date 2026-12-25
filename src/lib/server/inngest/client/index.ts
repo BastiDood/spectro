@@ -31,7 +31,6 @@ const logger = new InngestLogger({});
 
 export const inngest = new Inngest({
 	id: 'spectro',
-	optimizeParallelism: true,
 	checkpointing: { maxRuntime: '50s' },
 	middleware: [extendedTracesMiddleware({ behaviour: 'off' }), DiscordStepErrorMiddlewareError],
 	appVersion: version,
