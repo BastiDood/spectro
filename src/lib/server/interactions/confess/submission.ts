@@ -115,15 +115,20 @@ export function findPermissionRefusal(
 		: null;
 }
 
+/** Explains why the author cannot attach the uploaded file, or returns `null` if they can. */
+export function findAttachmentRefusal(permissions: bigint, { length }: Snowflake[]) {
+	return length === 0 || hasAllFlags(permissions, ATTACH_FILES)
+		? null
+		: 'You do not have permission to attach files in this channel.';
+}
+
 export function resolveRequestedAttachment(
-	permissions: bigint,
 	attachmentIds: Snowflake[],
 	resolvedAttachments?: Record<string, Attachment>,
 ): RequestedAttachmentData | null {
 	const attachmentId = assertOptional(attachmentIds);
 	if (typeof attachmentId === 'undefined') return null;
 
-	ok(hasAllFlags(permissions, ATTACH_FILES));
 	ok(typeof resolvedAttachments !== 'undefined');
 	const attachment = resolvedAttachments[attachmentId];
 	ok(typeof attachment !== 'undefined');

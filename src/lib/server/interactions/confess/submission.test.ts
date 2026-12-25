@@ -20,6 +20,7 @@ import {
 
 import {
 	createSubmission,
+	findAttachmentRefusal,
 	findPermissionRefusal,
 	parseModalFields,
 	resolveRequestedAttachment,
@@ -109,6 +110,17 @@ describe(findPermissionRefusal, () => {
 	});
 });
 
+describe(findAttachmentRefusal, () => {
+	test('requires permission only for an upload', () => {
+		expect.assertions(3);
+		expect(findAttachmentRefusal(SEND_MESSAGES, [])).toBeNull();
+		expect(findAttachmentRefusal(ATTACH_FILES, ['700'])).toBeNull();
+		expect(findAttachmentRefusal(SEND_MESSAGES, ['700'])).toBe(
+			'You do not have permission to attach files in this channel.',
+		);
+	});
+});
+
 describe(resolveRequestedAttachment, () => {
 	const upload = {
 		id: '700',
@@ -120,7 +132,7 @@ describe(resolveRequestedAttachment, () => {
 
 	test('returns nothing without an upload', () => {
 		expect.assertions(1);
-		expect(resolveRequestedAttachment(0n, [])).toBeNull();
+		expect(resolveRequestedAttachment([])).toBeNull();
 	});
 
 	test('reads the upload', () => {
@@ -132,25 +144,22 @@ describe(resolveRequestedAttachment, () => {
 			url: upload.url,
 			proxyUrl: upload.proxy_url,
 		};
-		expect(resolveRequestedAttachment(ATTACH_FILES, ['700'], { '700': upload })).toStrictEqual(
-			expected,
-		);
+		expect(resolveRequestedAttachment(['700'], { '700': upload })).toStrictEqual(expected);
 
 		const image = { ...upload, content_type: 'image/png' };
-		expect(resolveRequestedAttachment(ATTACH_FILES, ['700'], { '700': image })).toStrictEqual({
+		expect(resolveRequestedAttachment(['700'], { '700': image })).toStrictEqual({
 			...expected,
 			contentType: 'image/png',
 		});
 	});
 
 	test('rejects an upload that cannot be used', () => {
-		expect.assertions(4);
+		expect.assertions(3);
 		const uploads = { '700': upload };
-		expect(() => resolveRequestedAttachment(0n, ['700'], uploads)).toThrow('falsy');
-		expect(() => resolveRequestedAttachment(ATTACH_FILES, ['700'])).toThrow('falsy');
-		expect(() => resolveRequestedAttachment(ATTACH_FILES, ['701'], uploads)).toThrow('falsy');
-		expect(() => resolveRequestedAttachment(ATTACH_FILES, ['700', '701'], uploads)).toThrow(
-			'at most one',
+		expect(() => resolveRequestedAttachment(['700'])).toThrow(NodeAssertionError);
+		expect(() => resolveRequestedAttachment(['701'], uploads)).toThrow(NodeAssertionError);
+		expect(() => resolveRequestedAttachment(['700', '701'], uploads)).toThrow(
+			new AssertionError('expected at most one value'),
 		);
 	});
 });

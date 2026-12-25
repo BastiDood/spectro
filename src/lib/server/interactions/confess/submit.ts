@@ -15,6 +15,7 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import {
 	createSubmission,
+	findAttachmentRefusal,
 	findPermissionRefusal,
 	parseModalFields,
 	resolveRequestedAttachment,
@@ -60,7 +61,9 @@ export async function handleModalSubmit({
 
 		if (modal.threadId !== null) span.setAttribute('spectro.discord.thread.id', modal.threadId);
 
-		const refusal = findPermissionRefusal(permissions, modal.threadId, channel.isLockedThread);
+		const refusal =
+			findPermissionRefusal(permissions, modal.threadId, channel.isLockedThread) ??
+			findAttachmentRefusal(permissions, attachmentIds);
 		if (refusal !== null) {
 			return {
 				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
@@ -68,11 +71,7 @@ export async function handleModalSubmit({
 			} satisfies InteractionResponse;
 		}
 
-		const attachment = resolveRequestedAttachment(
-			permissions,
-			attachmentIds,
-			resolvedAttachments,
-		);
+		const attachment = resolveRequestedAttachment(attachmentIds, resolvedAttachments);
 		const submission = createSubmission({
 			author: { applicationId, interactionId, interactionToken, authorId },
 			modal,

@@ -6,11 +6,23 @@ import {
 	COMPONENT_TEXT_DISPLAY,
 	COMPONENT_TEXT_INPUT,
 } from '#lib/server/models/discord/message/component/base.ts';
+import { SEND_MESSAGES } from '#lib/server/models/discord/permission.ts';
 
 import { handleModalSubmit } from './submit.ts';
 
 describe(handleModalSubmit, () => {
-	test('refuses the author before it reads the upload', async () => {
+	test.for([
+		{
+			scenario: 'who cannot send messages',
+			permissions: 0n,
+			content: 'You do not have permission to send confessions in this channel.',
+		},
+		{
+			scenario: 'who cannot attach the uploaded file',
+			permissions: SEND_MESSAGES,
+			content: 'You do not have permission to attach files in this channel.',
+		},
+	])('refuses an author $scenario', async ({ permissions, content }) => {
 		expect.assertions(1);
 		await expect(
 			handleModalSubmit({
@@ -21,7 +33,7 @@ describe(handleModalSubmit, () => {
 				customId: 'confess:message:100::',
 				channel: { channelId: '100', isLockedThread: null, threadTitle: null },
 				authorId: '3',
-				permissions: 0n,
+				permissions,
 				components: [
 					{
 						type: COMPONENT_LABEL,
@@ -47,7 +59,7 @@ describe(handleModalSubmit, () => {
 			type: 4,
 			data: {
 				flags: 64,
-				content: 'You do not have permission to send confessions in this channel.',
+				content,
 			},
 		});
 	});
