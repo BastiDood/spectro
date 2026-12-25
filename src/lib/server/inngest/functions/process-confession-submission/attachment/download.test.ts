@@ -23,8 +23,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '1', 404);
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			BadDownloadResponseError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new BadDownloadResponseError(),
 		);
 	});
 
@@ -32,8 +32,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = new Response(null, { headers: { 'Content-Length': '0' } });
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			MissingBodyError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new MissingBodyError(),
 		);
 	});
 
@@ -41,8 +41,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = new Response(createStream([createChunk(1)]));
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			MissingContentLengthHeaderError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new MissingContentLengthHeaderError(),
 		);
 	});
 
@@ -50,8 +50,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '1.5');
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			MissingContentLengthHeaderError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new MissingContentLengthHeaderError('1.5'),
 		);
 	});
 
@@ -59,8 +59,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '9007199254740992');
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			MissingContentLengthHeaderError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new MissingContentLengthHeaderError('9007199254740992'),
 		);
 	});
 
@@ -68,8 +68,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = createResponse([createChunk(1)], '6');
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			AttachmentTooLargeError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new AttachmentTooLargeError(6, 5),
 		);
 	});
 
@@ -77,8 +77,8 @@ describe(downloadDiscordAttachment, () => {
 		expect.assertions(1);
 		const response = createResponse([createChunk(3), createChunk(3)], '5');
 
-		await expect(downloadDiscordAttachment(response, 5)).rejects.toBeInstanceOf(
-			AttachmentTooLargeError,
+		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
+			new AttachmentTooLargeError(6, 5),
 		);
 	});
 });

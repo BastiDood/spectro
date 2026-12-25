@@ -111,7 +111,9 @@ describe(extractDurableAttachmentMetadata, () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(() => extractDurableAttachmentMetadata(message)).toThrow(AssertionError);
+		expect(() => extractDurableAttachmentMetadata(message)).toThrow(
+			new AssertionError('expected at most one value'),
+		);
 	});
 
 	test('rejects embed image URLs outside the durable attachment CDN namespace', () => {
@@ -130,7 +132,13 @@ describe(extractDurableAttachmentMetadata, () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(() => extractDurableAttachmentMetadata(message)).toThrow(NodeAssertionError);
+		expect(() => extractDurableAttachmentMetadata(message)).toThrow(
+			new NodeAssertionError({
+				actual: 'ephemeral-attachments',
+				expected: 'attachments',
+				operator: 'strictEqual',
+			}),
+		);
 	});
 
 	test('rejects embed images owned by a different channel', () => {
@@ -149,7 +157,13 @@ describe(extractDurableAttachmentMetadata, () => {
 			],
 		} satisfies DurableAttachmentMessage;
 
-		expect(() => extractDurableAttachmentMetadata(message)).toThrow(NodeAssertionError);
+		expect(() => extractDurableAttachmentMetadata(message)).toThrow(
+			new NodeAssertionError({
+				actual: '2012345678900020080',
+				expected: '1012345678900020080',
+				operator: 'strictEqual',
+			}),
+		);
 	});
 
 	test('keeps unknown details of an attachment unknown', () => {
