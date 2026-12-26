@@ -10,7 +10,7 @@ import {
 	SEND_MESSAGES_IN_THREADS,
 } from '#lib/server/models/discord/permission.ts';
 
-import { handleThread } from '.';
+import { handleThread } from './thread.ts';
 
 const THREAD_PERMISSIONS = 309_237_645_312n;
 

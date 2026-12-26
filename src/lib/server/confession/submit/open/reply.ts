@@ -4,7 +4,6 @@ import type {
 	ConfessionThreadDestination,
 	ConfessionVoiceDestination,
 } from '#lib/server/channel/destination.ts';
-import { createConfessionModal } from '#lib/server/interactions/confession-modal.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseMessage } from '#lib/server/models/discord/interaction-response/message/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
@@ -16,6 +15,8 @@ import {
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { createConfessionModal } from './modal.ts';
 
 const SERVICE_NAME = 'webhook.interaction.reply-modal';
 const logger = Logger.byName(SERVICE_NAME);
@@ -113,6 +114,7 @@ export function handleReplyModal({
 			'spectro.discord.interaction.reply_modal.failure_recovered.exception',
 			{ error },
 		);
+
 		return {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: error.message },
@@ -142,6 +144,7 @@ function renderReplyModal({
 			case 'channel':
 			case 'voice':
 				if (hasAllFlags(permissions, SEND_MESSAGES)) break;
+
 				return MissingReplyPermissionError.throwNew(
 					'send-messages',
 					'You do not have permission to send anonymous replies in this channel.',
@@ -154,6 +157,7 @@ function renderReplyModal({
 						'You do not have permission to send anonymous replies in this thread.',
 					);
 				}
+
 				if (!destination.isLocked || hasAllFlags(permissions, MANAGE_THREADS)) break;
 				MissingReplyPermissionError.throwNew(
 					'manage-threads',
@@ -162,6 +166,7 @@ function renderReplyModal({
 		}
 
 		return createConfessionModal({
+			mode: 'message',
 			channelId: destination.channelId,
 			threadId: destination.type === 'thread' ? destination.threadId : null,
 			parentMessageId: messageId,

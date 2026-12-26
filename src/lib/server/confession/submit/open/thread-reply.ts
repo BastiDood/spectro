@@ -16,7 +16,7 @@ import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { createThreadReplyConfessionModal } from './modal.ts';
+import { createConfessionModal } from './modal.ts';
 
 const SERVICE_NAME = 'webhook.interaction.thread-reply-modal';
 const logger = Logger.byName(SERVICE_NAME);
@@ -145,6 +145,7 @@ export function handleThreadReplyModal({
 			'spectro.discord.interaction.thread_reply_modal.failure_recovered.exception',
 			{ error },
 		);
+
 		return {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: error.message },
@@ -170,6 +171,7 @@ function renderThreadReplyModal({
 				break;
 			case 'thread':
 				span.setAttribute('spectro.discord.thread.id', destination.threadId);
+
 				return RecursiveThreadReplyError.throwNew();
 			case 'voice':
 				return {
@@ -189,14 +191,17 @@ function renderThreadReplyModal({
 		if (!hasAllFlags(permissions, SEND_MESSAGES)) {
 			MissingThreadReplyPermissionError.throwNew('send-messages');
 		}
+
 		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS)) {
 			MissingThreadReplyPermissionError.throwNew('create-public-threads');
 		}
+
 		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
 			MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
 		}
 
-		return createThreadReplyConfessionModal({
+		return createConfessionModal({
+			mode: 'new-thread-reply',
 			channelId: destination.channelId,
 			parentMessageId: messageId,
 		});

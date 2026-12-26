@@ -10,7 +10,7 @@ import {
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { createThreadConfessionModal } from './modal.ts';
+import { createConfessionModal } from './modal.ts';
 
 const SERVICE_NAME = 'webhook.interaction.thread';
 const tracer = Tracer.byName(SERVICE_NAME);
@@ -61,7 +61,7 @@ export function handleThread(
 		}
 
 		return hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)
-			? createThreadConfessionModal(destination.channelId)
+			? createConfessionModal({ mode: 'new-thread', channelId: destination.channelId })
 			: ({
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {

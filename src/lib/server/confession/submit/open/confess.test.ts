@@ -12,7 +12,7 @@ import {
 	MANAGE_THREADS,
 } from '#lib/server/models/discord/permission.ts';
 
-import { handleConfess } from '.';
+import { handleConfess } from './confess.ts';
 
 describe(handleConfess, () => {
 	test('rejects missing channel message permission', () => {

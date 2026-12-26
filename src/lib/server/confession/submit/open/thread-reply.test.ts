@@ -12,7 +12,7 @@ import {
 	SEND_MESSAGES_IN_THREADS,
 } from '#lib/server/models/discord/permission.ts';
 
-import { handleThreadReplyModal } from '.';
+import { handleThreadReplyModal } from './thread-reply.ts';
 
 const THREAD_REPLY_PERMISSIONS = combineMasks(
 	SEND_MESSAGES,

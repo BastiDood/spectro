@@ -4,7 +4,6 @@ import type {
 	ConfessionThreadDestination,
 	ConfessionVoiceDestination,
 } from '#lib/server/channel/destination.ts';
-import { createConfessionModal } from '#lib/server/interactions/confession-modal.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
@@ -15,6 +14,8 @@ import {
 } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
+
+import { createConfessionModal } from './modal.ts';
 
 const SERVICE_NAME = 'webhook.interaction.confess';
 const tracer = Tracer.byName(SERVICE_NAME);
@@ -40,6 +41,7 @@ export function handleConfess(
 			case 'channel':
 			case 'voice':
 				if (hasAllFlags(permissions, SEND_MESSAGES)) break;
+
 				return {
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
@@ -62,7 +64,9 @@ export function handleConfess(
 						},
 					} satisfies InteractionResponse;
 				}
+
 				if (!destination.isLocked || hasAllFlags(permissions, MANAGE_THREADS)) break;
+
 				return {
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
@@ -75,6 +79,7 @@ export function handleConfess(
 		}
 
 		return createConfessionModal({
+			mode: 'message',
 			channelId: destination.channelId,
 			threadId,
 			parentMessageId: null,

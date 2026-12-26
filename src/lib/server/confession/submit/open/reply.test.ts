@@ -12,7 +12,7 @@ import {
 	SEND_MESSAGES_IN_THREADS,
 } from '#lib/server/models/discord/permission.ts';
 
-import { handleReplyModal } from '.';
+import { handleReplyModal } from './reply.ts';
 
 describe(handleReplyModal, () => {
 	test('rejects target channel mismatches', () => {
