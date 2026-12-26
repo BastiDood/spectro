@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29.0
 
-FROM ghcr.io/pnpm/pnpm:12.30.1 AS base
+FROM ghcr.io/pnpm/pnpm:12.31.0 AS base
 
 WORKDIR /app
 
