@@ -22,6 +22,7 @@
 		"test:run": "vitest run"
 	},
 	"dependencies": {
+		"@discordjs/formatters": "^0.6.2",
 		"@iconify-icons/ic": "^2.0.0",
 		"@iconify-icons/simple-icons": "^2.0.14",
 		"@iconify/svelte": "^5.2.5",
