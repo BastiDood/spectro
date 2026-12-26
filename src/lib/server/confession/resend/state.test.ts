@@ -129,18 +129,24 @@ describe(createResendConfessionState, () => {
 		).toContain('does not exist');
 	});
 
-	test('refuses an attachment when the moderator cannot attach files', () => {
-		expect.assertions(1);
-		expect(
-			createResendConfessionState(
-				{ confessionId: 42n, permissions: MANAGE_MESSAGES },
-				{
-					...CONFESSION,
-					attachments: [ATTACHMENT],
-				},
-			),
-		).toContain('do not have the permission');
-	});
+	test.for([
+		{ scenario: 'available', attachment: ATTACHMENT },
+		{ scenario: 'missing', attachment: { ...ATTACHMENT, durable: null } },
+	])(
+		'checks permissions before processing an attachment whose copy is $scenario',
+		({ attachment }) => {
+			expect.assertions(1);
+			expect(
+				createResendConfessionState(
+					{ confessionId: 42n, permissions: MANAGE_MESSAGES },
+					{
+						...CONFESSION,
+						attachments: [attachment],
+					},
+				),
+			).toContain('do not have the permission');
+		},
+	);
 });
 
 describe(describeFailedResend, () => {

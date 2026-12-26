@@ -117,21 +117,13 @@ export async function loadConfessionRecord(
 		.where(assertDefined(filter))
 		.orderBy(schema.ephemeralAttachment.position);
 	const selected = lock === 'update' ? query.for('update', { of: confession }) : query;
-	const [row, ...remaining] = await selected;
-	if (typeof row === 'undefined') return;
+	let record: ConfessionRecord | undefined;
+	for (const { confession, channel, thread, attachment, durable } of await selected) {
+		record ??= { ...confession, channel, thread, attachments: [] };
+		if (attachment !== null) record.attachments.push({ id: attachment.id, durable });
+	}
 
-	return {
-		...row.confession,
-		channel: row.channel,
-		thread: row.thread,
-		attachments: [row, ...remaining].reduce<AttachmentRecord[]>(
-			(result, { attachment, durable }) => {
-				if (attachment !== null) result.push({ id: attachment.id, durable });
-				return result;
-			},
-			[],
-		),
-	};
+	return record;
 }
 
 export function serializeThreadRecord({ title, threadId }: ThreadRecord): SerializedThread {

@@ -63,14 +63,14 @@ export function createResendConfessionState(
 		publishChannelId = thread.threadId;
 	}
 
+	if (confession.attachments.length > 0 && !hasAllFlags(permissions, ATTACH_FILES)) {
+		return 'You do not have the permission to resend confessions with attachments in this channel.';
+	}
+
 	const attachments: SerializedDurableAttachment[] = [];
 	for (const { durable } of confession.attachments) {
 		if (durable === null) {
 			return `I can’t resend Confession #${confessionId} because an attachment is missing.`;
-		}
-
-		if (!hasAllFlags(permissions, ATTACH_FILES)) {
-			return 'You do not have the permission to resend confessions with attachments in this channel.';
 		}
 
 		attachments.push(serializeAttachmentRecord(durable));
