@@ -123,14 +123,13 @@ function createSetupModal(targetChannelId: string) {
 				{
 					type: COMPONENT_LABEL,
 					label: 'Confession Label',
-					description: 'Leave blank to keep the current label or use Confession.',
 					component: {
 						type: COMPONENT_TEXT_INPUT,
 						style: TEXT_INPUT_SHORT,
 						custom_id: 'label',
 						max_length: 60,
 						required: false,
-						placeholder: 'Enter a Custom Label',
+						placeholder: 'Confession',
 					},
 				},
 				{
