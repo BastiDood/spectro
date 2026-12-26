@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { gte, relations } from 'drizzle-orm';
 import {
 	bigint,
 	bit,
@@ -109,8 +109,11 @@ export const ephemeralAttachment = app.table(
 		...ATTACHMENT_COLUMNS,
 	},
 	({ confessionInternalId, position }) => [
-		check('ephemeral_attachment_position_check', sql`${position} >= 0`),
-		uniqueIndex('ephemeral_attachment_confession_position_idx').on(confessionInternalId, position),
+		check('ephemeral_attachment_position_check', gte(position, 0).inlineParams()),
+		uniqueIndex('ephemeral_attachment_confession_position_idx').on(
+			confessionInternalId,
+			position,
+		),
 	],
 );
 

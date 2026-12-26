@@ -292,15 +292,15 @@ export async function upsertDurableAttachmentData(
 			.onConflictDoUpdate({
 				target: schema.durableAttachment.ephemeralAttachmentId,
 				set: {
-					id: sql`excluded.${sql.raw(schema.durableAttachment.id.name)}`,
-					messageId: sql`excluded.${sql.raw(schema.durableAttachment.messageId.name)}`,
-					channelId: sql`excluded.${sql.raw(schema.durableAttachment.channelId.name)}`,
-					filename: sql`excluded.${sql.raw(schema.durableAttachment.filename.name)}`,
-					contentType: sql`excluded.${sql.raw(schema.durableAttachment.contentType.name)}`,
-					url: sql`excluded.${sql.raw(schema.durableAttachment.url.name)}`,
-					proxyUrl: sql`excluded.${sql.raw(schema.durableAttachment.proxyUrl.name)}`,
-					height: sql`excluded.${sql.raw(schema.durableAttachment.height.name)}`,
-					width: sql`excluded.${sql.raw(schema.durableAttachment.width.name)}`,
+					id: sql`excluded.${sql.identifier(schema.durableAttachment.id.name)}`,
+					messageId: sql`excluded.${sql.identifier(schema.durableAttachment.messageId.name)}`,
+					channelId: sql`excluded.${sql.identifier(schema.durableAttachment.channelId.name)}`,
+					filename: sql`excluded.${sql.identifier(schema.durableAttachment.filename.name)}`,
+					contentType: sql`excluded.${sql.identifier(schema.durableAttachment.contentType.name)}`,
+					url: sql`excluded.${sql.identifier(schema.durableAttachment.url.name)}`,
+					proxyUrl: sql`excluded.${sql.identifier(schema.durableAttachment.proxyUrl.name)}`,
+					height: sql`excluded.${sql.identifier(schema.durableAttachment.height.name)}`,
+					width: sql`excluded.${sql.identifier(schema.durableAttachment.width.name)}`,
 				},
 			});
 		ok(rowCount !== null);

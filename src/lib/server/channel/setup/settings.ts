@@ -42,14 +42,18 @@ export function createChannelSettings({
 /** Overwrites only the settings that the moderator provided, so that `/setup` keeps the others. */
 export function createChannelUpdate({ color, label, isApprovalRequired }: NewChannel) {
 	const update: PgUpdateSetSource<typeof channel> = {
-		logChannelId: sql`excluded.${sql.raw(channel.logChannelId.name)}`,
-		disabledAt: sql`excluded.${sql.raw(channel.disabledAt.name)}`,
+		logChannelId: sql`excluded.${sql.identifier(channel.logChannelId.name)}`,
+		disabledAt: sql`excluded.${sql.identifier(channel.disabledAt.name)}`,
 	};
 
-	if (typeof color !== 'undefined') update.color = sql`excluded.${sql.raw(channel.color.name)}`;
-	if (typeof label !== 'undefined') update.label = sql`excluded.${sql.raw(channel.label.name)}`;
+	if (typeof color !== 'undefined') {
+		update.color = sql`excluded.${sql.identifier(channel.color.name)}`;
+	}
+	if (typeof label !== 'undefined') {
+		update.label = sql`excluded.${sql.identifier(channel.label.name)}`;
+	}
 	if (typeof isApprovalRequired !== 'undefined') {
-		update.isApprovalRequired = sql`excluded.${sql.raw(channel.isApprovalRequired.name)}`;
+		update.isApprovalRequired = sql`excluded.${sql.identifier(channel.isApprovalRequired.name)}`;
 	}
 
 	return update;
