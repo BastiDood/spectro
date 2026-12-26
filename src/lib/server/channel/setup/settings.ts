@@ -2,10 +2,10 @@ import { bold } from '@discordjs/formatters';
 import { sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 
-import { escapeMetadata } from '#lib/server/confession/label.ts';
+import { escapeMetadata } from '#lib/server/channel/label.ts';
 import { channel, type NewChannel } from '#lib/server/database/models/schema.ts';
 
-import type { ChannelSetupEventData } from './schema.ts';
+import type { ChannelSetupEventData } from './event.ts';
 
 const HEX_COLOR = /^[0-9a-f]{6}$/iu;
 

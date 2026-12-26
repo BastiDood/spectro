@@ -1,6 +1,6 @@
 import { combineFlags } from '#lib/bits.ts';
 import { formatApprovalId } from '#lib/server/confession/approval-id.ts';
-import { escapeMetadata } from '#lib/server/confession/label.ts';
+import { escapeMetadata } from '#lib/server/channel/label.ts';
 import {
 	COMPONENT_COLLAPSIBLE,
 	COMPONENT_CONTAINER,

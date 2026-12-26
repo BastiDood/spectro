@@ -3,7 +3,7 @@ import type {
 	ConfessionChannelDestination,
 	ConfessionThreadDestination,
 	ConfessionVoiceDestination,
-} from '#lib/server/interactions/confession-context.ts';
+} from '#lib/server/channel/destination.ts';
 import { createConfessionModal } from '#lib/server/interactions/confession-modal.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseMessage } from '#lib/server/models/discord/interaction-response/message/index.ts';

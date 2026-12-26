@@ -1,5 +1,5 @@
+import { ChannelLockdownEvent } from '#lib/server/channel/lockdown/event.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import { ChannelLockdownEvent } from '#lib/server/inngest/functions/process-channel-lockdown/schema.ts';
 import { assertPermission } from '#lib/server/interactions/permission.ts';
 import { RESPONSE_DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';

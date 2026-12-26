@@ -23,7 +23,7 @@ import {
 	resolveConfessionDestination,
 	resolveModalChannel,
 	UnsupportedConfessionChannelError,
-} from './confession-context.ts';
+} from './destination.ts';
 
 const UNSUPPORTED = [
 	CHANNEL_DIRECT_MESSAGE,

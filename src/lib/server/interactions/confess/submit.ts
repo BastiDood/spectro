@@ -1,6 +1,6 @@
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ConfessionSubmitEvent } from '#lib/server/inngest/functions/process-confession-submission/schema.ts';
-import type { ModalChannelContext } from '#lib/server/interactions/confession-context.ts';
+import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
 import { parseModalId } from '#lib/server/interactions/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {

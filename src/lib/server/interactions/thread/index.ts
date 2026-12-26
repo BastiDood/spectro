@@ -1,5 +1,5 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import type { ConfessionDestination } from '#lib/server/interactions/confession-context.ts';
+import type { ConfessionDestination } from '#lib/server/channel/destination.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';

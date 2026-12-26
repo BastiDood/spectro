@@ -1,12 +1,12 @@
 import { doesNotMatch, strictEqual, ok } from 'node:assert/strict';
 
-import { LINE_BREAK } from '#lib/server/confession/label.ts';
-import { inngest } from '#lib/server/inngest/client/index.ts';
-import { ChannelSetupEvent } from '#lib/server/inngest/functions/process-channel-setup/schema.ts';
 import {
 	resolveConfessionChannelId,
 	type ChannelRefInput,
-} from '#lib/server/interactions/confession-context.ts';
+} from '#lib/server/channel/destination.ts';
+import { LINE_BREAK } from '#lib/server/channel/label.ts';
+import { ChannelSetupEvent } from '#lib/server/channel/setup/event.ts';
+import { inngest } from '#lib/server/inngest/client/index.ts';
 import { assertPermission } from '#lib/server/interactions/permission.ts';
 import { CHANNEL_GUILD_TEXT, type Channel } from '#lib/server/models/discord/channel.ts';
 import {

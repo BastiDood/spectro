@@ -11,13 +11,13 @@ import {
 	resolveConfessionChannelId,
 	resolveConfessionDestination,
 	resolveModalChannel,
-} from '#lib/server/interactions/confession-context.ts';
+} from '#lib/server/channel/destination.ts';
 import { handleHelp } from '#lib/server/interactions/help/index.ts';
 import { handleInfo } from '#lib/server/interactions/info/index.ts';
-import { handleLockdown } from '#lib/server/interactions/lockdown/index.ts';
+import { handleLockdown } from '#lib/server/channel/lockdown/receive/index.ts';
 import { handleReplyModal } from '#lib/server/interactions/reply/index.ts';
 import { handleResend } from '#lib/server/interactions/resend/index.ts';
-import { handleSetup, submitSetup } from '#lib/server/interactions/setup/index.ts';
+import { handleSetup, submitSetup } from '#lib/server/channel/setup/receive/index.ts';
 import { handleThreadReplyModal } from '#lib/server/interactions/thread-reply/index.ts';
 import { handleThread } from '#lib/server/interactions/thread/index.ts';
 import {

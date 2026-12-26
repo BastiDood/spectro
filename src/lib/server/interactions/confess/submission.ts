@@ -7,7 +7,7 @@ import type {
 	ConfessionSubmitMode,
 	RequestedAttachmentData,
 } from '#lib/server/inngest/functions/process-confession-submission/schema.ts';
-import type { ModalChannelContext } from '#lib/server/interactions/confession-context.ts';
+import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
 import type { ModalState } from '#lib/server/interactions/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {

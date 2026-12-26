@@ -5,22 +5,22 @@ import { respondToInteraction } from '#lib/server/interactions/respond/index.ts'
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { describeLockdown } from './describe.ts';
-import { disableConfessionChannel } from './query.ts';
-import { ChannelLockdownEvent } from './schema.ts';
+import { ChannelSetupEvent } from './event.ts';
+import { saveChannelSettings } from './query.ts';
+import { createChannelSettings, describeSetup } from './settings.ts';
 
-const SERVICE_NAME = 'inngest.process-channel-lockdown';
+const SERVICE_NAME = 'inngest.process-channel-setup';
 const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
 
-export const processChannelLockdown = inngest.createFunction(
+export const processChannelSetup = inngest.createFunction(
 	{
-		id: 'discord/interaction.process-channel-lockdown',
-		name: 'Process Channel Lockdown',
-		triggers: ChannelLockdownEvent,
+		id: 'discord/interaction.process-channel-setup',
+		name: 'Process Channel Setup',
+		triggers: ChannelSetupEvent,
 	},
 	async ({ event, step }) => {
-		await tracer.asyncSpan('process-channel-lockdown-function', async span => {
+		await tracer.asyncSpan('process-channel-setup-function', async span => {
 			const { data } = event;
 			const { applicationId, interactionToken } = data;
 
@@ -29,25 +29,24 @@ export const processChannelLockdown = inngest.createFunction(
 				'spectro.inngest.event.name': event.name,
 				'spectro.inngest.event.timestamp': event.ts,
 				'spectro.channel.id': data.channelId,
+				'spectro.guild.id': data.guildId,
+				'spectro.log.channel.id': data.logChannelId,
+				'spectro.target.channel.id': data.targetChannelId,
 			});
 
 			const content = await step.run(
-				{ id: 'process-lockdown', name: 'Process Lockdown' },
+				{ id: 'process-setup', name: 'Process Setup' },
 				async () => {
-					const disabled = await disableConfessionChannel(
-						db,
-						BigInt(data.channelId),
-						new Date(event.ts),
+					const settings = createChannelSettings(data);
+					if (typeof settings === 'string') return settings;
+
+					const saved = await saveChannelSettings(db, settings);
+					logger.info(
+						'Confessions enabled',
+						'spectro.inngest.channel_setup.confessions_enabled',
 					);
 
-					if (disabled) {
-						logger.info(
-							'Confessions disabled',
-							'spectro.inngest.channel_lockdown.confessions_disabled',
-						);
-					}
-
-					return describeLockdown(disabled);
+					return describeSetup(data.targetChannelId, saved);
 				},
 			);
 
@@ -62,7 +61,7 @@ export const processChannelLockdown = inngest.createFunction(
 							logger,
 							operation: 'original interaction response edit',
 							eventName:
-								'spectro.inngest.channel_lockdown.interaction_response.exception',
+								'spectro.inngest.channel_setup.interaction_response.exception',
 						},
 						async () =>
 							await DiscordClient.editOriginalInteractionResponse(
