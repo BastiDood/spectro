@@ -165,11 +165,16 @@ export const processConfessionResend = inngest.createFunction(
 					await step.run(
 						{ id: 'reset-log-channel-after-log-failure', name: 'Reset Log Channel' },
 						async () => {
-							await resetLogChannel(db, BigInt(resetLogChannelId));
-							logger.warn(
-								'Log channel reset',
-								'spectro.inngest.confession_resend.log_channel_reset',
-							);
+							const reset = await resetLogChannel(db, {
+								channelId: BigInt(resetLogChannelId),
+								logChannelId: BigInt(confession.channel.logChannelId),
+							});
+							if (reset) {
+								logger.warn(
+									'Log channel reset',
+									'spectro.inngest.confession_resend.log_channel_reset',
+								);
+							}
 						},
 					);
 				}

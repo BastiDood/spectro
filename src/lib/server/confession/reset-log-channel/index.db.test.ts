@@ -11,7 +11,9 @@ describe(resetLogChannel, () => {
 		const other = { ...channel, id: 301n };
 
 		await tx.insert(channelTable).values(other);
-		await expect(resetLogChannel(tx, channel.id)).resolves.toBe(true);
+		await expect(
+			resetLogChannel(tx, { channelId: channel.id, logChannelId: 200n }),
+		).resolves.toBe(true);
 		await expect(
 			tx.select().from(channelTable).orderBy(channelTable.id),
 		).resolves.toStrictEqual([{ ...channel, logChannelId: null }, other]);
@@ -20,6 +22,8 @@ describe(resetLogChannel, () => {
 	test('reports a channel that was never set up', async ({ tx }) => {
 		expect.assertions(1);
 
-		await expect(resetLogChannel(tx, 300n)).resolves.toBe(false);
+		await expect(resetLogChannel(tx, { channelId: 300n, logChannelId: 200n })).resolves.toBe(
+			false,
+		);
 	});
 });
