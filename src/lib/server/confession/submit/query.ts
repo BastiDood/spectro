@@ -3,6 +3,7 @@ import { ok } from 'node:assert/strict';
 import { and, eq, sql } from 'drizzle-orm';
 
 import { assertOptional, assertSingle } from '#lib/server/assert.ts';
+import type { LogUpload } from '#lib/server/confession/attachment.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
 import type { Interface, Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
@@ -10,7 +11,6 @@ import { Tracer } from '#lib/server/telemetry/tracer.ts';
 import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
 
 import type { RequestedAttachmentData } from './event.ts';
-import type { LogUpload } from './log/uploads.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission.query';
 const tracer = Tracer.byName(SERVICE_NAME);

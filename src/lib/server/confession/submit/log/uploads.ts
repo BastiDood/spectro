@@ -1,15 +1,8 @@
 import { ok, strictEqual } from 'node:assert/strict';
 
-import type {
-	SerializedAttachment,
-	SerializedDurableAttachment,
-} from '#lib/server/confession/attachment.ts';
+import type { SerializedAttachment, LogUpload } from '#lib/server/confession/attachment.ts';
 import { type LogMessage, visitLogMedia } from '#lib/server/confession/log-media.ts';
 import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
-
-export interface LogUpload extends SerializedDurableAttachment {
-	proxyUrl: string;
-}
 
 /** Match unique outgoing names. Discord's return order can differ from the modal selection. */
 export function extractDurableAttachmentMetadata(
@@ -33,9 +26,9 @@ export function extractDurableAttachmentMetadata(
 				id: attachmentId,
 				url: unsignedUrl,
 				proxyUrl:
-					typeof proxy_url === 'string'
-						? normalizeDiscordAttachmentUrl(proxy_url)
-						: unsignedUrl,
+					typeof proxy_url === 'undefined'
+						? unsignedUrl
+						: normalizeDiscordAttachmentUrl(proxy_url),
 				messageId,
 				channelId,
 				filename,

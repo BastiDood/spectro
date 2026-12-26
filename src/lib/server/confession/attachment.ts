@@ -12,6 +12,10 @@ export interface SerializedDurableAttachment extends SerializedAttachment {
 	width: number | null;
 }
 
+export interface LogUpload extends SerializedDurableAttachment {
+	proxyUrl: string;
+}
+
 export function isGalleryMedia({ contentType }: SerializedAttachment) {
 	if (contentType === null) return false;
 

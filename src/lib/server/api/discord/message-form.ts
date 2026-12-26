@@ -1,7 +1,5 @@
+import { UPLOAD_LIMIT_BYTES } from '#lib/server/models/discord/attachment/index.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
-
-// The combined upload must be strictly under 20 decimal MB.
-export const UPLOAD_LIMIT_BYTES = 20_000_000;
 
 /** Discord matches each attachment `id` to the `files[id]` part. */
 export function createMessageForm(

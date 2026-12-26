@@ -1,7 +1,6 @@
 import { doesNotMatch, ok, strictEqual } from 'node:assert/strict';
 
 import { hasAllFlags } from '#lib/bits.ts';
-import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
 import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
 import { LINE_BREAK } from '#lib/server/channel/label.ts';
 import type {
@@ -9,7 +8,10 @@ import type {
 	RequestedAttachmentData,
 } from '#lib/server/confession/submit/event.ts';
 import type { ConfessionSubmitMode, ModalState } from '#lib/server/confession/submit/modal-id.ts';
-import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
+import {
+	UPLOAD_LIMIT_BYTES,
+	type Attachment,
+} from '#lib/server/models/discord/attachment/index.ts';
 import {
 	COMPONENT_FILE_UPLOAD,
 	COMPONENT_LABEL,

@@ -5,9 +5,9 @@ import {
 import { NonRetriableError } from 'inngest';
 
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
-import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
 import type { SerializedDurableAttachment } from '#lib/server/confession/attachment.ts';
 import { type LogMessage, visitLogMedia } from '#lib/server/confession/log-media.ts';
+import { UPLOAD_LIMIT_BYTES } from '#lib/server/models/discord/attachment/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
