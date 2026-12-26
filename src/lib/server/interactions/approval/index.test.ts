@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { MalformedCustomIdFormatError } from '#lib/server/confession/approval-id.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { SEND_MESSAGES } from '#lib/server/models/discord/permission.ts';
 
 import { handleApproval } from './index.ts';
@@ -21,7 +22,8 @@ describe(handleApproval, () => {
 		await expect(handleApproval(REQUEST)).resolves.toStrictEqual({
 			type: 4,
 			data: {
-				flags: 64,
+				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content:
 					'You need the **"Manage Messages"** permission to approve/reject confessions.',
 			},

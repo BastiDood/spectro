@@ -68,7 +68,7 @@ export const processChannelLockdown = inngest.createFunction(
 							await DiscordClient.editOriginalInteractionResponse(
 								applicationId,
 								interactionToken,
-								{ content },
+								{ content, allowed_mentions: { parse: [] } },
 							),
 					);
 				},

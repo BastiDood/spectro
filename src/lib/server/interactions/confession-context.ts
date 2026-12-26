@@ -86,9 +86,10 @@ export async function recoverUnsupportedChannel(
 			'spectro.discord.interaction.confession_channel.failure_recovered.exception',
 			{ error },
 		);
+
 		return {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-			data: { flags: EPHEMERAL, content: error.message },
+			data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: error.message },
 		};
 	}
 }
@@ -112,6 +113,7 @@ export function resolveConfessionDestination(
 		case CHANNEL_PRIVATE_THREAD:
 			ok(typeof channel.thread_metadata !== 'undefined');
 			ok(typeof channel.name === 'string');
+
 			return {
 				type: 'thread',
 				channelId: resolveConfessionChannelId(channel),
@@ -141,6 +143,7 @@ export function resolveConfessionChannelId({ type, id, parent_id }: ChannelRefIn
 		case CHANNEL_PRIVATE_THREAD:
 			ok(typeof parent_id !== 'undefined');
 			ok(parent_id !== null);
+
 			return parent_id;
 		case CHANNEL_DIRECT_MESSAGE:
 		case CHANNEL_GROUP_DIRECT_MESSAGE:
@@ -174,6 +177,7 @@ export function resolveModalChannel({
 		case CHANNEL_PRIVATE_THREAD:
 			ok(typeof thread_metadata !== 'undefined');
 			ok(typeof name === 'string');
+
 			return {
 				channelId: id,
 				isLockedThread: thread_metadata.locked,

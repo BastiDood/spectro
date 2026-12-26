@@ -15,6 +15,7 @@ import {
 	CHANNEL_PRIVATE_THREAD,
 	CHANNEL_PUBLIC_THREAD,
 } from '#lib/server/models/discord/channel.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 
 import {
 	recoverUnsupportedChannel,
@@ -169,6 +170,7 @@ describe(resolveModalChannel, () => {
 describe(recoverUnsupportedChannel, () => {
 	test('returns the response of a supported channel', async () => {
 		expect.assertions(1);
+
 		await expect(recoverUnsupportedChannel(() => ({ type: 1 }))).resolves.toStrictEqual({
 			type: 1,
 		});
@@ -176,6 +178,7 @@ describe(recoverUnsupportedChannel, () => {
 
 	test('explains which channels are supported', async () => {
 		expect.assertions(1);
+
 		await expect(
 			recoverUnsupportedChannel(() =>
 				UnsupportedConfessionChannelError.throwNew(CHANNEL_GUILD_ANNOUNCEMENT),
@@ -183,7 +186,8 @@ describe(recoverUnsupportedChannel, () => {
 		).resolves.toStrictEqual({
 			type: 4,
 			data: {
-				flags: 64,
+				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'Spectro only supports text channels, voice channels, and threads.',
 			},
 		});
@@ -192,6 +196,7 @@ describe(recoverUnsupportedChannel, () => {
 	test('leaves other failures alone', async () => {
 		expect.assertions(1);
 		const failure = new TypeError('unexpected');
+
 		await expect(
 			recoverUnsupportedChannel(() => {
 				throw failure;

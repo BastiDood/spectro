@@ -47,6 +47,7 @@ export async function handleApproval({
 				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 				data: {
 					flags: EPHEMERAL,
+					allowed_mentions: { parse: [] },
 					content:
 						'You need the **"Manage Messages"** permission to approve/reject confessions.',
 				},
