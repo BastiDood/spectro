@@ -5,6 +5,17 @@ import { createMessageForm } from './message-form.ts';
 const encoder = new TextEncoder();
 
 describe(createMessageForm, () => {
+	test('rejects a batch at the upload limit', () => {
+		expect.assertions(2);
+		const files = [
+			{ data: new ArrayBuffer(2), filename: 'a', contentType: null },
+			{ data: new ArrayBuffer(3), filename: 'b', contentType: null },
+		];
+
+		expect(() => createMessageForm({}, files, 6)).not.toThrow();
+		expect(() => createMessageForm({}, files, 5)).toThrow(RangeError);
+	});
+
 	test('matches each attachment to its uploaded file', async () => {
 		expect.assertions(3);
 		const { buffer: catPixels } = encoder.encode('cat pixels');
@@ -20,6 +31,7 @@ describe(createMessageForm, () => {
 
 		const payload = form.get('payload_json');
 		assert(typeof payload === 'string');
+
 		expect(JSON.parse(payload)).toStrictEqual({
 			content: 'hello world',
 			attachments: [
@@ -30,6 +42,7 @@ describe(createMessageForm, () => {
 
 		const cat = form.get('files[0]');
 		assert(cat instanceof File);
+
 		expect({ name: cat.name, type: cat.type, text: await cat.text() }).toStrictEqual({
 			name: 'cat.png',
 			type: 'image/png',
@@ -38,6 +51,7 @@ describe(createMessageForm, () => {
 
 		const dog = form.get('files[1]');
 		assert(dog instanceof File);
+
 		expect({ name: dog.name, type: dog.type, text: await dog.text() }).toStrictEqual({
 			name: 'dog',
 			type: '',
