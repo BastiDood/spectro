@@ -8,7 +8,7 @@ import {
 	HTTP_REQUEST_METHOD_VALUE_PATCH,
 	HTTP_REQUEST_METHOD_VALUE_POST,
 } from '@opentelemetry/semantic-conventions';
-import { parse } from 'valibot';
+import { parse, object, pipe, string, toBigint } from 'valibot';
 
 import {
 	CHANNEL_PUBLIC_THREAD,
@@ -33,6 +33,8 @@ const SERVICE_NAME = 'api.discord';
 const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
 
+const MemberPermissions = object({ permissions: pipe(string(), toBigint()) });
+
 interface PublicThreadFromMessage {
 	channelId: Snowflake;
 	messageId: Snowflake;
@@ -47,6 +49,36 @@ export class DiscordClient {
 
 	constructor(botToken: string) {
 		this.#botToken = `Bot ${botToken}`;
+	}
+
+	async getChannelMemberPermissions(channelId: Snowflake, userId: Snowflake) {
+		const path = `/api/v10/channels/${channelId}/permissions/member/${userId}`;
+		return await tracer.asyncSpan('get-channel-member-permissions', async span => {
+			span.setAttributes({
+				[ATTR_HTTP_REQUEST_METHOD]: HTTP_REQUEST_METHOD_VALUE_GET,
+				'spectro.discord.channel.id': channelId,
+			});
+			const response = await fetch(new URL(path, DiscordClient.#API_ORIGIN), {
+				headers: { Authorization: this.#botToken },
+			});
+			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
+			switch (response.status) {
+				case 403:
+				case 404:
+					await response.body?.cancel();
+					return null;
+			}
+
+			const json: unknown = await response.json();
+
+			if (!response.ok) {
+				const { code, message } = parse(DiscordErrorResponse, json);
+				throw new DiscordError(code, message);
+			}
+
+			const { permissions } = parse(MemberPermissions, json);
+			return permissions;
+		});
 	}
 
 	async getMessage(channelId: Snowflake, messageId: Snowflake) {

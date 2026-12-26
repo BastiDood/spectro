@@ -1,4 +1,14 @@
-import { boolean, type InferOutput, nullish, object, optional, picklist, string } from 'valibot';
+import {
+	boolean,
+	type InferOutput,
+	nullish,
+	object,
+	optional,
+	picklist,
+	pipe,
+	string,
+	toBigint,
+} from 'valibot';
 
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
@@ -36,6 +46,7 @@ export type Channel = InferOutput<typeof Channel>;
 export const Channel = object({
 	id: Snowflake,
 	name: nullish(string()),
+	permissions: optional(pipe(string(), toBigint())),
 	type: picklist([
 		CHANNEL_GUILD_TEXT,
 		CHANNEL_DIRECT_MESSAGE,

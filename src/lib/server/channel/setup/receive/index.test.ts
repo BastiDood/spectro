@@ -3,12 +3,17 @@ import { AssertionError } from 'node:assert/strict';
 import { parse } from 'valibot';
 import { expect, test } from 'vitest';
 
+import { combineMasks } from '#lib/bits.ts';
 import { MissingPermissionError } from '#lib/server/interactions/permission.ts';
 import { CHANNEL_GUILD_TEXT, CHANNEL_GUILD_VOICE } from '#lib/server/models/discord/channel.ts';
 import { RESPONSE_MODAL } from '#lib/server/models/discord/interaction-response/base.ts';
 import { OPTION_CHANNEL } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
 import { ModalComponents } from '#lib/server/models/discord/message/component/modal/index.ts';
-import { MANAGE_CHANNELS, MANAGE_MESSAGES } from '#lib/server/models/discord/permission.ts';
+import {
+	VIEW_CHANNEL,
+	MANAGE_CHANNELS,
+	MANAGE_MESSAGES,
+} from '#lib/server/models/discord/permission.ts';
 
 import { handleSetup, parseSetupSubmission, resolveSetupTarget } from './index.ts';
 
@@ -62,6 +67,7 @@ test('opens a blank modal directly for the selected channel', () => {
 	expect.assertions(6);
 	const { type, data } = handleSetup({
 		...command,
+		resolvedChannels: { 200: { permissions: combineMasks(MANAGE_CHANNELS, VIEW_CHANNEL) } },
 		options: [{ type: OPTION_CHANNEL, name: 'confession-channel', value: '200' }],
 	});
 	expect(type).toBe(RESPONSE_MODAL);
@@ -97,6 +103,17 @@ test('uses the current channel unless an explicit target is supplied', () => {
 			{ type: OPTION_CHANNEL, name: 'confession-channel', value: '200' },
 		]),
 	).toBe('200');
+});
+
+test('requires Manage Channels in the selected channel even when allowed here', () => {
+	expect.assertions(1);
+	expect(() =>
+		handleSetup({
+			...command,
+			resolvedChannels: { 200: { permissions: VIEW_CHANNEL } },
+			options: [{ type: OPTION_CHANNEL, name: 'confession-channel', value: '200' }],
+		}),
+	).toThrow(new MissingPermissionError(MANAGE_CHANNELS));
 });
 
 test('checks permissions before opening the modal', () => {

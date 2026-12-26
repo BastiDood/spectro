@@ -120,6 +120,7 @@ async function handleInteraction(
 								moderatorId: interaction.member.user.id,
 								guildId: interaction.guild_id,
 								options: interaction.data.options ?? [],
+								resolvedChannels: interaction.data.resolved?.channels,
 								permissions: interaction.member.permissions,
 								channel: interaction.channel,
 							});

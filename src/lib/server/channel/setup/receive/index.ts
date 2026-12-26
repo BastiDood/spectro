@@ -26,7 +26,7 @@ import {
 import type { ModalComponents } from '#lib/server/models/discord/message/component/modal/index.ts';
 import { TEXT_INPUT_SHORT } from '#lib/server/models/discord/message/component/text-input/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
-import { MANAGE_CHANNELS } from '#lib/server/models/discord/permission.ts';
+import { VIEW_CHANNEL, MANAGE_CHANNELS } from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -51,9 +51,17 @@ interface SetupCommand extends Pick<
 	'guildId' | 'permissions' | 'channel' | 'moderatorId'
 > {
 	options: InteractionApplicationCommandChatInputOption[];
+	resolvedChannels?: Record<string, Pick<Channel, 'permissions'>> | undefined;
 }
 
-export function handleSetup({ guildId, permissions, channel, moderatorId, options }: SetupCommand) {
+export function handleSetup({
+	guildId,
+	permissions,
+	channel,
+	moderatorId,
+	options,
+	resolvedChannels,
+}: SetupCommand) {
 	return tracer.span('handle-setup', span => {
 		span.setAttributes({
 			'spectro.discord.guild.id': guildId,
@@ -63,6 +71,13 @@ export function handleSetup({ guildId, permissions, channel, moderatorId, option
 		assertPermission(permissions, MANAGE_CHANNELS);
 
 		const effectiveTargetChannelId = resolveSetupTarget(channel, options);
+
+		if (options.length > 0) {
+			const targetPermissions =
+				resolvedChannels?.[effectiveTargetChannelId]?.permissions ?? 0n;
+			assertPermission(targetPermissions, MANAGE_CHANNELS);
+			assertPermission(targetPermissions, VIEW_CHANNEL);
+		}
 		span.setAttribute('spectro.discord.effective_channel.id', effectiveTargetChannelId);
 
 		return createSetupModal(effectiveTargetChannelId);
@@ -187,6 +202,7 @@ export async function submitSetup({
 					applicationId,
 					interactionId,
 					interactionToken,
+					moderatorId,
 					guildId,
 					channelId: channel.id,
 					...settings,

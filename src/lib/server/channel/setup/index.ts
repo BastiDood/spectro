@@ -1,7 +1,9 @@
+import { combineMasks, hasAllFlags } from '#lib/bits.ts';
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
+import { VIEW_CHANNEL, MANAGE_CHANNELS } from '#lib/server/models/discord/permission.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -9,6 +11,7 @@ import { ChannelSetupEvent } from './event.ts';
 import { saveChannelSettings } from './query.ts';
 import { createChannelSettings, describeSetup } from './settings.ts';
 
+const SETUP_PERMISSIONS = combineMasks(VIEW_CHANNEL, MANAGE_CHANNELS);
 const SERVICE_NAME = 'inngest.process-channel-setup';
 const logger = Logger.byName(SERVICE_NAME);
 const tracer = Tracer.byName(SERVICE_NAME);
@@ -39,6 +42,19 @@ export const processChannelSetup = inngest.createFunction(
 				async () => {
 					const settings = createChannelSettings(data);
 					if (typeof settings === 'string') return settings;
+
+					if (data.targetChannelId !== data.channelId) {
+						const permissions = await DiscordClient.ENV.getChannelMemberPermissions(
+							data.targetChannelId,
+							data.moderatorId,
+						);
+						if (permissions === null) {
+							return "Spectro couldn't verify your permissions in the target channel. Check that Spectro can access it and try again.";
+						}
+						if (!hasAllFlags(permissions, SETUP_PERMISSIONS)) {
+							return 'You need **View Channel** and **Manage Channels** in the target channel to change its settings.';
+						}
+					}
 
 					const saved = await saveChannelSettings(db, settings);
 					logger.info(

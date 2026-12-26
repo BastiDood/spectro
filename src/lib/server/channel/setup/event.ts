@@ -6,6 +6,7 @@ const ChannelSetupEventData = object({
 	applicationId: string(),
 	interactionToken: string(),
 	interactionId: string(),
+	moderatorId: string(),
 	guildId: string(),
 	channelId: string(),
 	targetChannelId: string(),
@@ -16,6 +17,6 @@ const ChannelSetupEventData = object({
 });
 
 export const ChannelSetupEvent = eventType('discord/channel.setup', {
-	version: '3.0.0',
+	version: '4.0.0',
 	schema: ChannelSetupEventData,
 });

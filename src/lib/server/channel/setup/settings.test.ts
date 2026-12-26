@@ -6,6 +6,7 @@ const SETUP = {
 	applicationId: '1',
 	interactionToken: 'token',
 	interactionId: '2',
+	moderatorId: '3',
 	guildId: '100',
 	channelId: '200',
 	targetChannelId: '300',

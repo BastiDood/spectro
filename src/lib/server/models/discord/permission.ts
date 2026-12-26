@@ -1,5 +1,8 @@
 import { bit } from '#lib/bits.ts';
 
+/** Allows viewing the channel. */
+export const VIEW_CHANNEL = bit(10n);
+
 /** Allows management and editing of channels. */
 export const MANAGE_CHANNELS = bit(4n);
 
