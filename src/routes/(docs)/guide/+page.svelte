@@ -109,6 +109,13 @@
 			<span class="badge badge-accent">Read Message History</span> in the log channel.
 		</li>
 		<li>
+			For replies, give Spectro
+			<span class="badge badge-accent">Read Message History</span> in the confession channel.
+			To start public threads and post in them, Spectro needs
+			<span class="badge badge-accent">Create Public Threads</span> and
+			<span class="badge badge-accent">Send Messages in Threads</span>.
+		</li>
+		<li>
 			Run {@render command('setup')} in the confession channel. In a thread, this command
 			configures the parent channel. To choose another channel, set
 			<code>confession-channel</code>.
