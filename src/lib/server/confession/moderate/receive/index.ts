@@ -1,7 +1,7 @@
 import { hasAllFlags } from '#lib/bits.ts';
 import { parseApprovalId } from '#lib/server/confession/approval-id.ts';
+import { ConfessionVerdictEvent } from '#lib/server/confession/moderate/event.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import { ConfessionVerdictEvent } from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 	RESPONSE_DEFERRED_UPDATE_MESSAGE,

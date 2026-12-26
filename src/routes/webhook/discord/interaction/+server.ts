@@ -3,7 +3,7 @@ import { ok, strictEqual } from 'node:assert/strict';
 import { DISCORD_PUBLIC_KEY } from '$app/env/private';
 import { parse } from 'valibot';
 
-import { handleApproval } from '#lib/server/interactions/approval/index.ts';
+import { handleApproval } from '#lib/server/confession/moderate/receive/index.ts';
 import { handleConfess } from '#lib/server/interactions/confess/index.ts';
 import { handleModalSubmit } from '#lib/server/interactions/confess/submit.ts';
 import {
@@ -16,7 +16,7 @@ import { handleHelp } from '#lib/server/interactions/help/index.ts';
 import { handleInfo } from '#lib/server/interactions/info/index.ts';
 import { handleLockdown } from '#lib/server/channel/lockdown/receive/index.ts';
 import { handleReplyModal } from '#lib/server/interactions/reply/index.ts';
-import { handleResend } from '#lib/server/interactions/resend/index.ts';
+import { handleResend } from '#lib/server/confession/resend/receive/index.ts';
 import { handleSetup, submitSetup } from '#lib/server/channel/setup/receive/index.ts';
 import { handleThreadReplyModal } from '#lib/server/interactions/thread-reply/index.ts';
 import { handleThread } from '#lib/server/interactions/thread/index.ts';

@@ -16,7 +16,7 @@ import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import { loadApprovedConfession } from './query.ts';
-import { ConfessionVerdictEvent } from './schema.ts';
+import { ConfessionVerdictEvent } from '#lib/server/confession/moderate/event.ts';
 import {
 	describePendingApproval,
 	MissingVerdictDispatchConfessionError,

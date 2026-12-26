@@ -17,7 +17,7 @@ import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import { loadResendConfession } from './query.ts';
-import { ConfessionResendEvent } from './schema.ts';
+import { ConfessionResendEvent } from '#lib/server/confession/resend/event.ts';
 import { createResendConfessionState, describeFailedResend } from './state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-resend';
