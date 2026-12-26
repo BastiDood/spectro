@@ -115,7 +115,7 @@ export function handleReplyModal({
 		);
 		return {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-			data: { flags: EPHEMERAL, content: error.message },
+			data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: error.message },
 		} satisfies InteractionResponseMessage;
 	}
 }

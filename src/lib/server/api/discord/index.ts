@@ -174,7 +174,7 @@ export class DiscordClient {
 	static async createFollowupMessage(
 		applicationId: Snowflake,
 		interactionToken: string,
-		data: Pick<CreateMessage, 'content' | 'flags'>,
+		data: Pick<CreateMessage, 'content' | 'allowed_mentions' | 'flags'>,
 	) {
 		const path = `/api/v10/webhooks/${applicationId}`;
 		return await tracer.asyncSpan('create-followup-message', async span => {

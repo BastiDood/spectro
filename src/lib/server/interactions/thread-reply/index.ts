@@ -147,7 +147,7 @@ export function handleThreadReplyModal({
 		);
 		return {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-			data: { flags: EPHEMERAL, content: error.message },
+			data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: error.message },
 		} satisfies InteractionResponseMessage;
 	}
 }
@@ -176,6 +176,7 @@ function renderThreadReplyModal({
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
 						flags: EPHEMERAL,
+						allowed_mentions: { parse: [] },
 						content: 'Anonymous threads are not supported in voice channels.',
 					},
 				} satisfies InteractionResponseMessage;

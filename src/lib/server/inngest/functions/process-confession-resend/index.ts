@@ -225,6 +225,7 @@ async function editInteractionResponse(
 		async () =>
 			await discord.editOriginalInteractionResponse(applicationId, interactionToken, {
 				content,
+				allowed_mentions: { parse: [] },
 			}),
 	);
 }

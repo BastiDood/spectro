@@ -30,6 +30,7 @@ describe(handleThread, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'Use `/confess` to post anonymously inside this thread.',
 			},
 		});
@@ -50,6 +51,7 @@ describe(handleThread, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'Anonymous threads are not supported in voice channels.',
 			},
 		});
@@ -70,6 +72,7 @@ describe(handleThread, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to create public threads in this channel.',
 			},
 		});
@@ -90,6 +93,7 @@ describe(handleThread, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to send messages in threads.',
 			},
 		});

@@ -302,8 +302,9 @@ async function sendFollowup(
 		},
 		async () =>
 			await discord.createFollowupMessage(applicationId, interactionToken, {
-				content,
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
+				content,
 			}),
 	);
 }

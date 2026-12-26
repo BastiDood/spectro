@@ -44,6 +44,7 @@ export function handleConfess(
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
 						flags: EPHEMERAL,
+						allowed_mentions: { parse: [] },
 						content: 'You do not have permission to send confessions in this channel.',
 					},
 				} satisfies InteractionResponse;
@@ -55,6 +56,7 @@ export function handleConfess(
 						type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 						data: {
 							flags: EPHEMERAL,
+							allowed_mentions: { parse: [] },
 							content:
 								'You do not have permission to send confessions in this thread.',
 						},
@@ -65,6 +67,7 @@ export function handleConfess(
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 					data: {
 						flags: EPHEMERAL,
+						allowed_mentions: { parse: [] },
 						content:
 							'You do not have permission to post anonymously in this locked thread.',
 					},

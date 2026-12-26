@@ -30,6 +30,7 @@ describe(handleConfess, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to send confessions in this channel.',
 			},
 		});
@@ -92,6 +93,7 @@ describe(handleConfess, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to send confessions in this thread.',
 			},
 		});
@@ -114,6 +116,7 @@ describe(handleConfess, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to post anonymously in this locked thread.',
 			},
 		});

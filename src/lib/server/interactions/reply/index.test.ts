@@ -32,6 +32,7 @@ describe(handleReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You can only reply to messages in this channel.',
 			},
 		});
@@ -54,6 +55,7 @@ describe(handleReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to send anonymous replies in this channel.',
 			},
 		});
@@ -122,6 +124,7 @@ describe(handleReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to send anonymous replies in this thread.',
 			},
 		});
@@ -146,6 +149,7 @@ describe(handleReplyModal, () => {
 			type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
 				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content: 'You do not have permission to reply anonymously in this locked thread.',
 			},
 		});

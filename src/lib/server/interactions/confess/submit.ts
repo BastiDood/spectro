@@ -67,7 +67,7 @@ export async function handleModalSubmit({
 		if (refusal !== null) {
 			return {
 				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-				data: { flags: EPHEMERAL, content: refusal },
+				data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: refusal },
 			} satisfies InteractionResponse;
 		}
 

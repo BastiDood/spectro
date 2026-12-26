@@ -6,6 +6,7 @@ import {
 	COMPONENT_TEXT_DISPLAY,
 	COMPONENT_TEXT_INPUT,
 } from '#lib/server/models/discord/message/component/base.ts';
+import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { SEND_MESSAGES } from '#lib/server/models/discord/permission.ts';
 
 import { handleModalSubmit } from './submit.ts';
@@ -24,6 +25,7 @@ describe(handleModalSubmit, () => {
 		},
 	])('refuses an author $scenario', async ({ permissions, content }) => {
 		expect.assertions(1);
+
 		await expect(
 			handleModalSubmit({
 				timestamp: new Date('2026-05-15T00:00:00.000Z'),
@@ -58,7 +60,8 @@ describe(handleModalSubmit, () => {
 		).resolves.toStrictEqual({
 			type: 4,
 			data: {
-				flags: 64,
+				flags: EPHEMERAL,
+				allowed_mentions: { parse: [] },
 				content,
 			},
 		});
