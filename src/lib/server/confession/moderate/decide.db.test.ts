@@ -10,8 +10,8 @@ import {
 	AlreadyApprovedApprovalError,
 	DisabledChannelConfessError,
 	UnavailableApprovedThreadDestinationError,
-} from './state.ts';
-import { prepareApproval, submitConfessionVerdict } from './submit.ts';
+} from './state/index.ts';
+import { prepareApproval, submitConfessionVerdict } from './decide.ts';
 
 const CREATED_AT = new Date('2026-05-15T00:00:00.000Z');
 const DECIDED_AT = new Date('2026-05-16T00:00:00.000Z');

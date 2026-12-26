@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { createConfessionRecord } from './confession-record.ts';
+import { createConfessionRecord } from './index.ts';
 
 const CONFESSION = {
 	confessionId: 42n,

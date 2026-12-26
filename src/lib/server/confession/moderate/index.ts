@@ -22,8 +22,8 @@ import {
 	MissingVerdictDispatchConfessionError,
 	serializeApprovedConfession,
 	type SerializedVerdictConfession,
-} from './state.ts';
-import { prepareApproval, recoverVerdictFailure, submitConfessionVerdict } from './submit.ts';
+} from './state/index.ts';
+import { prepareApproval, recoverVerdictFailure, submitConfessionVerdict } from './decide.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict';
 const logger = Logger.byName(SERVICE_NAME);

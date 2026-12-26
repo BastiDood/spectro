@@ -5,7 +5,7 @@ import { test } from '#lib/server/database/fixture.ts';
 import type { Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
 
-import { selectConfession } from './confession-record.ts';
+import { selectConfession } from './index.ts';
 
 const STORED = {
 	confessionId: 42n,

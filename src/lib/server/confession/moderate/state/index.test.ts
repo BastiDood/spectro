@@ -15,7 +15,7 @@ import {
 	serializeDeletedLogConfession,
 	throwVerdictRefusal,
 	UnavailableApprovedThreadDestinationError,
-} from './state.ts';
+} from './index.ts';
 
 const DELETED_AT = new Date('2026-05-16T00:00:00.000Z');
 

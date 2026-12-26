@@ -6,7 +6,7 @@ import type {
 	SerializedAttachment,
 	SerializedThread,
 } from '#lib/server/inngest/functions/confession-payload.ts';
-import { serializeThreadRecord } from '#lib/server/inngest/functions/confession-record.ts';
+import { serializeThreadRecord } from '#lib/server/confession/record/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 import type {
@@ -15,7 +15,7 @@ import type {
 	PersistableDurableAttachment,
 	SubmissionThread,
 } from './query.ts';
-import type { ConfessionSubmitEventData } from './schema.ts';
+import type { ConfessionSubmitEventData } from './event.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission.state';
 const logger = Logger.byName(SERVICE_NAME);

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { AlreadyApprovedApprovalError } from './state.ts';
-import { recoverVerdictFailure } from './submit.ts';
+import { AlreadyApprovedApprovalError } from './state/index.ts';
+import { recoverVerdictFailure } from './decide.ts';
 
 const DECIDED_AT = new Date('2026-05-16T00:00:00.000Z');
 

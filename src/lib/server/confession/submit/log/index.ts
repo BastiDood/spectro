@@ -12,14 +12,14 @@ import {
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
 
-import { extractDurableAttachmentMetadata } from './attachment/durable.ts';
+import { extractDurableAttachmentMetadata } from '#lib/server/inngest/functions/process-confession-submission/attachment/durable.ts';
 import {
 	type FailedLogConfessionResult,
 	getLogMode,
 	InvalidUploadedAttachmentStateError,
 	type LogConfessionResult,
 	type SerializedConfessionForProcess,
-} from './state.ts';
+} from '#lib/server/confession/submit/state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission';
 const logger = Logger.byName(SERVICE_NAME);

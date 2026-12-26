@@ -17,7 +17,7 @@ import {
 	planThread,
 	serializeDeletedLogConfession,
 	UnavailableApprovedThreadDestinationError,
-} from './state.ts';
+} from './state/index.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict';
 const logger = Logger.byName(SERVICE_NAME);

@@ -6,10 +6,10 @@ import {
 	confession,
 	createConfessionRecord,
 	selectConfession,
-} from '#lib/server/inngest/functions/confession-record.ts';
+} from '#lib/server/confession/record/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { requireDurableAttachment } from './state.ts';
+import { requireDurableAttachment } from './state/index.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.query';
 const tracer = Tracer.byName(SERVICE_NAME);

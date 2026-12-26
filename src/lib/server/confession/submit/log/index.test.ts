@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { logConfession } from './log.ts';
-import { InvalidUploadedAttachmentStateError } from './state.ts';
+import { logConfession } from './index.ts';
+import { InvalidUploadedAttachmentStateError } from '#lib/server/confession/submit/state.ts';
 
 const DISCORD = {
 	createMessage() {

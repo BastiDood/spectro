@@ -11,10 +11,10 @@ import {
 	type DurableAttachmentRecord,
 	serializeAttachmentRecord,
 	serializeThreadRecord,
-} from '#lib/server/inngest/functions/confession-record.ts';
+} from '#lib/server/confession/record/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
-import { findVerdictRefusal, type VerdictRefusal } from './decide.ts';
+import { findVerdictRefusal, type VerdictRefusal } from './policy.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.state';
 const logger = Logger.byName(SERVICE_NAME);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { findVerdictRefusal } from './decide.ts';
+import { findVerdictRefusal } from './policy.ts';
 
 const DECIDED_AT = new Date('2026-05-15T12:00:00.000Z');
 const EARLIER = new Date('2026-05-15T11:00:00.000Z');

@@ -14,14 +14,14 @@ import { createConfessionThread } from '#lib/server/confession/create-thread/ind
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { logConfession } from './log.ts';
+import { logConfession } from './log/index.ts';
 import {
 	createConfessionSubmission,
 	discardConfession,
 	loadConfessionSubmissionChannel,
 	upsertDurableAttachmentData,
 } from './query.ts';
-import { ConfessionSubmitEvent } from './schema.ts';
+import { ConfessionSubmitEvent } from './event.ts';
 import {
 	assertConfessionSubmissionChannel,
 	createPublicConfession,

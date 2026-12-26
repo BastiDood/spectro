@@ -1,6 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict';
 
-import { parseConfessionSubmitMode } from '#lib/server/inngest/functions/process-confession-submission/schema.ts';
+import { parseConfessionSubmitMode } from '#lib/server/confession/submit/event.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 

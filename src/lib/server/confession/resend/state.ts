@@ -7,7 +7,7 @@ import {
 	type ConfessionRecord,
 	serializeAttachmentRecord,
 	serializeThreadRecord,
-} from '#lib/server/inngest/functions/confession-record.ts';
+} from '#lib/server/confession/record/index.ts';
 import { ATTACH_FILES } from '#lib/server/models/discord/permission.ts';
 
 export interface SerializedConfessionForResend {
