@@ -1,5 +1,4 @@
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
-import type { SerializedDurableAttachment } from '#lib/server/confession/attachment.ts';
 import {
 	deliverMessage,
 	type MessageDeliveryContext,
@@ -16,12 +15,10 @@ type Publisher = Pick<DiscordClient, 'createMessage'>;
 
 interface Publication extends ConfessionPayloadInput {
 	publishChannelId: string;
-	attachments: SerializedDurableAttachment[];
 }
 
 interface ResendLog extends LogPayloadInput {
 	channel: LogPayloadInput['channel'] & { logChannelId: string };
-	attachments: SerializedDurableAttachment[];
 }
 
 export async function publishConfession(

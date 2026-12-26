@@ -10,8 +10,8 @@ const PHOTO = {
 };
 const pdf = { ...PHOTO, id: '8', filename: 'b.pdf', contentType: 'application/pdf' };
 const MEDIA = {
-	url: 'https://cdn.discordapp.com/attachments/10/20/a.png?ex=signed',
-	proxy_url: 'https://media.discordapp.net/attachments/10/20/a.png',
+	url: 'https://cdn.discordapp.com/attachments/10/20/a.png?ex=signed#fragment',
+	proxy_url: 'https://media.discordapp.net/attachments/10/20/a.png?ex=signed',
 	attachment_id: '20',
 };
 const FILE = {
@@ -32,9 +32,10 @@ test('matches a mixed batch by filename and keeps the submitted order across fil
 			attachmentId: '7',
 			durableAttachment: {
 				id: '20',
+				url: 'https://cdn.discordapp.com/attachments/10/20/a.png',
+				proxyUrl: 'https://media.discordapp.net/attachments/10/20/a.png',
 				messageId: '11',
 				channelId: '10',
-				url: 'https://cdn.discordapp.com/attachments/10/20/a.png',
 				contentType: 'image/png',
 			},
 		},

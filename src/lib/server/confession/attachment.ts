@@ -2,14 +2,14 @@ export interface SerializedAttachment {
 	id: string;
 	filename: string;
 	contentType: string | null;
-	url: string;
-	height?: number | null;
-	width?: number | null;
 }
 
 export interface SerializedDurableAttachment extends SerializedAttachment {
 	channelId: string;
 	messageId: string;
+	url: string;
+	height: number | null;
+	width: number | null;
 }
 
 export function isGalleryMedia({ contentType }: SerializedAttachment) {

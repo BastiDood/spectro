@@ -1,7 +1,13 @@
+import { ok } from 'node:assert/strict';
+
 import { combineFlags } from '#lib/bits.ts';
 import { escapeMetadata } from '#lib/server/channel/label.ts';
 import { formatApprovalId } from '#lib/server/confession/approval-id.ts';
-import { isGalleryMedia, type SerializedAttachment } from '#lib/server/confession/attachment.ts';
+import {
+	isGalleryMedia,
+	type SerializedAttachment,
+	type SerializedDurableAttachment,
+} from '#lib/server/confession/attachment.ts';
 import type { SerializedThread } from '#lib/server/confession/thread.ts';
 import {
 	COMPONENT_COLLAPSIBLE,
@@ -28,7 +34,6 @@ import {
 } from '#lib/server/models/discord/message/flags.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 import { REFERENCE_DEFAULT } from '#lib/server/models/discord/message/reference/base.ts';
-import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
 
 const COLOR_SUCCESS = 0x2d_7d_46;
 const COLOR_FAILURE = 0xed_42_45;
@@ -69,16 +74,20 @@ export type LogPayloadMode =
 	| VerdictApprovedLogPayload
 	| VerdictDeletedLogPayload;
 
-export interface ConfessionPayloadInput {
+export interface ConfessionPayloadInput<
+	T extends SerializedAttachment = SerializedDurableAttachment,
+> {
 	confessionId: string;
 	content: string;
 	createdAt: string;
 	parentMessageId: string | null;
 	channel: { label: string; color: string | null };
-	attachments: SerializedAttachment[];
+	attachments: T[];
 }
 
-export interface LogPayloadInput extends ConfessionPayloadInput {
+export interface LogPayloadInput<
+	T extends SerializedAttachment = SerializedDurableAttachment,
+> extends ConfessionPayloadInput<T> {
 	channelId: string;
 	publishChannelId: string;
 	authorId: string;
@@ -123,7 +132,12 @@ export function createConfessionPayload({
 }
 
 export function createLogPayload(
-	{
+	...args:
+		| [LogPayloadInput<SerializedAttachment>, PendingLogPayload | PublishedLogPayload]
+		| [LogPayloadInput, ResentLogPayload | VerdictApprovedLogPayload | VerdictDeletedLogPayload]
+) {
+	const [input, mode] = args;
+	const {
 		authorId,
 		thread,
 		channelId,
@@ -134,9 +148,7 @@ export function createLogPayload(
 		confessionId,
 		content,
 		attachments,
-	}: LogPayloadInput,
-	mode: LogPayloadMode,
-) {
+	} = input;
 	const { color, status, delivery } = describeMode(mode);
 	const action = 'timestamp' in mode ? 'Submitted' : status;
 	const metadata = [
@@ -249,7 +261,7 @@ function confessionHeader(
 
 function appendAttachments(
 	components: ContainerChildComponent[],
-	attachments: SerializedAttachment[],
+	attachments: (SerializedAttachment | SerializedDurableAttachment)[],
 	delivery: AttachmentDelivery,
 ) {
 	const items: MediaGalleryItem[] = [];
@@ -259,11 +271,10 @@ function appendAttachments(
 		const spoiler = attachment.filename.startsWith('SPOILER_');
 
 		if (isGalleryMedia(attachment)) {
-			const url =
-				delivery === 'upload' ? reference : normalizeDiscordAttachmentUrl(attachment.url);
+			const url = delivery === 'upload' ? reference : attachmentUrl(attachment);
 			items.push({ media: { url }, spoiler });
 		} else if (delivery === 'reference') {
-			const url = normalizeDiscordAttachmentUrl(attachment.url);
+			const url = attachmentUrl(attachment);
 			const link = `[${attachment.filename}](${url})`;
 			files.push(text(spoiler ? `||${link}||` : link));
 		} else {
@@ -273,6 +284,11 @@ function appendAttachments(
 
 	if (items.length > 0) components.push({ type: COMPONENT_MEDIA_GALLERY, items });
 	components.push(...files);
+}
+
+function attachmentUrl(attachment: SerializedAttachment | SerializedDurableAttachment) {
+	ok('url' in attachment);
+	return attachment.url;
 }
 
 function text(content: string): CreateMessageComponentTextDisplay {

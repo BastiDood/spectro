@@ -5,7 +5,11 @@ import type {
 	SerializedDurableAttachment,
 } from '#lib/server/confession/attachment.ts';
 import type { Message, ReturnedMedia } from '#lib/server/models/discord/message/index.ts';
-import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
+import { normalizeDiscordAttachmentUrl, parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
+
+export interface LogUpload extends SerializedDurableAttachment {
+	proxyUrl: string;
+}
 
 type DurableMessage = Pick<Message, 'id' | 'channel_id' | 'components'>;
 
@@ -17,7 +21,7 @@ export function extractDurableAttachmentMetadata(
 	const uploads = readLogUploads(message);
 	strictEqual(uploads.size, requested.length, 'Incomplete moderator log uploads');
 
-	const byFilename = new Map<string, SerializedDurableAttachment>();
+	const byFilename = new Map<string, LogUpload>();
 	for (const upload of uploads.values()) byFilename.set(upload.filename, upload);
 
 	return requested.map(({ id, filename, contentType }) => {
@@ -29,8 +33,6 @@ export function extractDurableAttachmentMetadata(
 			durableAttachment: {
 				...saved,
 				contentType: contentType ?? saved.contentType,
-				height: saved.height ?? null,
-				width: saved.width ?? null,
 			},
 		};
 	});
@@ -38,7 +40,7 @@ export function extractDurableAttachmentMetadata(
 
 /** Read only files and gallery items displayed in the Components V2 moderator log. */
 function readLogUploads({ id: messageId, channel_id: channelId, components }: DurableMessage) {
-	const uploads = new Map<string, SerializedDurableAttachment>();
+	const uploads = new Map<string, LogUpload>();
 	const children = components?.flatMap(component => component.components ?? [component]);
 	const sources: ReturnedMedia[] = [];
 	if (typeof children !== 'undefined') {
@@ -50,7 +52,7 @@ function readLogUploads({ id: messageId, channel_id: channelId, components }: Du
 		}
 	}
 
-	for (const { url, attachment_id, content_type, width, height } of sources) {
+	for (const { url, proxy_url, attachment_id, content_type, width, height } of sources) {
 		const parsed = parseDiscordAttachmentCdnUrl(url);
 		if (parsed?.namespace !== 'attachments' || parsed.channelId !== channelId) {
 			continue;
@@ -62,13 +64,19 @@ function readLogUploads({ id: messageId, channel_id: channelId, components }: Du
 			strictEqual(attachment_id, attachmentId);
 		}
 
+		const unsignedUrl = normalizeDiscordAttachmentUrl(parsed.url);
+
 		uploads.set(attachmentId, {
 			id: attachmentId,
+			url: unsignedUrl,
+			proxyUrl:
+				typeof proxy_url === 'string'
+					? normalizeDiscordAttachmentUrl(proxy_url)
+					: unsignedUrl,
 			messageId,
 			channelId,
 			filename,
 			contentType: content_type ?? null,
-			url: parsed.url.origin + parsed.url.pathname,
 			width: width ?? null,
 			height: height ?? null,
 		});

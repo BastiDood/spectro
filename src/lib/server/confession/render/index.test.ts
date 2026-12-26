@@ -44,29 +44,45 @@ const LOG_CONFESSION = {
 const PHOTO = {
 	id: '801',
 	filename: 'photo.png',
-	contentType: 'image/png',
 	url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
+	contentType: 'image/png',
+	channelId: '100',
+	messageId: '900',
+	height: null,
+	width: null,
 };
 
 const VIDEO = {
 	id: '802',
 	filename: 'SPOILER_clip.mp4',
-	contentType: 'video/mp4; codecs=avc1',
 	url: 'https://cdn.discordapp.com/attachments/100/802/SPOILER_clip.mp4',
+	contentType: 'video/mp4; codecs=avc1',
+	channelId: '100',
+	messageId: '900',
+	height: null,
+	width: null,
 };
 
 const NOTES = {
 	id: '803',
 	filename: 'SPOILER_notes.txt',
-	contentType: 'text/plain',
 	url: 'https://cdn.discordapp.com/attachments/100/803/SPOILER_notes.txt',
+	contentType: 'text/plain',
+	channelId: '100',
+	messageId: '900',
+	height: null,
+	width: null,
 };
 
 const UNKNOWN_FILE = {
 	id: '804',
 	filename: 'unknown.dat',
-	contentType: null,
 	url: 'https://cdn.discordapp.com/attachments/100/804/unknown.dat',
+	contentType: null,
+	channelId: '100',
+	messageId: '900',
+	height: null,
+	width: null,
 };
 
 const BODY = { type: COMPONENT_TEXT_DISPLAY, content: CONFESSION.content };
@@ -123,12 +139,7 @@ describe(createConfessionPayload, () => {
 		const { components } = createConfessionPayload({
 			...CONFESSION,
 			channel: { ...CONFESSION.channel, color: '000000001111111100000000' },
-			attachments: [
-				{ ...NOTES, url: `${NOTES.url}?hm=expired` },
-				{ ...PHOTO, url: `${PHOTO.url}?ex=1&hm=expired` },
-				UNKNOWN_FILE,
-				VIDEO,
-			],
+			attachments: [NOTES, PHOTO, UNKNOWN_FILE, VIDEO],
 		});
 
 		expect(components).toStrictEqual([
@@ -141,17 +152,29 @@ describe(createConfessionPayload, () => {
 					{
 						type: COMPONENT_MEDIA_GALLERY,
 						items: [
-							{ media: { url: PHOTO.url }, spoiler: false },
-							{ media: { url: VIDEO.url }, spoiler: true },
+							{
+								media: {
+									url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
+								},
+								spoiler: false,
+							},
+							{
+								media: {
+									url: 'https://cdn.discordapp.com/attachments/100/802/SPOILER_clip.mp4',
+								},
+								spoiler: true,
+							},
 						],
 					},
 					{
 						type: COMPONENT_TEXT_DISPLAY,
-						content: `||[SPOILER_notes.txt](${NOTES.url})||`,
+						content:
+							'||[SPOILER_notes.txt](https://cdn.discordapp.com/attachments/100/803/SPOILER_notes.txt)||',
 					},
 					{
 						type: COMPONENT_TEXT_DISPLAY,
-						content: `[unknown.dat](${UNKNOWN_FILE.url})`,
+						content:
+							'[unknown.dat](https://cdn.discordapp.com/attachments/100/804/unknown.dat)',
 					},
 				],
 			},
@@ -263,7 +286,7 @@ describe(createLogPayload, () => {
 		const { components } = createLogPayload(
 			{
 				...LOG_CONFESSION,
-				attachments: [UNKNOWN_FILE, { ...PHOTO, url: `${PHOTO.url}?ex=1&hm=expired` }],
+				attachments: [UNKNOWN_FILE, PHOTO],
 			},
 			{ type: 'resent', moderatorId: 8n, timestamp },
 		);
@@ -291,9 +314,20 @@ describe(createLogPayload, () => {
 					BODY,
 					{
 						type: COMPONENT_MEDIA_GALLERY,
-						items: [{ media: { url: PHOTO.url }, spoiler: false }],
+						items: [
+							{
+								media: {
+									url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
+								},
+								spoiler: false,
+							},
+						],
 					},
-					{ type: COMPONENT_TEXT_DISPLAY, content: `[unknown.dat](${UNKNOWN_FILE.url})` },
+					{
+						type: COMPONENT_TEXT_DISPLAY,
+						content:
+							'[unknown.dat](https://cdn.discordapp.com/attachments/100/804/unknown.dat)',
+					},
 				],
 			},
 		]);
@@ -346,7 +380,14 @@ describe(createLogPayload, () => {
 							BODY,
 							{
 								type: COMPONENT_MEDIA_GALLERY,
-								items: [{ media: { url: PHOTO.url }, spoiler: false }],
+								items: [
+									{
+										media: {
+											url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
+										},
+										spoiler: false,
+									},
+								],
 							},
 							{
 								type: COMPONENT_FILE,
