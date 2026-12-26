@@ -16,7 +16,10 @@ import {
 	type CreatePublicThreadFromMessage,
 } from '#lib/server/models/discord/channel.ts';
 import { DiscordError, DiscordErrorResponse } from '#lib/server/models/discord/errors.ts';
-import { type CreateMessage, Message } from '#lib/server/models/discord/message/index.ts';
+import {
+	type CreateMessage,
+	parseDiscordMessage,
+} from '#lib/server/models/discord/message/index.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -85,16 +88,18 @@ export class DiscordClient {
 			}
 
 			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
+
 			const json: unknown = await response.json();
 
-			if (response.status === 200) {
-				const parsed = parse(Message, json);
-				span.setAttribute('spectro.discord.message.id', parsed.id);
-				return parsed;
+			if (response.status !== 200) {
+				const { code, message } = parse(DiscordErrorResponse, json);
+				throw new DiscordError(code, message);
 			}
 
-			const { code, message } = parse(DiscordErrorResponse, json);
-			throw new DiscordError(code, message);
+			const parsed = parseDiscordMessage(json);
+			span.setAttribute('spectro.discord.message.id', parsed.id);
+
+			return parsed;
 		});
 	}
 
@@ -191,7 +196,7 @@ export class DiscordClient {
 			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
 			if (response.status === 200) {
 				const json: unknown = await response.json();
-				const parsed = parse(Message, json);
+				const parsed = parseDiscordMessage(json);
 				span.setAttribute('spectro.discord.message.id', parsed.id);
 				return parsed;
 			}
@@ -227,7 +232,7 @@ export class DiscordClient {
 			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
 			if (response.status === 200) {
 				const json: unknown = await response.json();
-				const parsed = parse(Message, json);
+				const parsed = parseDiscordMessage(json);
 				span.setAttribute('spectro.discord.message.id', parsed.id);
 				return parsed;
 			}
