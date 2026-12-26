@@ -33,6 +33,7 @@ export const MessageComponentChannelSelect = object({
 	...MessageComponentSelectBase.entries,
 	/** Component type identifier. */
 	type: literal(COMPONENT_CHANNEL_SELECT),
+	values: array(Snowflake),
 	/** Channel types to include in the options. */
 	channel_types: optional(array(pipe(number(), safeInteger()))),
 	/** Default selected channels. */

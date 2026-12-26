@@ -17,7 +17,7 @@ import { handleInfo } from '#lib/server/interactions/info/index.ts';
 import { handleLockdown } from '#lib/server/interactions/lockdown/index.ts';
 import { handleReplyModal } from '#lib/server/interactions/reply/index.ts';
 import { handleResend } from '#lib/server/interactions/resend/index.ts';
-import { handleSetup } from '#lib/server/interactions/setup/index.ts';
+import { handleSetup, submitSetup } from '#lib/server/interactions/setup/index.ts';
 import { handleThreadReplyModal } from '#lib/server/interactions/thread-reply/index.ts';
 import { handleThread } from '#lib/server/interactions/thread/index.ts';
 import {
@@ -64,10 +64,12 @@ export async function POST({ request, url }) {
 			'spectro.discord.interaction.id': interaction.id,
 			'spectro.discord.application.id': interaction.application_id,
 		});
+
 		const handled = await recoverUnsupportedChannel(
 			async () => await handleInteraction(url.origin, timestamp, interaction),
 		);
 		span.setAttribute('spectro.discord.interaction.response.type', handled.type);
+
 		return handled;
 	});
 
@@ -90,6 +92,7 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
+
 							return handleConfess(
 								resolveConfessionDestination(interaction.channel),
 								interaction.member.user.id,
@@ -99,6 +102,7 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
+
 							return handleThread(
 								resolveConfessionDestination(interaction.channel),
 								interaction.member.user.id,
@@ -110,27 +114,23 @@ async function handleInteraction(
 								data: handleHelp(origin, interaction.data.options ?? []),
 							};
 						case 'setup':
-							ok(typeof interaction.data.resolved?.channels !== 'undefined');
 							ok(typeof interaction.guild_id !== 'undefined');
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-							return await handleSetup({
-								timestamp,
-								applicationId: interaction.application_id,
-								interactionToken: interaction.token,
-								interactionId: interaction.id,
-								permissions: interaction.member.permissions,
-								resolvedChannels: interaction.data.resolved.channels,
-								guildId: interaction.guild_id,
-								channel: interaction.channel,
+
+							return handleSetup({
 								moderatorId: interaction.member.user.id,
+								guildId: interaction.guild_id,
 								options: interaction.data.options ?? [],
+								permissions: interaction.member.permissions,
+								channel: interaction.channel,
 							});
 						case 'lockdown':
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
+
 							return await handleLockdown({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -144,6 +144,7 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
+
 							return await handleResend({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -175,6 +176,7 @@ async function handleInteraction(
 								const message =
 									interaction.data.resolved.messages[interaction.data.target_id];
 								ok(typeof message !== 'undefined');
+
 								return handleReplyModal({
 									destination: resolveConfessionDestination(interaction.channel),
 									currentChannelId: interaction.channel.id,
@@ -191,6 +193,7 @@ async function handleInteraction(
 								const message =
 									interaction.data.resolved.messages[interaction.data.target_id];
 								ok(typeof message !== 'undefined');
+
 								return handleThreadReplyModal({
 									destination: resolveConfessionDestination(interaction.channel),
 									currentChannelId: interaction.channel.id,
@@ -214,6 +217,7 @@ async function handleInteraction(
 			ok(typeof interaction.member?.user !== 'undefined');
 			ok(typeof interaction.member.permissions !== 'undefined');
 			strictEqual(interaction.data.component_type, COMPONENT_BUTTON);
+
 			return await handleApproval({
 				timestamp,
 				applicationId: interaction.application_id,
@@ -227,17 +231,36 @@ async function handleInteraction(
 			ok(typeof interaction.member?.user !== 'undefined');
 			ok(typeof interaction.member.permissions !== 'undefined');
 			ok(typeof interaction.channel !== 'undefined');
-			return await handleModalSubmit({
+			if (!interaction.data.custom_id.startsWith('setup:')) {
+				return await handleModalSubmit({
+					timestamp,
+					applicationId: interaction.application_id,
+					interactionToken: interaction.token,
+					interactionId: interaction.id,
+					customId: interaction.data.custom_id,
+					channel: resolveModalChannel(interaction.channel),
+					authorId: interaction.member.user.id,
+					permissions: interaction.member.permissions,
+					components: interaction.data.components,
+					resolvedAttachments: interaction.data.resolved?.attachments,
+				});
+			}
+
+			ok(typeof interaction.guild_id !== 'undefined');
+			ok(typeof interaction.data.resolved?.channels !== 'undefined');
+
+			return await submitSetup({
+				resolvedChannels: interaction.data.resolved.channels,
 				timestamp,
 				applicationId: interaction.application_id,
 				interactionToken: interaction.token,
 				interactionId: interaction.id,
-				customId: interaction.data.custom_id,
-				channel: resolveModalChannel(interaction.channel),
-				authorId: interaction.member.user.id,
 				permissions: interaction.member.permissions,
+				guildId: interaction.guild_id,
+				channel: interaction.channel,
+				moderatorId: interaction.member.user.id,
+				customId: interaction.data.custom_id,
 				components: interaction.data.components,
-				resolvedAttachments: interaction.data.resolved?.attachments,
 			});
 	}
 }

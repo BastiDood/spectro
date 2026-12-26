@@ -1,6 +1,8 @@
+import { bold } from '@discordjs/formatters';
 import { sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 
+import { escapeMetadata } from '#lib/server/confession/label.ts';
 import { channel, type NewChannel } from '#lib/server/database/models/schema.ts';
 
 import type { ChannelSetupEventData } from './schema.ts';
@@ -22,12 +24,18 @@ export function createChannelSettings({
 		logChannelId: BigInt(logChannelId),
 		disabledAt: null,
 	};
+
 	if (color !== null) {
-		if (!HEX_COLOR.test(color)) return `\`${color}\` is not a valid hex-encoded RGB value.`;
+		if (!HEX_COLOR.test(color)) {
+			return 'The selected color is not a valid hex-encoded RGB value.';
+		}
+
 		settings.color = Number.parseInt(color, 16).toString(2).padStart(24, '0');
 	}
+
 	if (label !== null) settings.label = label;
 	if (isApprovalRequired !== null) settings.isApprovalRequired = isApprovalRequired;
+
 	return settings;
 }
 
@@ -37,11 +45,13 @@ export function createChannelUpdate({ color, label, isApprovalRequired }: NewCha
 		logChannelId: sql`excluded.${sql.raw(channel.logChannelId.name)}`,
 		disabledAt: sql`excluded.${sql.raw(channel.disabledAt.name)}`,
 	};
+
 	if (typeof color !== 'undefined') update.color = sql`excluded.${sql.raw(channel.color.name)}`;
 	if (typeof label !== 'undefined') update.label = sql`excluded.${sql.raw(channel.label.name)}`;
 	if (typeof isApprovalRequired !== 'undefined') {
 		update.isApprovalRequired = sql`excluded.${sql.raw(channel.isApprovalRequired.name)}`;
 	}
+
 	return update;
 }
 
@@ -54,7 +64,8 @@ export function describeSetup(
 	targetChannelId: string,
 	{ label, isApprovalRequired }: SavedSettings,
 ) {
+	const formattedLabel = bold(escapeMetadata(label));
 	return isApprovalRequired
-		? `Only approved confessions (labelled **${label}**) are now enabled for <#${targetChannelId}>.`
-		: `Any confessions (labelled **${label}**) are now enabled for <#${targetChannelId}>.`;
+		? `Only approved confessions (labelled ${formattedLabel}) are now enabled for <#${targetChannelId}>.`
+		: `Any confessions (labelled ${formattedLabel}) are now enabled for <#${targetChannelId}>.`;
 }

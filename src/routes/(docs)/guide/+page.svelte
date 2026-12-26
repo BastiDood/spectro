@@ -20,18 +20,19 @@
 	<p>
 		Spectro will not post anonymous messages until a moderator sets up a confession channel.
 		Moderators use {@render command('setup')} to choose where anonymous messages appear and
-		where private moderator logs are sent. The command sets up the current channel by default,
-		or the selected <strong>confession-channel</strong> when one is provided.
+		where private moderator logs are sent. By default, the form configures the current channel
+		or thread parent. Use <code>confession-channel</code> to configure another channel.
 	</p>
 	<p>
-		Optionally, the <strong>label</strong> and the <strong>color</strong> of the confession
-		embed may be configured. The <strong>color</strong> must be a valid RGB color hex code.
+		Choose a private text channel for logs. You can also enter a label of up to 60 characters
+		and pick an accent color. Leave the label blank to keep its current value. New channels use
+		the label
+		<code>Confession</code> and have no accent color.
 	</p>
 	<p>
-		If prior approval is required before a confession may be published to a confession
-		<strong>channel</strong>, the {@render command('setup')} command also has an
-		<strong>approval</strong> flag, which configures whether submitted confessions should be put
-		on hold before publication. By default, <strong>approval</strong> is false.
+		Select <strong>Require Approval</strong> to review posts or
+		<strong>Publish Immediately</strong> to skip review. Leave the color and approval fields
+		blank to keep their current settings.
 	</p>
 	<p>
 		If a channel has already been set up for confessions, invoking
@@ -39,9 +40,9 @@
 		command invocation.
 	</p>
 	<p>
-		The configured <strong>log-channel</strong> also helps Spectro keep uploaded files available
-		for approvals and resends. Moderators should avoid deleting confession log messages unless
-		they are intentionally removing that record.
+		The configured log channel also helps Spectro keep uploaded files available for approvals
+		and resends. Moderators should avoid deleting confession log messages unless they are
+		intentionally removing that record.
 	</p>
 	<p>
 		In summary, the following is a minimum checklist of required permissions and configurations
@@ -165,11 +166,7 @@
 		{@render command('lockdown')} command. All previous channel settings will be preserved.
 	</p>
 	<p>
-		To re-enable confessions, the {@render command('setup')} command can be invoked again. Note
-		that the <strong>log-channel</strong> is a required argument. The
-		<strong>confession-channel</strong> is an optional override that selects a different channel
-		to re-enable. The rest of the optional arguments (e.g., <strong>label</strong>,
-		<strong>color</strong>, and <strong>approval</strong>) will be restored from the previous
-		invocation of the {@render command('setup')} command.
+		To re-enable confessions, run {@render command('setup')} and select a private text channel
+		for logs. Leave the other fields blank to keep your settings.
 	</p>
 </section>

@@ -18,7 +18,7 @@ const SETUP = {
 const REQUIRED = { id: 300n, guildId: 100n, logChannelId: 400n, disabledAt: null };
 
 describe(createChannelSettings, () => {
-	test('enables the target channel and omits the settings that were not provided', () => {
+	test('keeps omitted settings unchanged', () => {
 		expect.assertions(1);
 		expect(createChannelSettings(SETUP)).toStrictEqual(REQUIRED);
 	});

@@ -172,19 +172,7 @@
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
 				<span>/setup</span>
-				<CommandOption required tooltip="Moderator-only channel for confession logs">
-					log-channel
-				</CommandOption>
-				<CommandOption tooltip="Channel to enable anonymous confessions in">
-					confession-channel
-				</CommandOption>
-				<CommandOption tooltip="Custom title for confession messages.">label</CommandOption>
-				<CommandOption tooltip="Custom hex color for confession messages.">
-					color
-				</CommandOption>
-				<CommandOption tooltip="Should prior approvals be required?">
-					approval
-				</CommandOption>
+				<CommandOption tooltip="Channel to configure.">confession-channel</CommandOption>
 			</div>
 			{@render permissionBadge('Manage Channels')}
 		</div>
@@ -193,15 +181,12 @@
 				Enable confessions for the current channel or a selected target channel.
 			</strong>
 			Moderators choose where anonymous posts appear and where private moderator logs are
-			sent. The
-			<code>log-channel</code> should usually be visible only to server staff. If
-			<code>confession-channel</code> is omitted, Spectro configures the channel where the
-			command is being run. You may set whether to require moderator
-			<code>approval</code>
-			before publishing a confession (not required by default). If enabled, confessions can be
-			approved or rejected in the logs
-			<code>log-channel</code>. Running this command again will simply overwrite the affected
-			previous settings.
+			sent. In the form, select a private staff text channel under
+			<strong>Log Channel</strong>. The form configures the current channel or thread parent
+			unless you specify <code>confession-channel</code>. Select
+			<strong>Require Approval</strong> to review posts in the log channel or
+			<strong>Publish Immediately</strong> to skip review. Leave this field blank to keep the
+			current policy. New channels publish immediately.
 		</p>
 		<p>
 			The <code>log-channel</code> also helps Spectro keep uploaded files available for
@@ -210,9 +195,9 @@
 		</p>
 		<p class="mb-10">
 			<strong>Customization.</strong>
-			Optionally, you can set a <code>label</code> to be used for the embed title (e.g.,
-			"Confession" by default). You may also set the RGB <code>color</code> hex code that will
-			be used for the embeds.
+			Enter a label of up to 60 characters. Leave it blank to keep the current label, which
+			defaults to <code>Confession</code>. New channels have no accent color. Leave the picker
+			blank to keep the current color.
 		</p>
 	</section>
 	<section>

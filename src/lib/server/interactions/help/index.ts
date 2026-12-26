@@ -17,6 +17,7 @@ export function handleHelp(
 
 		const isPublic = parsePublic(arg);
 		span.setAttribute('spectro.response.public', isPublic);
+
 		return createGuideResponse(origin, isPublic, {
 			title: 'Using Spectro',
 			topics: [

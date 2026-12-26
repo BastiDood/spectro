@@ -1,6 +1,24 @@
-import { type InferOutput, literal, object, variant } from 'valibot';
+import {
+	type InferOutput,
+	array,
+	integer,
+	maxValue,
+	minValue,
+	nullable,
+	number,
+	pipe,
+	string,
+	literal,
+	object,
+	variant,
+} from 'valibot';
 
-import { COMPONENT_LABEL } from '#lib/server/models/discord/message/component/base.ts';
+import {
+	COMPONENT_STRING_SELECT,
+	COMPONENT_CHANNEL_SELECT,
+	COMPONENT_COLOR_PICKER,
+	COMPONENT_LABEL,
+} from '#lib/server/models/discord/message/component/base.ts';
 import {
 	type CreateMessageComponentFileUpload,
 	MessageComponentFileUpload,
@@ -9,7 +27,6 @@ import {
 	MessageComponentChannelSelect,
 	MessageComponentMentionableSelect,
 	MessageComponentRoleSelect,
-	MessageComponentStringSelect,
 	MessageComponentUserSelect,
 } from '#lib/server/models/discord/message/component/select/index.ts';
 import {
@@ -23,8 +40,17 @@ export type LabelChildComponent = InferOutput<typeof LabelChildComponent>;
  * Used for parsing modal submission responses.
  */
 export const LabelChildComponent = variant('type', [
+	object({
+		type: literal(COMPONENT_STRING_SELECT),
+		custom_id: string(),
+		values: array(string()),
+	}),
+	object({
+		type: literal(COMPONENT_COLOR_PICKER),
+		custom_id: string(),
+		value: nullable(pipe(number(), integer(), minValue(0), maxValue(0xff_ff_ff))),
+	}),
 	MessageComponentTextInput,
-	MessageComponentStringSelect,
 	MessageComponentUserSelect,
 	MessageComponentRoleSelect,
 	MessageComponentMentionableSelect,
@@ -38,7 +64,36 @@ export const LabelChildComponent = variant('type', [
  */
 export type CreateLabelChildComponent =
 	| CreateMessageComponentTextInput
-	| CreateMessageComponentFileUpload;
+	| CreateMessageComponentFileUpload
+	| CreateColorPicker
+	| CreateChannelSelect
+	| CreateStringSelect;
+
+interface CreateStringSelect {
+	type: typeof COMPONENT_STRING_SELECT;
+	custom_id: string;
+	options: { label: string; value: string }[];
+	placeholder: string;
+	min_values: number;
+	max_values: number;
+	required: boolean;
+}
+
+interface CreateChannelSelect {
+	type: typeof COMPONENT_CHANNEL_SELECT;
+	custom_id: string;
+	placeholder?: string;
+	channel_types: number[];
+	required: boolean;
+	min_values: number;
+	max_values: number;
+}
+
+interface CreateColorPicker {
+	type: typeof COMPONENT_COLOR_PICKER;
+	custom_id: string;
+	required: boolean;
+}
 
 export type MessageComponentLabel = InferOutput<typeof MessageComponentLabel>;
 /**
