@@ -7,11 +7,11 @@
 {/snippet}
 
 <section>
-	<h1 class="font-medium">Documentation</h1>
+	<h1 class="font-medium">Command Reference</h1>
 	<p>
-		<strong>Spectro</strong> enables your community members to post anonymous confessions and
-		replies to moderator-configured channels. For moderation, these posts are still logged for
-		server staff.
+		Spectro hides your name on public posts and replies but logs every submission. Anyone who
+		can read the moderator log can see who sent them. For setup instructions, see the
+		<a class="link link-primary" href="/guide/#set-up">guide</a>.
 	</p>
 </section>
 <section>
@@ -22,13 +22,13 @@
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
 				<span>/help</span>
-				<CommandOption tooltip="Message visibility.">preview</CommandOption>
+				<CommandOption tooltip="Share the response with the channel.">public</CommandOption>
 			</div>
 		</div>
 		<p class="mb-10">
-			<strong>Open the help page to show a list of commands.</strong> By default, the help
-			page is shown privately, but you can enable the <code>public</code> message mode. This
-			command can be run anywhere: server channels, private DMs, etc.
+			List the commands and their required permissions. Only you see the response unless you
+			set <code>public</code> to <code>true</code>. You can also use <code>/help</code> in a
+			direct message.
 		</p>
 	</section>
 	<section>
@@ -37,14 +37,13 @@
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
 				<span>/info</span>
-				<CommandOption tooltip="Message visibility.">public</CommandOption>
+				<CommandOption tooltip="Share the response with the channel.">public</CommandOption>
 			</div>
 		</div>
 		<p class="mb-10">
-			<strong>View important information and links about Spectro,</strong> including links for
-			reporting bugs and viewing the source code. By default, the information page is shown
-			privately, but you can enable the <code>public</code> message mode. This command can be
-			run anywhere: server channels, private DMs, etc.
+			View project details, report a bug, or browse the source code. The response is private
+			by default. Set <code>public</code> to <code>true</code> to share it with the channel.
+			You can also use <code>/info</code> in a direct message.
 		</p>
 	</section>
 	<section>
@@ -60,25 +59,22 @@
 			{@render permissionBadge('Send Messages')}
 		</div>
 		<p class="mb-10">
-			<strong>Send a confession to the current channel.</strong>
-			A modal will be shown where you can draft your message. This command works in configured
-			confession channels. It also works inside existing confession threads, where the message
-			is posted back into that thread.
+			Open the form to post anonymously in the current confession channel or thread. Threads
+			use the parent channel's settings and moderator log.
 		</p>
 		<p class="mb-10">
-			<strong>Optional Attachments.</strong> The confession modal includes an optional
-			attachment field. If you upload an image or file, you must have the
-			<span class="badge badge-accent">Attach Files</span> permission.
+			Confessions, replies, and first posts in new threads support Markdown and up to 3,500
+			characters. With <span class="badge badge-accent">Attach Files</span>, you can include
+			up to 10 files totaling less than 20 MB.
 		</p>
 		<p class="mb-10">
-			<strong>Threads.</strong> In a thread, Spectro uses the original confession channel's
-			settings and moderator log. Posting in threads requires permission to send messages in
-			threads. Locked threads may require moderator thread permissions.
+			In a thread, you need <span class="badge badge-accent">Send Messages in Threads</span>.
+			Locked threads also require <span class="badge badge-accent">Manage Threads</span>.
 		</p>
 		<p class="mb-10">
-			<strong>Uploaded Files.</strong> Spectro keeps uploaded files through the moderator log
-			before showing them publicly. Images show inline when possible. Other uploads are kept
-			as files.
+			Spectro saves uploads in the moderator log before publishing the post. It groups
+			supported images and videos in a gallery and lists other files below it. Expand the
+			confession number to see the publication time and who can identify the author.
 		</p>
 	</section>
 	<section>
@@ -95,9 +91,9 @@
 			{@render permissionBadge('Send Messages in Threads')}
 		</div>
 		<p class="mb-10">
-			<strong>Start a new anonymous public thread.</strong> Use this from a configured
-			confession channel. The modal asks for a thread title and your anonymous message. It is
-			not used inside existing threads; use <code>/confess</code> there instead.
+			Start a public thread in a confession channel. Enter a title of up to 100 characters and
+			the first message. If the channel requires approval, Spectro creates the thread once a
+			moderator approves the post. To post in an existing thread, use <code>/confess</code>.
 		</p>
 	</section>
 	<section>
@@ -108,26 +104,19 @@
 			<div
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
-				<span>Apps &gt; Reply Anonymously</span>
+				<span>Apps → Reply Anonymously</span>
 			</div>
 			{@render permissionBadge('Send Messages')}
 		</div>
 		<p class="mb-10">
-			<strong>Anonymously reply</strong> to a message in a confessions-enabled channel by
-			<strong>right-clicking</strong>
-			on that message and invoking the
-			<code class="whitespace-nowrap">Apps &gt; Reply Anonymously</code> command. This posts a
-			normal anonymous reply to the selected message.
+			Reply to a message in the same channel or thread. Right-click the message or press and
+			hold it, then choose <strong>Apps → Reply Anonymously</strong>. With
+			<span class="badge badge-accent">Attach Files</span>, you can include files under the
+			same limits as <a href="#confess" class="link link-primary">/confess</a>.
 		</p>
 		<p class="mb-10">
-			<strong>Optional Attachments.</strong> Replies can include an optional attachment. If
-			you upload an image or file, the
-			<span class="badge badge-accent">Attach Files</span> permission is required when
-			attaching files.
-		</p>
-		<p class="mb-10">
-			Replies follow the same attachment flow as confessions. Spectro keeps the uploaded file
-			through the moderator log before showing it publicly.
+			In a thread, you need <span class="badge badge-accent">Send Messages in Threads</span>.
+			Locked threads also require <span class="badge badge-accent">Manage Threads</span>.
 		</p>
 	</section>
 	<section>
@@ -138,28 +127,21 @@
 			<div
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
-				<span>Apps &gt; Reply as Anonymous Thread</span>
+				<span>Apps → Reply as Anonymous Thread</span>
 			</div>
 			{@render permissionBadge('Send Messages')}
 			{@render permissionBadge('Create Public Threads')}
 			{@render permissionBadge('Send Messages in Threads')}
 		</div>
 		<p class="mb-10">
-			<strong>Start an anonymous thread from a message.</strong> Right-click or long-press a
-			message in a confession channel and choose
-			<code class="whitespace-nowrap">Apps &gt; Reply as Anonymous Thread</code>. This creates
-			a new public thread with your anonymous reply as the first message.
+			Start a public thread with your anonymous reply as the first post. Open the message menu
+			in the main confession channel and select
+			<strong>Apps → Reply as Anonymous Thread</strong>.
 		</p>
 		<p class="mb-10">
-			Replying as a thread is for messages in the main confession channel. It does not work
-			from inside existing threads, and it does not work in channels that require approval.
-			Use the normal anonymous reply flow in those cases.
-		</p>
-		<p class="mb-10">
-			<strong>Optional Attachments.</strong> The first message in the thread can include an
-			optional attachment. If you upload an image or file, the
-			<span class="badge badge-accent">Attach Files</span> permission is required when
-			attaching files.
+			If the channel requires approval, Spectro waits for a moderator to approve the reply
+			before creating the thread. Inside an existing thread, choose
+			<strong>Reply Anonymously</strong>.
 		</p>
 	</section>
 </section>
@@ -172,32 +154,28 @@
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
 				<span>/setup</span>
-				<CommandOption tooltip="Channel to configure.">confession-channel</CommandOption>
+				<CommandOption tooltip="Choose the channel to configure.">
+					confession-channel
+				</CommandOption>
 			</div>
 			{@render permissionBadge('Manage Channels')}
 		</div>
 		<p>
-			<strong>
-				Enable confessions for the current channel or a selected target channel.
-			</strong>
-			Moderators choose where anonymous posts appear and where private moderator logs are
-			sent. In the form, select a private staff text channel under
-			<strong>Log Channel</strong>. The form configures the current channel or thread parent
-			unless you specify <code>confession-channel</code>. Select
-			<strong>Require Approval</strong> to review posts in the log channel or
-			<strong>Publish Immediately</strong> to skip review. Leave this field blank to keep the
-			current policy. New channels publish immediately.
+			Enable confessions or change the settings for a channel. Set
+			<code>confession-channel</code> to choose a channel. Otherwise, Spectro configures the
+			current channel or the parent of the current thread.
 		</p>
 		<p>
-			The <code>log-channel</code> also helps Spectro keep uploaded files available for
-			approvals and resends. Moderators should avoid deleting these log messages unless they
-			intentionally want to remove that record.
+			Select a private text channel under <strong>Log Channel</strong>. Keep the original log
+			messages and grant Spectro
+			<span class="badge badge-accent">Read Message History</span> there so it can retrieve
+			files for approvals and resends.
 		</p>
 		<p class="mb-10">
-			<strong>Customization.</strong>
-			Enter a label of up to 60 characters. Leave it blank to keep the current label, which
-			defaults to <code>Confession</code>. New channels have no accent color. Leave the picker
-			blank to keep the current color.
+			Choose <strong>Require Approval</strong> or <strong>Publish Immediately</strong>. You
+			can also set a label of up to 60 characters and an accent color. Blank optional fields
+			keep their current values. New channels publish immediately, use the label
+			<code>Confession</code>, and have no accent color.
 		</p>
 	</section>
 	<section>
@@ -211,28 +189,31 @@
 			{@render permissionBadge('Manage Channels')}
 		</div>
 		<p class="mb-10">
-			<strong>Temporarily disable anonymous confessions for the current channel.</strong>
-			Previous settings are preserved for the next time <code>/setup</code> is run.
+			Pause submissions without losing the current channel's settings. To resume, run
+			<code>/setup</code> and select the log channel. Leave the optional fields blank to keep
+			your settings.
 		</p>
 		<div id="resend" class="flex flex-col items-center gap-2 lg:flex-row lg:items-start">
 			<div
 				class="w-fit self-center rounded-md bg-base-300 px-4 py-2 font-mono text-lg font-bold text-primary drop-shadow-md"
 			>
 				<span>/resend</span>
-				<CommandOption required tooltip="ID of confession to resend.">
+				<CommandOption required tooltip="Enter the confession number.">
 					confession
 				</CommandOption>
 			</div>
 			{@render permissionBadge('Manage Messages')}
 		</div>
 		<p class="mb-10">
-			<strong>Resend an existing confession by its <code>id</code>.</strong> This is useful
-			when a confession message was accidentally deleted. The current channel settings still
-			apply.
+			Repost an approved confession in its original channel or thread. Run the command in the
+			confession channel and enter the number without the <code>#</code>. Spectro uses the
+			current channel settings.
 		</p>
 		<p class="mb-10">
-			Resends use the moderator log to recover uploaded files when possible. Older posts with
-			attachments may no longer be resendable if Discord no longer has the original upload.
+			For posts with files, you also need
+			<span class="badge badge-accent">Attach Files</span>. Spectro retrieves the files from
+			the original moderator log and uploads fresh copies with the post. If a file is no
+			longer available, Spectro can't resend the post.
 		</p>
 	</section>
 </section>
