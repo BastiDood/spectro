@@ -104,10 +104,11 @@ export function createConfessionPayload({
 	attachments,
 }: ConfessionPayloadInput) {
 	const components: ContainerChildComponent[] = [
-		confessionHeader(channel.label, confessionId, [
-			`Published ${timestamp(new Date(createdAt))}.`,
-			'-# Admins can see who submitted this confession.',
-		]),
+		confessionHeader(
+			channel.label,
+			confessionId,
+			`-# Admins can see who submitted this confession (published ${timestamp(new Date(createdAt))}).`,
+		),
 		text(content),
 	];
 	appendAttachments(components, attachments, 'upload');
@@ -171,7 +172,7 @@ export function createLogPayload(
 	}
 
 	const components: ContainerChildComponent[] = [
-		confessionHeader(channel.label, confessionId, [metadata.join('\n')]),
+		confessionHeader(channel.label, confessionId, metadata.join('\n')),
 		text(content),
 	];
 	appendAttachments(components, attachments, delivery);
@@ -249,13 +250,11 @@ function timestamp(date: Date) {
 function confessionHeader(
 	label: string,
 	confessionId: string,
-	blocks: string[],
+	metadata: string,
 ): ContainerChildComponent {
 	return {
 		type: COMPONENT_COLLAPSIBLE,
-		items: [
-			{ label: `${label} #${confessionId}`, components: blocks.map(block => text(block)) },
-		],
+		items: [{ label: `${label} #${confessionId}`, components: [text(metadata)] }],
 	};
 }
 

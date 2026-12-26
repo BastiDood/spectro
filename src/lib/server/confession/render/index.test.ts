@@ -94,11 +94,8 @@ const PUBLIC_HEADER = {
 			components: [
 				{
 					type: COMPONENT_TEXT_DISPLAY,
-					content: 'Published <t:1778803200:R>.',
-				},
-				{
-					type: COMPONENT_TEXT_DISPLAY,
-					content: '-# Admins can see who submitted this confession.',
+					content:
+						'-# Admins can see who submitted this confession (published <t:1778803200:R>).',
 				},
 			],
 		},
