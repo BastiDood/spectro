@@ -10,7 +10,7 @@ export interface DiscordAttachmentCdnUrl {
 	url: URL;
 }
 
-export function parseDiscordAttachmentCdnUrl(url: string) {
+export function parseDiscordAttachmentCdnUrl(url: string): DiscordAttachmentCdnUrl | null {
 	const parsedUrl = URL.parse(url);
 	if (parsedUrl === null) return null;
 	if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== DISCORD_ATTACHMENT_CDN_HOST) {
@@ -42,7 +42,7 @@ export function parseDiscordAttachmentCdnUrl(url: string) {
 				attachmentId,
 				channelId,
 				filename,
-				namespace,
+				namespace: validatedNamespace,
 				url: parsedUrl,
 			};
 }

@@ -1,98 +1,109 @@
 import { NonRetriableError } from 'inngest';
 
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
-import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
-import { downloadDiscordAttachment } from '#lib/server/confession/submit/log/download/index.ts';
-import { createLogPayload } from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	deliverMessage,
 	describeLogFailure,
 	type UndeliverableMessage,
 } from '#lib/server/confession/deliver/index.ts';
+import { downloadFiles } from '#lib/server/confession/download/index.ts';
+import {
+	createLogPayload,
+	type PendingLogPayload,
+	type PublishedLogPayload,
+	type LogPayloadInput,
+} from '#lib/server/confession/render/index.ts';
+import type { RequestedAttachmentData } from '#lib/server/confession/submit/event.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
 
-import { extractDurableAttachmentMetadata } from '#lib/server/inngest/functions/process-confession-submission/attachment/durable.ts';
-import {
-	type FailedLogConfessionResult,
-	getLogMode,
-	InvalidUploadedAttachmentStateError,
-	type LogConfessionResult,
-	type SerializedConfessionForProcess,
-} from '#lib/server/confession/submit/state.ts';
+import { extractDurableAttachmentMetadata } from './uploads.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission';
 const logger = Logger.byName(SERVICE_NAME);
 
+const EXTENSION = /\.[a-z0-9]{1,12}$/iu;
 const DELIVERING = {
 	logger,
 	activity: 'processing confession submission',
 	eventName: 'spectro.inngest.confession_submission.discord_message.exception',
 };
 
-/** Logs a confession for the moderators. The log message also stores the durable copy of the attachment. */
+interface LogSubmission extends LogPayloadInput<RequestedAttachmentData> {
+	internalId: string;
+	approvedAt: string | null;
+	channel: LogPayloadInput['channel'] & { logChannelId: string };
+}
+
+class InvalidUploadedAttachmentStateError extends NonRetriableError {
+	override name = 'InvalidUploadedAttachmentStateError';
+	readonly attachmentId: string;
+
+	constructor(attachmentId: string) {
+		super(`Uploaded attachment ${attachmentId} has an invalid URL.`);
+		this.attachmentId = attachmentId;
+	}
+
+	static throwNew(attachmentId: string): never {
+		const error = new InvalidUploadedAttachmentStateError(attachmentId);
+		logger.error(
+			error.message,
+			'spectro.inngest.confession_submission.uploaded_attachment_invalid.exception',
+			{ attributes: { 'spectro.attachment.id': error.attachmentId }, error },
+		);
+		throw error;
+	}
+}
+
+/** Reupload the original files to the moderator log before publishing. */
 export async function logConfession(
 	discord: Pick<DiscordClient, 'createMessage'>,
-	confession: SerializedConfessionForProcess,
+	confession: LogSubmission,
 	idempotencySeed: string,
-): Promise<LogConfessionResult> {
-	const { attachment, channel, internalId } = confession;
-	const mode = getLogMode(confession);
+) {
+	const { attachments, channel } = confession;
+	const named = attachments.map((attachment, index) => {
+		const { id, url, filename } = attachment;
+		if (parseDiscordAttachmentCdnUrl(url) === null) {
+			InvalidUploadedAttachmentStateError.throwNew(id);
+		}
 
-	if (attachment === null) {
-		const delivery = await deliverMessage(
-			DELIVERING,
-			async () =>
-				await discord.createMessage(
-					channel.logChannelId,
-					createLogPayload(confession, mode),
-					idempotencySeed,
-				),
-		);
-		return delivery.delivered
-			? { logged: true, attachmentId: null, durableAttachment: null }
-			: recoverLogFailure(confession, delivery);
-	}
+		const match = EXTENSION.exec(filename);
+		const suffix = match?.at(0) ?? '';
+		const prefix = filename.startsWith('SPOILER_') ? 'SPOILER_' : '';
 
-	const { url, id, filename, contentType } = attachment;
-	if (parseDiscordAttachmentCdnUrl(url) === null) {
-		InvalidUploadedAttachmentStateError.throwNew(id);
-	}
-
-	const data = await downloadDiscordAttachment(await fetch(url), UPLOAD_LIMIT_BYTES);
+		return {
+			...attachment,
+			filename: `${prefix}confession-${confession.confessionId}-${index + 1}${suffix}`,
+		};
+	});
+	const files = await downloadFiles(named);
+	const payload = createLogPayload({ ...confession, attachments: named }, getLogMode(confession));
 	const delivery = await deliverMessage(
 		DELIVERING,
 		async () =>
-			await discord.createMessage(
-				channel.logChannelId,
-				createLogPayload(confession, mode, `attachment://${filename}`),
-				idempotencySeed,
-				[{ contentType, data, filename }],
-			),
+			await discord.createMessage(channel.logChannelId, payload, idempotencySeed, files),
 	);
-	if (!delivery.delivered) return recoverLogFailure(confession, delivery);
 
-	const durableAttachment = extractDurableAttachmentMetadata(delivery.message);
-	if (durableAttachment !== null) return { logged: true, attachmentId: id, durableAttachment };
-
-	const error = new NonRetriableError('durable attachment not found');
-	logger.error(
-		'Durable attachment was not found after log upload',
-		'spectro.inngest.confession_submission.durable_attachment_missing',
-		{
-			attributes: {
-				'spectro.confession.internal.id': internalId,
-				'spectro.attachment.id': id,
-			},
-		},
-	);
-	throw error;
+	return delivery.delivered
+		? {
+				logged: true as const,
+				files,
+				uploads: extractDurableAttachmentMetadata(delivery.message, named),
+			}
+		: recoverLogFailure(confession, delivery);
 }
 
-function recoverLogFailure(
-	{ channelId }: SerializedConfessionForProcess,
-	{ code, error }: UndeliverableMessage,
-): FailedLogConfessionResult {
+export function getLogMode({
+	internalId,
+	approvedAt,
+}: Pick<LogSubmission, 'approvedAt' | 'internalId'>): PendingLogPayload | PublishedLogPayload {
+	return approvedAt === null
+		? { type: 'pending', internalId: BigInt(internalId) }
+		: { type: 'published' };
+}
+
+function recoverLogFailure({ channelId }: LogSubmission, { code, error }: UndeliverableMessage) {
 	const failure = describeLogFailure(code, channelId);
 	const details = { attributes: { 'spectro.discord.error.code': code }, error };
 	if (failure.resetLogChannelId === null) {
@@ -109,5 +120,5 @@ function recoverLogFailure(
 		);
 	}
 
-	return { logged: false, ...failure };
+	return { logged: false as const, ...failure };
 }

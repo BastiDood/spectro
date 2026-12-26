@@ -32,15 +32,6 @@ interface MessageModalState {
 	parentMessageId: Snowflake | null;
 }
 
-interface NewThreadModalState {
-	mode: 'new-thread' | 'new-thread-reply';
-	channelId: Snowflake;
-	threadId: null;
-	parentMessageId: Snowflake | null;
-}
-
-export type ModalState = MessageModalState | NewThreadModalState;
-
 interface NewThreadModal {
 	mode: 'new-thread';
 	channelId: Snowflake;
@@ -66,51 +57,45 @@ export function formatModalId(modal: ConfessionModal) {
 	}
 }
 
-export function parseModalId(customId: string): ModalState {
-	const [namespace, mode, channelId, threadId, parentMessageId, ...rest] = customId.split(':');
-	strictEqual(namespace, 'confess');
-	strictEqual(rest.length, 0);
-	ok(typeof mode !== 'undefined');
-	ok(typeof channelId !== 'undefined');
-
-	const submitMode = parseConfessionSubmitMode(mode);
-	switch (submitMode) {
-		case 'message':
-			return {
-				mode: submitMode,
-				channelId,
-				threadId: typeof threadId === 'undefined' || threadId === '' ? null : threadId,
-				parentMessageId:
-					typeof parentMessageId === 'undefined' || parentMessageId === ''
-						? null
-						: parentMessageId,
-			};
-		case 'new-thread':
-		case 'new-thread-reply':
-			return {
-				mode: submitMode,
-				channelId,
-				threadId: null,
-				parentMessageId:
-					typeof parentMessageId === 'undefined' || parentMessageId === ''
-						? null
-						: parentMessageId,
-			};
-		case null:
-			return UnknownModalModeError.throwNew(mode);
-	}
+interface NewThreadState extends NewThreadModal {
+	threadId: null;
+	parentMessageId: null;
 }
 
-export type ConfessionSubmitMode = 'message' | 'new-thread' | 'new-thread-reply';
+interface ThreadReplyState extends NewThreadReplyModal {
+	threadId: null;
+}
 
-/** Narrows a raw mode string to a known {@linkcode ConfessionSubmitMode}, or `null` if it is not one. */
-function parseConfessionSubmitMode(mode: string) {
+export type ModalState = MessageModalState | NewThreadState | ThreadReplyState;
+export type ConfessionSubmitMode = ConfessionModal['mode'];
+
+export function parseModalId(customId: string): ModalState {
+	const parts = customId.split(':');
+	const [namespace, mode, channelId, threadId, parentMessageId, ...rest] = parts;
+	strictEqual(rest.length, 0);
+	strictEqual(namespace, 'confess');
+	ok(typeof mode === 'string');
+	ok(typeof channelId === 'string' && channelId.length > 0);
+
 	switch (mode) {
 		case 'message':
+			ok(typeof threadId === 'string');
+			ok(typeof parentMessageId === 'string');
+			return {
+				mode,
+				channelId,
+				threadId: threadId === '' ? null : threadId,
+				parentMessageId: parentMessageId === '' ? null : parentMessageId,
+			};
 		case 'new-thread':
+			strictEqual(parts.length, 3);
+			return { mode, channelId, threadId: null, parentMessageId: null };
 		case 'new-thread-reply':
-			return mode;
+			ok(typeof parentMessageId === 'string');
+			strictEqual(threadId, '');
+			ok(parentMessageId.length > 0);
+			return { mode, channelId, threadId: null, parentMessageId };
 		default:
-			return null;
+			return UnknownModalModeError.throwNew(mode);
 	}
 }

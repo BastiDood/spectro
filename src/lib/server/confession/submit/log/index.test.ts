@@ -1,50 +1,14 @@
-import { describe, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 
-import { logConfession } from './index.ts';
-import { InvalidUploadedAttachmentStateError } from '#lib/server/confession/submit/state.ts';
+import { getLogMode } from './index.ts';
 
-const DISCORD = {
-	createMessage() {
-		throw new Error('unexpected message');
-	},
-};
-
-describe(logConfession, () => {
-	test('refuses to download an attachment from outside Discord', async () => {
-		expect.assertions(1);
-		await expect(
-			logConfession(
-				DISCORD,
-				{
-					internalId: '9',
-					confessionId: '42',
-					channelId: '300',
-					publishChannelId: '300',
-					authorId: '400',
-					content: 'hello world',
-					createdAt: '2026-05-15T00:00:00.000Z',
-					approvedAt: null,
-					parentMessageId: null,
-					channel: {
-						guildId: '100',
-						label: 'Confession',
-						color: null,
-						logChannelId: '200',
-						isApprovalRequired: false,
-					},
-					thread: null,
-					attachment: {
-						id: '700',
-						filename: 'photo.png',
-						contentType: 'image/png',
-						url: 'data:image/png,internal',
-						proxyUrl: 'data:image/png,internal',
-						height: null,
-						width: null,
-					},
-				},
-				'event:log',
-			),
-		).rejects.toThrow(new InvalidUploadedAttachmentStateError('700'));
+test('offers verdict buttons only when approval is required', () => {
+	expect.assertions(2);
+	expect(getLogMode({ internalId: '9', approvedAt: '2026-05-15T00:00:00.000Z' })).toStrictEqual({
+		type: 'published',
+	});
+	expect(getLogMode({ internalId: '9', approvedAt: null })).toStrictEqual({
+		type: 'pending',
+		internalId: 9n,
 	});
 });

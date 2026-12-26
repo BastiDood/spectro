@@ -154,27 +154,27 @@ describe(createConfessionPayload, () => {
 						items: [
 							{
 								media: {
-									url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
+									url: 'attachment://photo.png',
 								},
 								spoiler: false,
 							},
 							{
 								media: {
-									url: 'https://cdn.discordapp.com/attachments/100/802/SPOILER_clip.mp4',
+									url: 'attachment://SPOILER_clip.mp4',
 								},
 								spoiler: true,
 							},
 						],
 					},
 					{
-						type: COMPONENT_TEXT_DISPLAY,
-						content:
-							'||[SPOILER_notes.txt](https://cdn.discordapp.com/attachments/100/803/SPOILER_notes.txt)||',
+						type: COMPONENT_FILE,
+						file: { url: 'attachment://SPOILER_notes.txt' },
+						spoiler: true,
 					},
 					{
-						type: COMPONENT_TEXT_DISPLAY,
-						content:
-							'[unknown.dat](https://cdn.discordapp.com/attachments/100/804/unknown.dat)',
+						type: COMPONENT_FILE,
+						file: { url: 'attachment://unknown.dat' },
+						spoiler: false,
 					},
 				],
 			},
@@ -281,7 +281,7 @@ describe(createLogPayload, () => {
 
 	const timestamp = new Date('2026-05-15T01:00:00.000Z');
 
-	test('attributes a resend and previews media from its durable URL', () => {
+	test('attributes a resend and uses its own uploaded media and files', () => {
 		expect.assertions(1);
 		const { components } = createLogPayload(
 			{
@@ -317,16 +317,16 @@ describe(createLogPayload, () => {
 						items: [
 							{
 								media: {
-									url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
+									url: 'attachment://photo.png',
 								},
 								spoiler: false,
 							},
 						],
 					},
 					{
-						type: COMPONENT_TEXT_DISPLAY,
-						content:
-							'[unknown.dat](https://cdn.discordapp.com/attachments/100/804/unknown.dat)',
+						type: COMPONENT_FILE,
+						file: { url: 'attachment://unknown.dat' },
+						spoiler: false,
 					},
 				],
 			},

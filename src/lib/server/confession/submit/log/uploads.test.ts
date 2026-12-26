@@ -22,7 +22,7 @@ const FILE = {
 const message = {
 	id: '11',
 	channel_id: '10',
-	components: [{ components: [{ file: FILE }, { items: [{ media: MEDIA }] }] }],
+	components: [{ components: [{ file: FILE }, { items: [{ media: MEDIA }, { media: MEDIA }] }] }],
 };
 
 test('matches a mixed batch by filename and keeps the submitted order across file and gallery components', () => {

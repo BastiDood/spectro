@@ -1,5 +1,5 @@
 import { eventType } from 'inngest';
-import { type InferOutput, literal, nullable, object, string, variant } from 'valibot';
+import { array, type InferOutput, literal, nullable, object, string, variant } from 'valibot';
 
 export type RequestedAttachmentData = InferOutput<typeof RequestedAttachmentData>;
 const RequestedAttachmentData = object({
@@ -17,7 +17,7 @@ const COMMON_ENTRIES = {
 	channelId: string(),
 	authorId: string(),
 	content: string(),
-	attachment: nullable(RequestedAttachmentData),
+	attachments: array(RequestedAttachmentData),
 };
 
 const ConfessionMessageSubmitEventData = object({
@@ -49,6 +49,6 @@ const ConfessionSubmitEventData = variant('mode', [
 ]);
 
 export const ConfessionSubmitEvent = eventType('discord/confession.submit', {
-	version: '3.0.0',
+	version: '4.0.0',
 	schema: ConfessionSubmitEventData,
 });

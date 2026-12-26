@@ -1,3 +1,5 @@
+import { AssertionError } from 'node:assert/strict';
+
 import { describe, expect, test } from 'vitest';
 
 import { formatModalId, parseModalId, UnknownModalModeError } from './modal-id.ts';
@@ -39,14 +41,9 @@ describe(parseModalId, () => {
 		});
 	});
 
-	test('reads thread replies without a parent message', () => {
+	test('rejects thread replies without a parent message', () => {
 		expect.assertions(1);
-		expect(parseModalId('confess:new-thread-reply:100')).toStrictEqual({
-			mode: 'new-thread-reply',
-			channelId: '100',
-			threadId: null,
-			parentMessageId: null,
-		});
+		expect(() => parseModalId('confess:new-thread-reply:100')).toThrow(AssertionError);
 	});
 
 	test('rejects an unknown mode', () => {

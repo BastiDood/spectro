@@ -4,6 +4,7 @@ import {
 	ATTR_HTTP_RESPONSE_STATUS_CODE,
 	ATTR_URL_PATH,
 	HTTP_REQUEST_METHOD_VALUE_DELETE,
+	HTTP_REQUEST_METHOD_VALUE_GET,
 	HTTP_REQUEST_METHOD_VALUE_PATCH,
 	HTTP_REQUEST_METHOD_VALUE_POST,
 } from '@opentelemetry/semantic-conventions';
@@ -25,7 +26,7 @@ import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import { assertAlreadyDeleted } from './deletion.ts';
-import { type CreateMessageFile, createMessageForm } from './message-form.ts';
+import { createMessageForm } from './message-form.ts';
 import { createDiscordNonce } from './nonce.ts';
 
 const SERVICE_NAME = 'api.discord';
@@ -48,11 +49,43 @@ export class DiscordClient {
 		this.#botToken = `Bot ${botToken}`;
 	}
 
+	async getMessage(channelId: Snowflake, messageId: Snowflake) {
+		const path = `/api/v10/channels/${channelId}/messages/${messageId}`;
+		return await tracer.asyncSpan('get-message', async span => {
+			span.setAttributes({
+				[ATTR_HTTP_REQUEST_METHOD]: HTTP_REQUEST_METHOD_VALUE_GET,
+				[ATTR_URL_PATH]: path,
+				'spectro.discord.channel.id': channelId,
+				'spectro.discord.message.id': messageId,
+			});
+
+			const response = await fetch(new URL(path, DiscordClient.#API_ORIGIN), {
+				headers: { Authorization: this.#botToken },
+			});
+			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
+			switch (response.status) {
+				case 403:
+				case 404:
+					await response.body?.cancel();
+					return null;
+			}
+
+			const json: unknown = await response.json();
+
+			if (!response.ok) {
+				const { code, message } = parse(DiscordErrorResponse, json);
+				throw new DiscordError(code, message);
+			}
+
+			return parseDiscordMessage(json);
+		});
+	}
+
 	async createMessage(
 		channelId: Snowflake,
 		data: Omit<CreateMessage, 'attachments'>,
 		idempotencySeed: string,
-		files?: CreateMessageFile[],
+		files?: File[],
 	) {
 		const path = `/api/v10/channels/${channelId}/messages`;
 		return await tracer.asyncSpan('create-message', async span => {

@@ -4,6 +4,10 @@ import {
 } from '@opentelemetry/semantic-conventions';
 import { NonRetriableError } from 'inngest';
 
+import type { DiscordClient } from '#lib/server/api/discord/index.ts';
+import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
+import type { SerializedDurableAttachment } from '#lib/server/confession/attachment.ts';
+import { type LogMessage, visitLogMedia } from '#lib/server/confession/log-media.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -114,6 +118,62 @@ export class AttachmentTooLargeError extends NonRetriableError {
 }
 
 const NUMBER_REGEXP = /^(?:0|[1-9]\d*)$/u;
+
+interface Download {
+	filename: string;
+	contentType: string | null;
+	url: string;
+}
+
+export async function downloadLogFiles(
+	discord: Pick<DiscordClient, 'getMessage'>,
+	attachments: SerializedDurableAttachment[],
+) {
+	const { value: first } = attachments.values().next();
+	if (typeof first === 'undefined') return [];
+
+	const message = await discord.getMessage(first.channelId, first.messageId);
+	if (message === null) {
+		return 'Spectro cannot read the original moderator log. Check the message and the Read Message History permission for Spectro';
+	}
+
+	const downloads = resolveLogDownloads(message, attachments);
+	return downloads === null
+		? 'an attachment is missing from the original moderator log'
+		: await downloadFiles(downloads);
+}
+
+/** Resolve fresh signed URLs in submission order before starting any transfers. */
+export function resolveLogDownloads(
+	message: LogMessage,
+	attachments: SerializedDurableAttachment[],
+) {
+	const urls = new Map<string, string>();
+	visitLogMedia(message, ({ url }, { attachmentId }) => {
+		urls.set(attachmentId, url);
+	});
+
+	const downloads: Download[] = [];
+	for (const { id, messageId, channelId, filename, contentType } of attachments) {
+		if (messageId !== message.id || channelId !== message.channel_id) return null;
+
+		const url = urls.get(id);
+		if (typeof url === 'undefined') return null;
+		downloads.push({ url, filename, contentType });
+	}
+
+	return downloads;
+}
+
+export async function downloadFiles(attachments: Download[]) {
+	return await Promise.all(
+		attachments.map(async ({ url, filename, contentType }) => {
+			const response = await fetch(url, { redirect: 'error' });
+			const data = await downloadDiscordAttachment(response, UPLOAD_LIMIT_BYTES);
+			return new File([data], filename, { type: contentType ?? '' });
+		}),
+	);
+}
 
 export async function downloadDiscordAttachment(response: Response, limitBytes: number) {
 	return await tracer.asyncSpan('download-attachment', async span => {

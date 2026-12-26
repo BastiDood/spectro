@@ -5,6 +5,7 @@ import type { AllowedMentions } from '#lib/server/models/discord/allowed-mention
 import { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Channel } from '#lib/server/models/discord/channel.ts';
 import { Embed } from '#lib/server/models/discord/embed.ts';
+import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
 import { MessageBase } from './base.ts';
 import type { MessageComponent } from './component/index.ts';
@@ -13,11 +14,11 @@ import type { MessageReference } from './reference/index.ts';
 export type ReturnedMedia = v.InferOutput<typeof Media>;
 const Media = v.object({
 	url: v.string(),
-	proxy_url: v.nullish(v.string()),
-	content_type: v.nullish(v.string()),
-	width: v.optional(v.nullable(v.number())),
-	height: v.optional(v.nullable(v.number())),
-	attachment_id: v.nullish(v.string()),
+	proxy_url: v.optional(v.string()),
+	content_type: v.optional(v.string()),
+	width: v.nullish(v.number()),
+	height: v.nullish(v.number()),
+	attachment_id: v.optional(Snowflake),
 });
 const MediaComponent = v.object({
 	items: v.optional(

@@ -2,6 +2,7 @@ import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { escapeMetadata } from '#lib/server/channel/label.ts';
 import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
 import { getUndeliverableReason } from '#lib/server/confession/deliver/index.ts';
+import { downloadLogFiles } from '#lib/server/confession/download/index.ts';
 import { publishConfession } from '#lib/server/confession/publish/index.ts';
 import { createLogPayload } from '#lib/server/confession/render/index.ts';
 import { db } from '#lib/server/database/index.ts';
@@ -200,6 +201,14 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.discord.channel.id': confession.publishChannelId,
 						});
 
+						const files = await downloadLogFiles(
+							DiscordClient.ENV,
+							confession.attachments,
+						);
+						if (typeof files === 'string') {
+							return `The confession was approved, but ${files}.`;
+						}
+
 						const delivery = await publishConfession(
 							DiscordClient.ENV,
 							{
@@ -210,6 +219,7 @@ export const processConfessionVerdict = inngest.createFunction(
 							},
 							confession,
 							`${event.id}:approval`,
+							files,
 						);
 
 						if (delivery.delivered) {

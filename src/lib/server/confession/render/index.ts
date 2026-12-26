@@ -110,7 +110,7 @@ export function createConfessionPayload({
 		]),
 		text(content),
 	];
-	appendAttachments(components, attachments, 'reference');
+	appendAttachments(components, attachments, 'upload');
 
 	const container: MessageComponentContainer = { type: COMPONENT_CONTAINER, components };
 	if (channel.color !== null) container.accent_color = Number.parseInt(channel.color, 2);
@@ -225,7 +225,7 @@ function describeMode({ type }: LogPayloadMode): LogPresentation {
 			return {
 				color: COLOR_REPLAY,
 				status: 'Resent',
-				delivery: 'reference',
+				delivery: 'upload',
 			};
 		case 'verdict-approved':
 			return {
@@ -273,10 +273,6 @@ function appendAttachments(
 		if (isGalleryMedia(attachment)) {
 			const url = delivery === 'upload' ? reference : attachmentUrl(attachment);
 			items.push({ media: { url }, spoiler });
-		} else if (delivery === 'reference') {
-			const url = attachmentUrl(attachment);
-			const link = `[${attachment.filename}](${url})`;
-			files.push(text(spoiler ? `||${link}||` : link));
 		} else {
 			files.push({ type: COMPONENT_FILE, file: { url: reference }, spoiler });
 		}
@@ -295,4 +291,4 @@ function text(content: string): CreateMessageComponentTextDisplay {
 	return { type: COMPONENT_TEXT_DISPLAY, content };
 }
 
-type AttachmentDelivery = 'upload' | 'edit' | 'reference';
+type AttachmentDelivery = 'upload' | 'edit';

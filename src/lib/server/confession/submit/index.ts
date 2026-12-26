@@ -1,19 +1,18 @@
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
+import { escapeMetadata } from '#lib/server/channel/label.ts';
+import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
+import { getUndeliverableReason } from '#lib/server/confession/deliver/index.ts';
+import { publishConfession } from '#lib/server/confession/publish/index.ts';
+import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
+import { saveDiscordThread } from '#lib/server/confession/save-thread/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import type { Database } from '#lib/server/database/models/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import { createConfessionPayload } from '#lib/server/inngest/functions/confession-payload.ts';
-import { saveDiscordThread } from '#lib/server/confession/save-thread/index.ts';
 import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
-import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
-import {
-	deliverMessage,
-	getUndeliverableReason,
-} from '#lib/server/confession/deliver/index.ts';
-import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { ConfessionSubmitEvent } from './event.ts';
 import { logConfession } from './log/index.ts';
 import {
 	createConfessionSubmission,
@@ -21,20 +20,16 @@ import {
 	loadConfessionSubmissionChannel,
 	upsertDurableAttachmentData,
 } from './query.ts';
-import { ConfessionSubmitEvent } from './event.ts';
 import {
-	assertConfessionSubmissionChannel,
+	mapConfessionSubmissionChannel,
 	createPublicConfession,
 	describeDiscardedSubmission,
-	findSubmissionRefusal,
 	moveToThread,
 	planSubmissionThread,
 	resolveApprovedAt,
 	resolveSubmissionDestination,
 	type SerializedConfessionForProcess,
 	serializeCreatedConfession,
-	serializeDurableAttachment,
-	serializeRequestedAttachment,
 } from './state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-submission';
@@ -68,51 +63,33 @@ export const processConfessionSubmission = inngest.createFunction(
 				'spectro.author.id': data.authorId,
 			});
 
-			const preparationError = await step.run(
-				{ id: 'prepare-submission', name: 'Prepare Submission' },
-				async () => {
-					const row = await loadConfessionSubmissionChannel(db, BigInt(data.channelId));
-					return findSubmissionRefusal(data, new Date(event.ts), row);
-				},
-			);
-
-			if (preparationError !== null) {
-				await step.run(
-					{
-						id: 'edit-original-interaction-response-after-prepare',
-						name: 'Edit Original Interaction Response',
-					},
-					async () => {
-						await editInteractionResponse(DiscordClient, data, preparationError);
-					},
-				);
-				return;
-			}
-
 			const createdConfession = await step.run(
 				{ id: 'create-confession', name: 'Create Confession' },
 				async () => {
 					const createdAt = new Date(event.ts);
-					const channel = assertConfessionSubmissionChannel(
-						data.channelId,
+					const channelId = BigInt(data.channelId);
+					const channel = mapConfessionSubmissionChannel(
 						createdAt,
-						await loadConfessionSubmissionChannel(db, BigInt(data.channelId)),
+						await loadConfessionSubmissionChannel(db, channelId),
 					);
+					if (typeof channel === 'string') return channel;
 
 					const destination = resolveSubmissionDestination(data);
+					if (typeof destination === 'string') return destination;
+
 					const created = await db.transaction(
 						async tx =>
 							await createConfessionSubmission(tx, {
 								createdAt,
 								guildId: channel.guildId,
-								channelId: BigInt(data.channelId),
+								channelId,
 								authorId: BigInt(data.authorId),
 								content: data.content,
 								approvedAt: resolveApprovedAt(
 									channel.isApprovalRequired,
 									createdAt,
 								),
-								attachment: serializeRequestedAttachment(data.attachment),
+								attachments: data.attachments,
 								...destination,
 							}),
 						{ isolationLevel: 'read committed' },
@@ -126,6 +103,20 @@ export const processConfessionSubmission = inngest.createFunction(
 					});
 				},
 			);
+
+			if (typeof createdConfession === 'string') {
+				await step.run(
+					{
+						id: 'edit-original-interaction-response-after-prepare',
+						name: 'Edit Original Interaction Response',
+					},
+					async () => {
+						await editInteractionResponse(DiscordClient, data, createdConfession);
+					},
+				);
+
+				return;
+			}
 
 			let preparedConfession = createdConfession;
 			const plannedThread = planSubmissionThread(createdConfession);
@@ -164,10 +155,12 @@ export const processConfessionSubmission = inngest.createFunction(
 							);
 						},
 					);
+
 					return;
 				}
 
 				const { threadId } = threadResult;
+
 				await step.run(
 					{ id: 'save-discord-thread', name: 'Save Discord Thread' },
 					async () => {
@@ -183,9 +176,49 @@ export const processConfessionSubmission = inngest.createFunction(
 			}
 
 			const logResult = await step.run(
-				{ id: 'log-confession', name: 'Log Confession' },
-				async () =>
-					await logConfession(DiscordClient.ENV, preparedConfession, `${eventId}:log`),
+				{ id: 'deliver-confession', name: 'Deliver Confession' },
+				async () => {
+					const result = await logConfession(
+						DiscordClient.ENV,
+						{ ...preparedConfession, attachments: data.attachments },
+						`${eventId}:log`,
+					);
+					if (!result.logged) return result;
+					if (result.uploads.length > 0) {
+						await upsertDurableAttachmentData(db, result.uploads);
+					}
+
+					if (preparedConfession.approvedAt === null) {
+						return { logged: true as const, postResult: null };
+					}
+
+					const publicConfession = createPublicConfession(
+						preparedConfession,
+						result.uploads.map(({ durableAttachment }) => durableAttachment),
+					);
+
+					const delivery = await publishConfession(
+						DiscordClient.ENV,
+						DELIVERING,
+						publicConfession,
+						`${eventId}:post`,
+						result.files,
+					);
+
+					if (delivery.delivered) return { logged: true as const, postResult: null };
+
+					const { code, error } = delivery;
+					logger.warn(
+						`Recovered Discord publish failure code ${code}.`,
+						'spectro.inngest.confession_submission.publish_failure_recovered.exception',
+						{ attributes: { 'spectro.discord.error.code': code }, error },
+					);
+
+					return {
+						logged: true as const,
+						postResult: `${escapeMetadata(publicConfession.channel.label)} #${publicConfession.confessionId} has been submitted, but ${getUndeliverableReason(code, 'confession channel')}.`,
+					};
+				},
 			);
 
 			if (!logResult.logged) {
@@ -197,6 +230,7 @@ export const processConfessionSubmission = inngest.createFunction(
 				);
 				if (logResult.resetLogChannelId !== null) {
 					const { resetLogChannelId } = logResult;
+
 					await step.run(
 						{ id: 'reset-log-channel-after-log-failure', name: 'Reset Log Channel' },
 						async () => {
@@ -208,6 +242,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						},
 					);
 				}
+
 				await step.run(
 					{
 						id: 'edit-original-interaction-response-after-log',
@@ -221,24 +256,8 @@ export const processConfessionSubmission = inngest.createFunction(
 						);
 					},
 				);
-				return;
-			}
 
-			const { durableAttachment } = logResult;
-			if (durableAttachment !== null) {
-				await step.run(
-					{
-						id: 'persist-durable-attachment',
-						name: 'Persist Durable Attachment',
-					},
-					async () => {
-						await upsertDurableAttachmentData(
-							db,
-							BigInt(logResult.attachmentId),
-							durableAttachment,
-						);
-					},
-				);
+				return;
 			}
 
 			if (preparedConfession.approvedAt === null) {
@@ -251,45 +270,16 @@ export const processConfessionSubmission = inngest.createFunction(
 						await editInteractionResponse(
 							DiscordClient,
 							data,
-							`${preparedConfession.channel.label} #${preparedConfession.confessionId} has been submitted and is pending moderator approval.`,
+							`${escapeMetadata(preparedConfession.channel.label)} #${preparedConfession.confessionId} has been submitted and is pending moderator approval.`,
 						);
 					},
 				);
+
 				return;
 			}
 
-			const postResult = await step.run(
-				{ id: 'post-confession', name: 'Post Confession' },
-				async () => {
-					const publicConfession = createPublicConfession(
-						preparedConfession,
-						durableAttachment === null
-							? null
-							: serializeDurableAttachment(durableAttachment),
-					);
-
-					const delivery = await deliverMessage(
-						DELIVERING,
-						async () =>
-							await DiscordClient.ENV.createMessage(
-								publicConfession.publishChannelId,
-								createConfessionPayload(publicConfession),
-								`${eventId}:post`,
-							),
-					);
-					if (delivery.delivered) return null;
-
-					const { code, error } = delivery;
-					logger.warn(
-						`Recovered Discord publish failure code ${code}.`,
-						'spectro.inngest.confession_submission.publish_failure_recovered.exception',
-						{ attributes: { 'spectro.discord.error.code': code }, error },
-					);
-					return `${publicConfession.channel.label} #${publicConfession.confessionId} has been submitted, but ${getUndeliverableReason(code, 'confession channel')}.`;
-				},
-			);
-
-			if (postResult !== null) {
+			const { postResult } = logResult;
+			if (typeof postResult === 'string') {
 				await step.run(
 					{
 						id: 'edit-original-interaction-response-after-post',
@@ -299,6 +289,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						await editInteractionResponse(DiscordClient, data, postResult);
 					},
 				);
+
 				return;
 			}
 

@@ -1,12 +1,13 @@
-import { ok, strictEqual } from 'node:assert/strict';
+import { doesNotMatch, ok, strictEqual } from 'node:assert/strict';
 
 import { hasAllFlags } from '#lib/bits.ts';
-import { assertDefined, assertOptional } from '#lib/server/assert.ts';
+import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
+import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
+import { LINE_BREAK } from '#lib/server/channel/label.ts';
 import type {
 	ConfessionSubmitEventData,
 	RequestedAttachmentData,
 } from '#lib/server/confession/submit/event.ts';
-import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
 import type { ConfessionSubmitMode, ModalState } from '#lib/server/confession/submit/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
@@ -33,65 +34,40 @@ interface ModalFields {
 
 export function parseModalFields(
 	mode: ConfessionSubmitMode,
-	components: ModalComponents,
+	[first, second, third, fourth, ...extra]: ModalComponents,
 ): ModalFields {
-	switch (mode) {
-		case 'message': {
-			const [content, attachment, disclaimer, ...rest] = components;
-			strictEqual(rest.length, 0);
-			return {
-				...parseConfessionFields({
-					content: assertDefined(content),
-					attachment: assertDefined(attachment),
-					disclaimer: assertDefined(disclaimer),
-				}),
-				threadTitle: null,
-			};
-		}
-		case 'new-thread':
-		case 'new-thread-reply': {
-			const [title, content, attachment, disclaimer, ...rest] = components;
-			strictEqual(rest.length, 0);
-			const titleLabel = assertDefined(title);
-			strictEqual(titleLabel.type, COMPONENT_LABEL);
-			const { component } = titleLabel;
-			strictEqual(component.type, COMPONENT_TEXT_INPUT);
-			strictEqual(component.custom_id, 'title');
-			ok(typeof component.value !== 'undefined');
-			return {
-				...parseConfessionFields({
-					content: assertDefined(content),
-					attachment: assertDefined(attachment),
-					disclaimer: assertDefined(disclaimer),
-				}),
-				threadTitle: component.value,
-			};
-		}
+	strictEqual(extra.length, 0);
+
+	let threadTitle: string | null = null;
+	let content: string;
+	let attachment: ModalComponents[number] | undefined;
+	if (mode === 'message') {
+		strictEqual(typeof fourth, 'undefined');
+		content = readText(first, 'content');
+		attachment = second;
+		strictEqual(third?.type, COMPONENT_TEXT_DISPLAY);
+	} else {
+		threadTitle = readText(first, 'title');
+		doesNotMatch(threadTitle, LINE_BREAK);
+		content = readText(second, 'content');
+		attachment = third;
+		strictEqual(fourth?.type, COMPONENT_TEXT_DISPLAY);
 	}
+
+	ok(attachment?.type === COMPONENT_LABEL);
+	strictEqual(attachment.component.type, COMPONENT_FILE_UPLOAD);
+	strictEqual(attachment.component.custom_id, 'attachment');
+
+	return { content, attachmentIds: attachment.component.values ?? [], threadTitle };
 }
 
-type ModalComponent = ModalComponents[number];
-
-interface ConfessionComponents {
-	content: ModalComponent;
-	attachment: ModalComponent;
-	disclaimer: ModalComponent;
-}
-
-function parseConfessionFields({ content, attachment, disclaimer }: ConfessionComponents) {
-	strictEqual(disclaimer.type, COMPONENT_TEXT_DISPLAY);
-	strictEqual(content.type, COMPONENT_LABEL);
-
-	const { component: contentComponent } = content;
-	strictEqual(contentComponent.type, COMPONENT_TEXT_INPUT);
-	strictEqual(contentComponent.custom_id, 'content');
-	ok(typeof contentComponent.value !== 'undefined');
-	strictEqual(attachment.type, COMPONENT_LABEL);
-
-	const { component: attachmentComponent } = attachment;
-	strictEqual(attachmentComponent.type, COMPONENT_FILE_UPLOAD);
-	strictEqual(attachmentComponent.custom_id, 'attachment');
-	return { content: contentComponent.value, attachmentIds: attachmentComponent.values ?? [] };
+function readText(label: ModalComponents[number] | undefined, id: 'content' | 'title') {
+	ok(label?.type === COMPONENT_LABEL);
+	const { component } = label;
+	strictEqual(component.type, COMPONENT_TEXT_INPUT);
+	strictEqual(component.custom_id, id);
+	ok(typeof component.value === 'string');
+	return component.value;
 }
 
 /** Explains why the author cannot post to the destination, or returns `null` if they can. */
@@ -105,10 +81,13 @@ export function findPermissionRefusal(
 			? null
 			: 'You do not have permission to send confessions in this channel.';
 	}
+
 	if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
 		return 'You do not have permission to send confessions in this thread.';
 	}
+
 	if (isLockedThread === null) return 'Spectro cannot confirm whether this thread is available.';
+
 	return isLockedThread && !hasAllFlags(permissions, MANAGE_THREADS)
 		? 'You do not have permission to post anonymously in this locked thread.'
 		: null;
@@ -121,25 +100,38 @@ export function findAttachmentRefusal(permissions: bigint, { length }: Snowflake
 		: 'You do not have permission to attach files in this channel.';
 }
 
-export function resolveRequestedAttachment(
-	attachmentIds: Snowflake[],
-	resolvedAttachments?: Record<string, Attachment>,
-): RequestedAttachmentData | null {
-	const attachmentId = assertOptional(attachmentIds);
-	if (typeof attachmentId === 'undefined') return null;
+export function resolveRequestedAttachments(
+	ids: Snowflake[],
+	resolved?: Record<string, Attachment>,
+): RequestedAttachmentData[] | string {
+	if (ids.length === 0) return [];
 
-	ok(typeof resolvedAttachments !== 'undefined');
-	const attachment = resolvedAttachments[attachmentId];
-	ok(typeof attachment !== 'undefined');
-	return {
-		id: attachment.id,
-		filename: attachment.filename,
-		contentType: attachment.content_type ?? null,
-		url: attachment.url,
-		proxyUrl: attachment.proxy_url,
-	};
+	const { size } = new Set(ids);
+	if (ids.length > 10 || size !== ids.length) {
+		return 'Choose up to 10 different files and try again.';
+	}
+
+	const files: RequestedAttachmentData[] = [];
+	let total = 0;
+	for (const id of ids) {
+		const file = resolved?.[id];
+		if (file?.id !== id) return 'An upload is missing. Attach your files again.';
+		total += file.size;
+		if (total >= UPLOAD_LIMIT_BYTES) {
+			return 'Keep the combined file size under 20 MB. Remove a file and try again.';
+		}
+
+		files.push({
+			id,
+			filename: file.filename,
+			contentType: file.content_type ?? null,
+			url: file.url,
+			proxyUrl: file.proxy_url,
+		});
+	}
+
+	return files;
 }
-
 type SubmissionAuthor = Pick<
 	ConfessionSubmitEventData,
 	'applicationId' | 'authorId' | 'interactionId' | 'interactionToken'
@@ -147,7 +139,7 @@ type SubmissionAuthor = Pick<
 
 interface SubmissionContent {
 	content: string;
-	attachment: RequestedAttachmentData | null;
+	attachments: RequestedAttachmentData[];
 	threadTitle: string | null;
 }
 
@@ -163,10 +155,10 @@ interface SubmissionParts {
 export function createSubmission({
 	author,
 	modal: { mode, channelId, threadId, parentMessageId },
-	fields: { content, attachment, threadTitle },
+	fields: { content, attachments, threadTitle },
 	current: { channelId: currentChannelId, threadTitle: currentThreadTitle },
 }: SubmissionParts): ConfessionSubmitEventData {
-	const common = { ...author, channelId, content, attachment };
+	const common = { ...author, channelId, content, attachments };
 
 	switch (mode) {
 		case 'message':
@@ -176,13 +168,15 @@ export function createSubmission({
 
 			ok(currentChannelId === threadId);
 			ok(currentThreadTitle !== null);
+
 			return { ...common, mode, threadId, threadTitle: currentThreadTitle, parentMessageId };
 		case 'new-thread':
 			ok(threadTitle !== null);
+
 			return { ...common, mode, threadTitle };
 		case 'new-thread-reply':
 			ok(threadTitle !== null);
-			ok(parentMessageId !== null);
+
 			return { ...common, mode, threadTitle, parentMessageId };
 	}
 }

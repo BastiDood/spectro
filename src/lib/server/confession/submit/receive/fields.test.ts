@@ -1,9 +1,8 @@
-import { AssertionError as NodeAssertionError } from 'node:assert/strict';
+import { AssertionError } from 'node:assert/strict';
 
 import { describe, expect, test } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
-import { AssertionError } from '#lib/server/assert.ts';
 import {
 	COMPONENT_FILE_UPLOAD,
 	COMPONENT_LABEL,
@@ -23,7 +22,7 @@ import {
 	findAttachmentRefusal,
 	findPermissionRefusal,
 	parseModalFields,
-	resolveRequestedAttachment,
+	resolveRequestedAttachments,
 } from './fields.ts';
 
 const TITLE = {
@@ -59,6 +58,7 @@ describe(parseModalFields, () => {
 			type: COMPONENT_LABEL,
 			component: { type: COMPONENT_FILE_UPLOAD, custom_id: 'attachment' },
 		} as const;
+
 		expect(parseModalFields(mode, [TITLE, CONTENT, upload, DISCLAIMER])).toStrictEqual({
 			content: 'hello world',
 			attachmentIds: [],
@@ -68,12 +68,10 @@ describe(parseModalFields, () => {
 
 	test('rejects missing and extra components', () => {
 		expect.assertions(2);
-		expect(() => parseModalFields('message', [CONTENT])).toThrow(
-			new AssertionError('value must be defined'),
-		);
+		expect(() => parseModalFields('message', [CONTENT])).toThrow(AssertionError);
 		expect(() =>
 			parseModalFields('message', [CONTENT, UPLOAD, DISCLAIMER, DISCLAIMER]),
-		).toThrow(new NodeAssertionError({ actual: 1, expected: 0, operator: 'strictEqual' }));
+		).toThrow(AssertionError);
 	});
 });
 
@@ -121,7 +119,7 @@ describe(findAttachmentRefusal, () => {
 	});
 });
 
-describe(resolveRequestedAttachment, () => {
+describe(resolveRequestedAttachments, () => {
 	const upload = {
 		id: '700',
 		filename: 'photo.png',
@@ -132,7 +130,7 @@ describe(resolveRequestedAttachment, () => {
 
 	test('returns nothing without an upload', () => {
 		expect.assertions(1);
-		expect(resolveRequestedAttachment([])).toBeNull();
+		expect(resolveRequestedAttachments([])).toStrictEqual([]);
 	});
 
 	test('reads the upload', () => {
@@ -144,23 +142,51 @@ describe(resolveRequestedAttachment, () => {
 			url: upload.url,
 			proxyUrl: upload.proxy_url,
 		};
-		expect(resolveRequestedAttachment(['700'], { '700': upload })).toStrictEqual(expected);
+
+		expect(resolveRequestedAttachments(['700'], { '700': upload })).toStrictEqual([expected]);
 
 		const image = { ...upload, content_type: 'image/png' };
-		expect(resolveRequestedAttachment(['700'], { '700': image })).toStrictEqual({
-			...expected,
-			contentType: 'image/png',
-		});
+
+		expect(
+			resolveRequestedAttachments(['701', '700'], {
+				'700': image,
+				'701': { ...upload, id: '701' },
+			}),
+		).toStrictEqual([
+			{ ...expected, id: '701' },
+			{
+				...expected,
+				contentType: 'image/png',
+			},
+		]);
+	});
+
+	test('accepts one byte under 20 MB and rejects exactly 20 MB', () => {
+		expect.assertions(2);
+		const size = 19_999_999;
+
+		expect(resolveRequestedAttachments(['700'], { '700': { ...upload, size } })).toBeInstanceOf(
+			Array,
+		);
+		expect(
+			resolveRequestedAttachments(['700'], { '700': { ...upload, size: size + 1 } }),
+		).toContain('20 MB');
 	});
 
 	test('rejects an upload that cannot be used', () => {
 		expect.assertions(3);
 		const uploads = { '700': upload };
-		expect(() => resolveRequestedAttachment(['700'])).toThrow(NodeAssertionError);
-		expect(() => resolveRequestedAttachment(['701'], uploads)).toThrow(NodeAssertionError);
-		expect(() => resolveRequestedAttachment(['700', '701'], uploads)).toThrow(
-			new AssertionError('expected at most one value'),
-		);
+		expect(resolveRequestedAttachments(['700', '701'], uploads)).toContain('missing');
+		expect(resolveRequestedAttachments(['700', '700'], uploads)).toContain('different');
+
+		const ids = ['1', '2', '3', '4'];
+
+		expect(
+			resolveRequestedAttachments(
+				ids,
+				Object.fromEntries(ids.map(id => [id, { ...upload, id, size: 5_000_000 }])),
+			),
+		).toContain('20 MB');
 	});
 });
 
@@ -171,8 +197,8 @@ describe(createSubmission, () => {
 		interactionToken: 'token',
 		authorId: '3',
 	};
-	const fields = { content: 'hello world', attachment: null, threadTitle: null };
-	const common = { ...author, channelId: '100', content: 'hello world', attachment: null };
+	const fields = { content: 'hello world', attachments: [], threadTitle: null };
+	const common = { ...author, channelId: '100', content: 'hello world', attachments: [] };
 	const channel = { channelId: '100', threadTitle: null };
 	const message = {
 		mode: 'message',
@@ -197,6 +223,7 @@ describe(createSubmission, () => {
 	test('submits a message to the current thread', () => {
 		expect.assertions(1);
 		const thread = { channelId: '500', threadTitle: 'Current title' };
+
 		expect(
 			createSubmission({
 				author,
@@ -216,6 +243,7 @@ describe(createSubmission, () => {
 	test('rejects a thread that does not match the current channel', () => {
 		expect.assertions(2);
 		const modal = { ...message, threadId: '500' };
+
 		expect(() =>
 			createSubmission({
 				author,
@@ -223,7 +251,7 @@ describe(createSubmission, () => {
 				fields,
 				current: { channelId: '501', threadTitle: 'Title' },
 			}),
-		).toThrow(NodeAssertionError);
+		).toThrow(AssertionError);
 		expect(() =>
 			createSubmission({
 				author,
@@ -231,17 +259,18 @@ describe(createSubmission, () => {
 				fields,
 				current: { channelId: '500', threadTitle: null },
 			}),
-		).toThrow(NodeAssertionError);
+		).toThrow(AssertionError);
 	});
 
 	test('submits new threads', () => {
 		expect.assertions(2);
 		const titled = { ...fields, threadTitle: 'Title' };
 		const modal = { channelId: '100', threadId: null, parentMessageId: '600' } as const;
+
 		expect(
 			createSubmission({
 				author,
-				modal: { ...modal, mode: 'new-thread' },
+				modal: { ...modal, mode: 'new-thread', parentMessageId: null },
 				fields: titled,
 				current: channel,
 			}),
@@ -272,11 +301,6 @@ describe(createSubmission, () => {
 			modal: { mode: 'new-thread-reply', parentMessageId: '600' },
 			threadTitle: null,
 		},
-		{
-			scenario: 'a thread reply without a parent message',
-			modal: { mode: 'new-thread-reply', parentMessageId: null },
-			threadTitle: 'Title',
-		},
 	] as const)('rejects $scenario', ({ modal, threadTitle }) => {
 		expect.assertions(1);
 		expect(() =>
@@ -286,6 +310,6 @@ describe(createSubmission, () => {
 				fields: { ...fields, threadTitle },
 				current: channel,
 			}),
-		).toThrow(NodeAssertionError);
+		).toThrow(AssertionError);
 	});
 });

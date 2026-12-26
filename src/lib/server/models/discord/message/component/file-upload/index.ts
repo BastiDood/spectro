@@ -28,6 +28,8 @@ export interface CreateMessageComponentFileUpload {
 	custom_id: string;
 	/** Accepted file types (MIME types or extensions). */
 	file_types?: string[];
+	min_values?: number;
+	max_values?: number;
 	/** Whether the file upload requires files to be uploaded before submitting (defaults to true). */
 	required?: boolean;
 }

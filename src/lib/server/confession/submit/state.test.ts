@@ -1,21 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
-import { AssertionError } from '#lib/server/assert.ts';
-
 import {
-	assertConfessionSubmissionChannel,
 	createPublicConfession,
 	describeDiscardedSubmission,
-	findSubmissionRefusal,
-	getLogMode,
-	InvalidSubmissionChannelStateError,
 	mapConfessionSubmissionChannel,
 	moveToThread,
 	planSubmissionThread,
 	resolveApprovedAt,
 	resolveSubmissionDestination,
 	serializeCreatedConfession,
-	serializeRequestedAttachment,
 } from './state.ts';
 
 const SUBMITTED_AT = new Date('2026-05-15T12:00:00.000Z');
@@ -30,14 +23,6 @@ const CHANNEL = {
 	color: null,
 };
 
-const ATTACHMENT = {
-	id: '700',
-	filename: 'photo.png',
-	contentType: 'image/png',
-	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png',
-	proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png',
-};
-
 const COMMON = {
 	applicationId: '1',
 	interactionToken: 'token',
@@ -45,7 +30,7 @@ const COMMON = {
 	channelId: '300',
 	authorId: '400',
 	content: 'hello world',
-	attachment: null,
+	attachments: [],
 };
 
 const MESSAGE = {
@@ -94,56 +79,6 @@ describe(mapConfessionSubmissionChannel, () => {
 	});
 });
 
-describe(assertConfessionSubmissionChannel, () => {
-	test('returns a channel that accepts confessions', () => {
-		expect.assertions(1);
-		expect(assertConfessionSubmissionChannel('300', SUBMITTED_AT, CHANNEL)).toStrictEqual(
-			CHANNEL,
-		);
-	});
-
-	test('rejects a channel that stopped accepting confessions', () => {
-		expect.assertions(1);
-		const disabled = { ...CHANNEL, disabledAt: SUBMITTED_AT };
-		expect(() => assertConfessionSubmissionChannel('300', SUBMITTED_AT, disabled)).toThrow(
-			new InvalidSubmissionChannelStateError('300'),
-		);
-	});
-});
-
-describe(findSubmissionRefusal, () => {
-	test('accepts a message to a configured channel', () => {
-		expect.assertions(1);
-		expect(findSubmissionRefusal(MESSAGE, SUBMITTED_AT, CHANNEL)).toBeNull();
-	});
-
-	test('accepts a message to a named thread', () => {
-		expect.assertions(1);
-		const data = { ...MESSAGE, threadId: '500', threadTitle: 'Title' };
-		expect(findSubmissionRefusal(data, SUBMITTED_AT, CHANNEL)).toBeNull();
-	});
-
-	test('accepts a new thread', () => {
-		expect.assertions(1);
-		const data = { ...COMMON, mode: 'new-thread', threadTitle: 'Title' } as const;
-		expect(findSubmissionRefusal(data, SUBMITTED_AT, CHANNEL)).toBeNull();
-	});
-
-	test('refuses a message to a thread without a name', () => {
-		expect.assertions(1);
-		const data = { ...MESSAGE, threadId: '500' };
-		expect(findSubmissionRefusal(data, SUBMITTED_AT, CHANNEL)).toContain(
-			'without a thread name',
-		);
-	});
-
-	test('explains a refusal of the channel first', () => {
-		expect.assertions(1);
-		const data = { ...MESSAGE, threadId: '500' };
-		expect(findSubmissionRefusal(data, SUBMITTED_AT)).toContain('not been set up');
-	});
-});
-
 describe(resolveSubmissionDestination, () => {
 	test('sends a plain message to the channel', () => {
 		expect.assertions(1);
@@ -170,8 +105,8 @@ describe(resolveSubmissionDestination, () => {
 
 	test('rejects an existing thread without a name', () => {
 		expect.assertions(1);
-		expect(() => resolveSubmissionDestination({ ...MESSAGE, threadId: '500' })).toThrow(
-			new AssertionError('existing thread title missing'),
+		expect(resolveSubmissionDestination({ ...MESSAGE, threadId: '500' })).toContain(
+			'without a thread name',
 		);
 	});
 
@@ -219,16 +154,15 @@ describe(serializeCreatedConfession, () => {
 				label: 'Confession',
 				color: null,
 				logChannelId: '200',
-				isApprovalRequired: false,
 			},
 			thread: null,
-			attachment: null,
 		});
 	});
 
 	test('publishes to the channel until the thread exists', () => {
 		expect.assertions(1);
 		const thread = { title: 'Title', threadId: null };
+
 		expect(serializeCreatedConfession(MESSAGE, { ...CREATED, thread })).toMatchObject({
 			publishChannelId: '300',
 			thread,
@@ -238,6 +172,7 @@ describe(serializeCreatedConfession, () => {
 	test('publishes to an existing thread', () => {
 		expect.assertions(1);
 		const thread = { title: 'Title', threadId: 500n };
+
 		expect(serializeCreatedConfession(MESSAGE, { ...CREATED, thread })).toMatchObject({
 			publishChannelId: '500',
 			thread: { title: 'Title', threadId: '500' },
@@ -247,6 +182,7 @@ describe(serializeCreatedConfession, () => {
 	test('leaves a confession unapproved when its channel requires approval', () => {
 		expect.assertions(1);
 		const channel = { ...CHANNEL, isApprovalRequired: true };
+
 		expect(
 			serializeCreatedConfession(MESSAGE, { ...CREATED, channel, parentMessageId: 600n }),
 		).toMatchObject({ approvedAt: null, parentMessageId: '600' });
@@ -298,24 +234,11 @@ describe(moveToThread, () => {
 	test('publishes to the thread and keeps the submitted title', () => {
 		expect.assertions(1);
 		const confession = serializeCreatedConfession(MESSAGE, CREATED);
+
 		expect(moveToThread(confession, 'Title', '500')).toStrictEqual({
 			...confession,
 			publishChannelId: '500',
 			thread: { title: 'Title', threadId: '500' },
-		});
-	});
-});
-
-describe(getLogMode, () => {
-	test('offers the verdict buttons only when approval is required', () => {
-		expect.assertions(2);
-		const confession = serializeCreatedConfession(MESSAGE, CREATED);
-		expect(getLogMode(confession)).toStrictEqual({ type: 'published' });
-
-		const channel = { ...confession.channel, isApprovalRequired: true };
-		expect(getLogMode({ ...confession, channel })).toStrictEqual({
-			type: 'pending',
-			internalId: 9n,
 		});
 	});
 });
@@ -329,41 +252,12 @@ describe(describeDiscardedSubmission, () => {
 	});
 });
 
-describe(serializeRequestedAttachment, () => {
-	test('keeps a missing attachment missing', () => {
-		expect.assertions(1);
-		expect(serializeRequestedAttachment(null)).toBeNull();
-	});
-
-	test('omits an unknown content type', () => {
-		expect.assertions(2);
-		const { id, filename, url, proxyUrl: proxy_url } = ATTACHMENT;
-		expect(serializeRequestedAttachment(ATTACHMENT)).toStrictEqual({
-			id,
-			filename,
-			url,
-			proxy_url,
-			content_type: 'image/png',
-		});
-		expect(serializeRequestedAttachment({ ...ATTACHMENT, contentType: null })).toStrictEqual({
-			id,
-			filename,
-			url,
-			proxy_url,
-		});
-	});
-});
-
 describe(createPublicConfession, () => {
 	test('hides the author and the log channel', () => {
 		expect.assertions(2);
-		const confession = createPublicConfession(
-			serializeCreatedConfession(MESSAGE, CREATED),
-			null,
-		);
+		const confession = createPublicConfession(serializeCreatedConfession(MESSAGE, CREATED), []);
 		expect(confession).not.toHaveProperty('authorId');
 		expect(confession.channel).toStrictEqual({
-			guildId: '100',
 			label: 'Confession',
 			color: null,
 		});

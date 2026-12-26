@@ -2,15 +2,10 @@ import { assert, describe, expect, test } from 'vitest';
 
 import { createMessageForm } from './message-form.ts';
 
-const encoder = new TextEncoder();
-
 describe(createMessageForm, () => {
 	test('rejects a batch at the upload limit', () => {
 		expect.assertions(2);
-		const files = [
-			{ data: new ArrayBuffer(2), filename: 'a', contentType: null },
-			{ data: new ArrayBuffer(3), filename: 'b', contentType: null },
-		];
+		const files = [new File(['ab'], 'a'), new File(['abc'], 'b')];
 
 		expect(() => createMessageForm({}, files, 6)).not.toThrow();
 		expect(() => createMessageForm({}, files, 5)).toThrow(RangeError);
@@ -18,17 +13,10 @@ describe(createMessageForm, () => {
 
 	test('matches each attachment to its uploaded file', async () => {
 		expect.assertions(3);
-		const { buffer: catPixels } = encoder.encode('cat pixels');
-		const { buffer: dogNotes } = encoder.encode('dog notes');
 		const form = createMessageForm({ content: 'hello world' }, [
-			{
-				data: catPixels,
-				filename: 'cat.png',
-				contentType: 'image/png',
-			},
-			{ data: dogNotes, filename: 'dog', contentType: null },
+			new File(['cat pixels'], 'cat.png', { type: 'image/png' }),
+			new File(['dog notes'], 'dog'),
 		]);
-
 		const payload = form.get('payload_json');
 		assert(typeof payload === 'string');
 

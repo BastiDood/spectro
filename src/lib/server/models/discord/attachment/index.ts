@@ -1,27 +1,13 @@
-import { type InferOutput, nullable, number, object, optional, pick, string } from 'valibot';
+import * as v from 'valibot';
 
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
-export type Attachment = InferOutput<typeof Attachment>;
-export const Attachment = object({
+export type Attachment = v.InferOutput<typeof Attachment>;
+export const Attachment = v.object({
 	id: Snowflake,
-	filename: string(),
-	title: optional(string()),
-	description: optional(string()),
-	content_type: optional(string()),
-	size: number(),
-	url: string(),
-	proxy_url: string(),
-	height: optional(nullable(number())),
-	width: optional(nullable(number())),
+	filename: v.string(),
+	content_type: v.optional(v.string()),
+	size: v.number(),
+	url: v.string(),
+	proxy_url: v.string(),
 });
-
-export type EmbedAttachment = InferOutput<typeof EmbedAttachment>;
-// Use this limited attachment when retrieving from db for embedding in a message
-export const EmbedAttachment = pick(Attachment, [
-	'filename',
-	'url',
-	'content_type',
-	'height',
-	'width',
-]);

@@ -26,6 +26,7 @@ export async function publishConfession(
 	context: MessageDeliveryContext,
 	confession: Publication,
 	nonce: string,
+	files: File[],
 ) {
 	return await deliverMessage(
 		context,
@@ -34,6 +35,7 @@ export async function publishConfession(
 				confession.publishChannelId,
 				createConfessionPayload(confession),
 				nonce,
+				files,
 			),
 	);
 }
@@ -44,6 +46,7 @@ export async function publishResendLog(
 	confession: ResendLog,
 	mode: ResentLogPayload,
 	nonce: string,
+	files: File[],
 ) {
 	return await deliverMessage(
 		context,
@@ -52,6 +55,7 @@ export async function publishResendLog(
 				confession.channel.logChannelId,
 				createLogPayload(confession, mode),
 				nonce,
+				files,
 			),
 	);
 }

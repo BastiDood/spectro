@@ -6,29 +6,14 @@ import { assertOptional, assertSingle } from '#lib/server/assert.ts';
 import { UnexpectedRowCountDatabaseError } from '#lib/server/database/errors.ts';
 import type { Interface, Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
-import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
 
+import type { RequestedAttachmentData } from './event.ts';
+import type { LogUpload } from './log/uploads.ts';
+
 const SERVICE_NAME = 'inngest.process-confession-submission.query';
 const tracer = Tracer.byName(SERVICE_NAME);
-
-export type InsertableAttachment = Pick<
-	Attachment,
-	'id' | 'filename' | 'content_type' | 'url' | 'proxy_url'
->;
-
-export interface PersistableDurableAttachment {
-	id: string;
-	messageId: string;
-	channelId: string;
-	filename: string;
-	contentType: string | null;
-	url: string;
-	proxyUrl: string;
-	height: number | null;
-	width: number | null;
-}
 
 interface NewConfessionData {
 	createdAt: Date;
@@ -38,7 +23,7 @@ interface NewConfessionData {
 	content: string;
 	approvedAt: Date | null;
 	parentMessageId: bigint | null;
-	attachment: InsertableAttachment | null;
+	attachments: readonly RequestedAttachmentData[];
 }
 
 export interface SubmissionThread {
@@ -55,9 +40,11 @@ export interface CreateConfessionSubmissionParams extends NewConfessionData {
 export type ConfessionSubmissionChannelRow = Awaited<
 	ReturnType<typeof loadConfessionSubmissionChannel>
 >;
+
 export async function loadConfessionSubmissionChannel(db: Interface, channelId: bigint) {
 	return await tracer.asyncSpan('load-confession-submission-channel', async span => {
 		span.setAttribute('spectro.channel.id', channelId.toString());
+
 		const channel = assertOptional(
 			await db
 				.select({
@@ -74,8 +61,10 @@ export async function loadConfessionSubmissionChannel(db: Interface, channelId: 
 		);
 		if (typeof channel === 'undefined') {
 			span.setAttribute('spectro.confession_channel.found', false);
+
 			return;
 		}
+
 		span.setAttributes({
 			'spectro.confession_channel.found': true,
 			'spectro.discord.guild.id': channel.guildId.toString(),
@@ -83,6 +72,7 @@ export async function loadConfessionSubmissionChannel(db: Interface, channelId: 
 		if (channel.logChannelId !== null) {
 			span.setAttribute('spectro.discord.log_channel.id', channel.logChannelId.toString());
 		}
+
 		return channel;
 	});
 }
@@ -106,6 +96,7 @@ export async function createConfessionSubmission(
 		if (thread !== null) {
 			await insertConfessionThread(db, { confessionInternalId: internalId, ...thread });
 		}
+
 		return { internalId, confessionId };
 	});
 }
@@ -136,6 +127,7 @@ export async function discardConfession(
 			.where(eq(schema.confession.internalId, internalId));
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
+
 		switch (rowCount) {
 			case 0:
 				// An earlier attempt already committed.
@@ -169,6 +161,7 @@ async function insertConfessionThread(
 			.values({ confessionInternalId, title, threadId });
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
+
 		switch (rowCount) {
 			case 1:
 				return;
@@ -178,7 +171,7 @@ async function insertConfessionThread(
 	});
 }
 
-export async function insertConfession(
+async function insertConfession(
 	db: Transaction,
 	{
 		createdAt,
@@ -188,7 +181,7 @@ export async function insertConfession(
 		content,
 		approvedAt,
 		parentMessageId,
-		attachment,
+		attachments,
 	}: NewConfessionData,
 ) {
 	return await tracer.asyncSpan('insert-confession', async span => {
@@ -221,7 +214,7 @@ export async function insertConfession(
 				.returning({ internalId: schema.confession.internalId }),
 		);
 
-		if (attachment !== null) await insertAttachmentData(db, internalId, attachment);
+		if (attachments.length > 0) await insertAttachments(db, internalId, attachments);
 
 		span.setAttributes({
 			'spectro.confession.internal.id': internalId.toString(),
@@ -232,63 +225,56 @@ export async function insertConfession(
 	});
 }
 
-async function insertAttachmentData(
-	db: Interface,
+async function insertAttachments(
+	db: Transaction,
 	confessionInternalId: bigint,
-	ephemeralAttachment: InsertableAttachment,
+	attachments: readonly RequestedAttachmentData[],
 ) {
-	await tracer.asyncSpan('insert-attachment', async span => {
-		span.setAttributes({
-			'spectro.attachment.id': ephemeralAttachment.id,
-			'spectro.confession.internal.id': confessionInternalId.toString(),
-		});
+	await tracer.asyncSpan('insert-attachments', async span => {
+		span.setAttribute('spectro.confession.internal.id', confessionInternalId.toString());
 
-		const { rowCount = null } = await db.insert(schema.ephemeralAttachment).values({
-			id: BigInt(ephemeralAttachment.id),
-			confessionInternalId,
-			position: 0,
-			filename: ephemeralAttachment.filename,
-			contentType: ephemeralAttachment.content_type,
-			url: normalizeDiscordAttachmentUrl(ephemeralAttachment.url),
-			proxyUrl: normalizeDiscordAttachmentUrl(ephemeralAttachment.proxy_url),
-		});
+		const { rowCount = null } = await db.insert(schema.ephemeralAttachment).values(
+			attachments.map(({ id, filename, contentType, url, proxyUrl }, position) => ({
+				id: BigInt(id),
+				confessionInternalId,
+				position,
+				filename,
+				contentType,
+				url: normalizeDiscordAttachmentUrl(url),
+				proxyUrl: normalizeDiscordAttachmentUrl(proxyUrl),
+			})),
+		);
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
-		switch (rowCount) {
-			case 1:
-				break;
-			default:
-				return UnexpectedRowCountDatabaseError.throwNew(rowCount);
+		if (rowCount !== attachments.length) {
+			return UnexpectedRowCountDatabaseError.throwNew(rowCount);
 		}
 	});
 }
 
 export async function upsertDurableAttachmentData(
 	db: Interface,
-	ephemeralAttachmentId: bigint,
-	durableAttachment: PersistableDurableAttachment,
+	uploads: readonly { attachmentId: string; durableAttachment: LogUpload }[],
 ) {
-	await tracer.asyncSpan('upsert-durable-attachment', async span => {
-		span.setAttributes({
-			'spectro.attachment.id': ephemeralAttachmentId.toString(),
-			'spectro.durable.attachment.id': durableAttachment.id,
-			'spectro.durable.message.id': durableAttachment.messageId,
-			'spectro.durable.channel.id': durableAttachment.channelId,
-		});
+	await tracer.asyncSpan('upsert-durable-attachments', async span => {
+		span.setAttribute('spectro.attachment.count', uploads.length);
+
 		const { rowCount = null } = await db
 			.insert(schema.durableAttachment)
-			.values({
-				id: BigInt(durableAttachment.id),
-				ephemeralAttachmentId,
-				messageId: BigInt(durableAttachment.messageId),
-				channelId: BigInt(durableAttachment.channelId),
-				filename: durableAttachment.filename,
-				contentType: durableAttachment.contentType,
-				url: normalizeDiscordAttachmentUrl(durableAttachment.url),
-				proxyUrl: normalizeDiscordAttachmentUrl(durableAttachment.proxyUrl),
-				height: durableAttachment.height,
-				width: durableAttachment.width,
-			})
+			.values(
+				uploads.map(({ attachmentId, durableAttachment }) => ({
+					id: BigInt(durableAttachment.id),
+					ephemeralAttachmentId: BigInt(attachmentId),
+					messageId: BigInt(durableAttachment.messageId),
+					channelId: BigInt(durableAttachment.channelId),
+					filename: durableAttachment.filename,
+					url: durableAttachment.url,
+					proxyUrl: durableAttachment.proxyUrl,
+					contentType: durableAttachment.contentType,
+					height: durableAttachment.height,
+					width: durableAttachment.width,
+				})),
+			)
 			.onConflictDoUpdate({
 				target: schema.durableAttachment.ephemeralAttachmentId,
 				set: {
@@ -296,14 +282,15 @@ export async function upsertDurableAttachmentData(
 					messageId: sql`excluded.${sql.identifier(schema.durableAttachment.messageId.name)}`,
 					channelId: sql`excluded.${sql.identifier(schema.durableAttachment.channelId.name)}`,
 					filename: sql`excluded.${sql.identifier(schema.durableAttachment.filename.name)}`,
-					contentType: sql`excluded.${sql.identifier(schema.durableAttachment.contentType.name)}`,
 					url: sql`excluded.${sql.identifier(schema.durableAttachment.url.name)}`,
 					proxyUrl: sql`excluded.${sql.identifier(schema.durableAttachment.proxyUrl.name)}`,
+					contentType: sql`excluded.${sql.identifier(schema.durableAttachment.contentType.name)}`,
 					height: sql`excluded.${sql.identifier(schema.durableAttachment.height.name)}`,
 					width: sql`excluded.${sql.identifier(schema.durableAttachment.width.name)}`,
 				},
 			});
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
+		if (rowCount !== uploads.length) return UnexpectedRowCountDatabaseError.throwNew(rowCount);
 	});
 }

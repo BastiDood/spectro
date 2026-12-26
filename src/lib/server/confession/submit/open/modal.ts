@@ -62,10 +62,12 @@ export function createConfessionModal(modal: ConfessionModal): InteractionRespon
 		},
 		{
 			type: COMPONENT_LABEL,
-			label: 'Attachment',
+			label: 'Attachments',
 			component: {
 				type: COMPONENT_FILE_UPLOAD,
 				custom_id: 'attachment',
+				min_values: 0,
+				max_values: 10,
 				required: false,
 			},
 		},

@@ -18,19 +18,27 @@ const CREATED_AT = new Date('2026-05-15T00:00:00.000Z');
 const ATTACHMENT = {
 	id: '700',
 	filename: 'photo.png',
-	content_type: 'image/png',
+	contentType: 'image/png',
 	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png?ex=1',
-	proxy_url: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png?ex=2#frag',
+	proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png?ex=2#frag',
+};
+
+const SECOND_ATTACHMENT = {
+	id: '699',
+	filename: 'report.pdf',
+	contentType: 'application/pdf',
+	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/699/report.pdf',
+	proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/699/report.pdf',
 };
 
 const DURABLE = {
 	id: '800',
 	messageId: '900',
+	url: 'https://cdn.discordapp.com/attachments/200/800/photo.png',
+	proxyUrl: 'https://media.discordapp.net/attachments/200/800/photo.png',
 	channelId: '200',
 	filename: 'photo.png',
 	contentType: 'image/png',
-	url: 'https://cdn.discordapp.com/attachments/200/800/photo.png?ex=1',
-	proxyUrl: 'https://media.discordapp.net/attachments/200/800/photo.png?ex=1',
 	height: 20,
 	width: 10,
 };
@@ -39,6 +47,7 @@ describe(createConfessionSubmission, () => {
 	test('shares numbers between the channels of one server', async ({ tx, channel }) => {
 		expect.assertions(3);
 		const submission = createSubmission(channel);
+
 		await insertChannel(tx, { id: 301n, guildId: submission.guildId });
 		await insertGuild(tx, 101n);
 		await insertChannel(tx, { id: 302n, guildId: 101n });
@@ -53,27 +62,43 @@ describe(createConfessionSubmission, () => {
 			guildId: 101n,
 			channelId: 302n,
 		});
+
 		expect(first).toBe(1n);
 		expect(sibling).toBe(2n);
 		expect(foreign).toBe(1n);
 	});
 
-	test('saves the uploaded attachment without URL signatures or fragments', async ({ tx, channel }) => {
+	test('saves upload order without retaining signed modal URLs', async ({ tx, channel }) => {
 		expect.assertions(1);
 		const submission = createSubmission(channel);
 		const { internalId } = await createConfessionSubmission(tx, {
 			...submission,
-			attachment: ATTACHMENT,
+			attachments: [ATTACHMENT, SECOND_ATTACHMENT],
 		});
-		await expect(tx.select().from(schema.ephemeralAttachment)).resolves.toStrictEqual([
+
+		await expect(
+			tx
+				.select()
+				.from(schema.ephemeralAttachment)
+				.orderBy(schema.ephemeralAttachment.position),
+		).resolves.toStrictEqual([
 			{
 				id: 700n,
 				confessionInternalId: internalId,
 				position: 0,
 				filename: ATTACHMENT.filename,
-				contentType: ATTACHMENT.content_type,
+				contentType: ATTACHMENT.contentType,
 				url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png',
 				proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png',
+			},
+			{
+				id: 699n,
+				confessionInternalId: internalId,
+				position: 1,
+				filename: SECOND_ATTACHMENT.filename,
+				contentType: SECOND_ATTACHMENT.contentType,
+				url: SECOND_ATTACHMENT.url,
+				proxyUrl: SECOND_ATTACHMENT.proxyUrl,
 			},
 		]);
 	});
@@ -86,6 +111,7 @@ describe(createConfessionSubmission, () => {
 		expect.assertions(1);
 		const submission = createSubmission(channel);
 		const { internalId } = await createConfessionSubmission(tx, { ...submission, thread });
+
 		await expect(tx.select().from(schema.confessionThread)).resolves.toStrictEqual(
 			thread === null ? [] : [{ confessionInternalId: internalId, ...thread }],
 		);
@@ -96,17 +122,21 @@ describe(discardConfession, () => {
 	test('frees the number of the newest confession', async ({ tx, channel }) => {
 		expect.assertions(3);
 		const submission = createSubmission(channel);
+
 		await insertGuild(tx, 101n, 1n);
+
 		const { guildId } = submission;
 		const discarded = await createConfessionSubmission(tx, {
 			...submission,
-			attachment: ATTACHMENT,
+			attachments: [ATTACHMENT],
 		});
+
 		await discardConfession(tx, { guildId, ...discarded });
 		await expect(tx.select().from(schema.confession)).resolves.toStrictEqual([]);
 
 		const { confessionId } = await createConfessionSubmission(tx, submission);
 		expect(confessionId).toBe(discarded.confessionId);
+
 		await expect(loadLastNumber(tx, 101n)).resolves.toBe(1n);
 	});
 
@@ -116,11 +146,13 @@ describe(discardConfession, () => {
 		const { guildId } = submission;
 		const discarded = await createConfessionSubmission(tx, submission);
 		const { internalId, confessionId } = await createConfessionSubmission(tx, submission);
+
 		await discardConfession(tx, { guildId, ...discarded });
 
 		const remaining = tx
 			.select({ internalId: schema.confession.internalId })
 			.from(schema.confession);
+
 		await expect(remaining).resolves.toStrictEqual([{ internalId }]);
 		await expect(loadLastNumber(tx, guildId)).resolves.toBe(confessionId);
 	});
@@ -130,7 +162,9 @@ describe(discardConfession, () => {
 		const submission = createSubmission(channel);
 		const { guildId } = submission;
 		const discarded = await createConfessionSubmission(tx, submission);
+
 		await discardConfession(tx, { guildId, ...discarded });
+
 		const { confessionId } = await createConfessionSubmission(tx, submission);
 		expect(confessionId).toBe(discarded.confessionId);
 
@@ -140,32 +174,53 @@ describe(discardConfession, () => {
 });
 
 describe(upsertDurableAttachmentData, () => {
-	test('keeps only the newest copy, without expiring URLs', async ({ tx, channel }) => {
-		expect.assertions(1);
+	test('updates only the durable copy on retry and preserves the original upload', async ({
+		tx,
+		channel,
+	}) => {
+		expect.assertions(2);
 		const submission = createSubmission(channel);
-		await createConfessionSubmission(tx, { ...submission, attachment: ATTACHMENT });
-		await upsertDurableAttachmentData(tx, 700n, DURABLE);
-		await upsertDurableAttachmentData(tx, 700n, {
-			id: '801',
-			messageId: '901',
-			channelId: '201',
-			filename: 'retry.webp',
-			contentType: 'image/webp',
-			url: 'https://cdn.discordapp.com/attachments/201/801/retry.webp?ex=2',
-			proxyUrl: 'https://media.discordapp.net/attachments/201/801/retry.webp?ex=2',
-			height: 40,
-			width: 30,
+		await createConfessionSubmission(tx, {
+			...submission,
+			attachments: [ATTACHMENT],
 		});
+		await upsertDurableAttachmentData(tx, [
+			{ attachmentId: '700', durableAttachment: DURABLE },
+		]);
+		await upsertDurableAttachmentData(tx, [
+			{
+				attachmentId: '700',
+				durableAttachment: {
+					id: '801',
+					messageId: '901',
+					url: 'https://cdn.discordapp.com/attachments/201/801/retry.webp',
+					proxyUrl: 'https://media.discordapp.net/attachments/201/801/retry.webp',
+					channelId: '201',
+					filename: 'retry.webp',
+					contentType: 'image/webp',
+					height: 40,
+					width: 30,
+				},
+			},
+		]);
+		await expect(tx.select().from(schema.ephemeralAttachment)).resolves.toMatchObject([
+			{
+				id: 700n,
+				filename: ATTACHMENT.filename,
+				contentType: ATTACHMENT.contentType,
+				position: 0,
+			},
+		]);
 		await expect(tx.select().from(schema.durableAttachment)).resolves.toStrictEqual([
 			{
 				id: 801n,
 				ephemeralAttachmentId: 700n,
 				messageId: 901n,
+				url: 'https://cdn.discordapp.com/attachments/201/801/retry.webp',
+				proxyUrl: 'https://media.discordapp.net/attachments/201/801/retry.webp',
 				channelId: 201n,
 				filename: 'retry.webp',
 				contentType: 'image/webp',
-				url: 'https://cdn.discordapp.com/attachments/201/801/retry.webp',
-				proxyUrl: 'https://media.discordapp.net/attachments/201/801/retry.webp',
 				height: 40,
 				width: 30,
 			},
@@ -201,7 +256,7 @@ function createSubmission({ id, guildId }: schema.Channel): CreateConfessionSubm
 		content: 'hello world',
 		approvedAt: null,
 		parentMessageId: null,
-		attachment: null,
+		attachments: [],
 		thread: null,
 	};
 }

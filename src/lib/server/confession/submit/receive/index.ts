@@ -1,7 +1,7 @@
-import { inngest } from '#lib/server/inngest/client/index.ts';
-import { ConfessionSubmitEvent } from '#lib/server/confession/submit/event.ts';
 import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
+import { ConfessionSubmitEvent } from '#lib/server/confession/submit/event.ts';
 import { parseModalId } from '#lib/server/confession/submit/modal-id.ts';
+import { inngest } from '#lib/server/inngest/client/index.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
@@ -18,7 +18,7 @@ import {
 	findAttachmentRefusal,
 	findPermissionRefusal,
 	parseModalFields,
-	resolveRequestedAttachment,
+	resolveRequestedAttachments,
 } from './fields.ts';
 
 const SERVICE_NAME = 'webhook.interaction.confess-submit';
@@ -71,11 +71,18 @@ export async function handleModalSubmit({
 			} satisfies InteractionResponse;
 		}
 
-		const attachment = resolveRequestedAttachment(attachmentIds, resolvedAttachments);
+		const attachments = resolveRequestedAttachments(attachmentIds, resolvedAttachments);
+		if (typeof attachments === 'string') {
+			return {
+				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+				data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: attachments },
+			} satisfies InteractionResponse;
+		}
+
 		const submission = createSubmission({
 			author: { applicationId, interactionId, interactionToken, authorId },
 			modal,
-			fields: { content, attachment, threadTitle },
+			fields: { content, attachments, threadTitle },
 			current: channel,
 		});
 		const { ids } = await inngest.send(

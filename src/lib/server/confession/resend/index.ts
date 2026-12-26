@@ -4,6 +4,7 @@ import {
 	getUndeliverableReason,
 	type LogFailure,
 } from '#lib/server/confession/deliver/index.ts';
+import { downloadLogFiles } from '#lib/server/confession/download/index.ts';
 import { publishConfession, publishResendLog } from '#lib/server/confession/publish/index.ts';
 import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
 import { db } from '#lib/server/database/index.ts';
@@ -77,10 +78,13 @@ export const processConfessionResend = inngest.createFunction(
 				activity: 'resending confession',
 				eventName: 'spectro.inngest.confession_resend.discord_message.exception',
 			};
-			const logResult = await step.run(
-				{ id: 'log-resent-confession', name: 'Log Resent Confession' },
-				async (): Promise<LogFailure | null> => {
-					const delivery = await publishResendLog(
+			const resendResult = await step.run(
+				{ id: 'resend-confession', name: 'Resend Confession' },
+				async (): Promise<LogFailure | string | null> => {
+					const files = await downloadLogFiles(DiscordClient.ENV, confession.attachments);
+					if (typeof files === 'string') return describeFailedResend(confession, files);
+
+					const log = await publishResendLog(
 						DiscordClient.ENV,
 						delivering,
 						confession,
@@ -90,34 +94,60 @@ export const processConfessionResend = inngest.createFunction(
 							timestamp: new Date(event.ts),
 						},
 						`${eventId}:log`,
+						files,
+					);
+
+					if (!log.delivered) {
+						const { code, error } = log;
+						const failure = describeLogFailure(code, confession.channelId);
+						const details = {
+							attributes: { 'spectro.discord.error.code': code },
+							error,
+						};
+						if (failure.resetLogChannelId === null) {
+							logger.warn(
+								`Recovered Discord log-message failure code ${code}.`,
+								'spectro.inngest.confession_resend.log_message_failure_recovered.exception',
+								details,
+							);
+						} else {
+							logger.warn(
+								`Recovered Discord log-channel failure code ${code}.`,
+								'spectro.inngest.confession_resend.log_channel_failure_recovered.exception',
+								details,
+							);
+						}
+
+						return failure;
+					}
+
+					const delivery = await publishConfession(
+						DiscordClient.ENV,
+						delivering,
+						confession,
+						`${eventId}:post`,
+						files,
 					);
 
 					if (delivery.delivered) return null;
 
 					const { code, error } = delivery;
-					const failure = describeLogFailure(code, confession.channelId);
-					const details = { attributes: { 'spectro.discord.error.code': code }, error };
-					if (failure.resetLogChannelId === null) {
-						logger.warn(
-							`Recovered Discord log-message failure code ${code}.`,
-							'spectro.inngest.confession_resend.log_message_failure_recovered.exception',
-							details,
-						);
-					} else {
-						logger.warn(
-							`Recovered Discord log-channel failure code ${code}.`,
-							'spectro.inngest.confession_resend.log_channel_failure_recovered.exception',
-							details,
-						);
-					}
+					logger.warn(
+						`Recovered Discord publish failure code ${code}.`,
+						'spectro.inngest.confession_resend.publish_failure_recovered.exception',
+						{ attributes: { 'spectro.discord.error.code': code }, error },
+					);
 
-					return failure;
+					return describeFailedResend(
+						confession,
+						getUndeliverableReason(code, 'confession channel'),
+					);
 				},
 			);
 
-			if (logResult !== null) {
-				if (logResult.resetLogChannelId !== null) {
-					const { resetLogChannelId } = logResult;
+			if (resendResult !== null && typeof resendResult !== 'string') {
+				if (resendResult.resetLogChannelId !== null) {
+					const { resetLogChannelId } = resendResult;
 
 					await step.run(
 						{ id: 'reset-log-channel-after-log-failure', name: 'Reset Log Channel' },
@@ -140,39 +170,13 @@ export const processConfessionResend = inngest.createFunction(
 						await editInteractionResponse(
 							DiscordClient,
 							data,
-							describeFailedResend(confession, logResult.reason),
+							describeFailedResend(confession, resendResult.reason),
 						);
 					},
 				);
 
 				return;
 			}
-
-			const resendResult = await step.run(
-				{ id: 'resend-confession', name: 'Resend Confession' },
-				async () => {
-					const delivery = await publishConfession(
-						DiscordClient.ENV,
-						delivering,
-						confession,
-						`${eventId}:post`,
-					);
-
-					if (delivery.delivered) return null;
-
-					const { code, error } = delivery;
-					logger.warn(
-						`Recovered Discord publish failure code ${code}.`,
-						'spectro.inngest.confession_resend.publish_failure_recovered.exception',
-						{ attributes: { 'spectro.discord.error.code': code }, error },
-					);
-
-					return describeFailedResend(
-						confession,
-						getUndeliverableReason(code, 'confession channel'),
-					);
-				},
-			);
 
 			if (typeof resendResult === 'string') {
 				await step.run(
