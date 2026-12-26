@@ -20,7 +20,7 @@ export type VerdictRefusal =
 	| DisabledChannelRefusal
 	| AlreadyApprovedRefusal;
 
-interface VerdictSubject extends Pick<ConfessionRecord, 'approvedAt'> {
+export interface VerdictSubject extends Pick<ConfessionRecord, 'approvedAt'> {
 	channel: Pick<ConfessionRecord['channel'], 'disabledAt'>;
 	isAttachmentMissing: boolean;
 }

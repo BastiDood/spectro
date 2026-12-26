@@ -13,7 +13,7 @@ import type { SerializedThread } from '#lib/server/confession/thread.ts';
 import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
-import { findVerdictRefusal, type VerdictRefusal } from './policy.ts';
+import { findVerdictRefusal, type VerdictSubject, type VerdictRefusal } from './policy.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.state';
 const logger = Logger.byName(SERVICE_NAME);
@@ -138,15 +138,11 @@ export interface ApprovedConfessionRecord extends Omit<ConfessionRecord, 'attach
 
 /** @throws {ConfessionVerdictError} If the verdict cannot apply. */
 export function assertVerdictAllowed(
-	confession: Pick<ConfessionRecord, 'approvedAt' | 'attachments' | 'channel'>,
+	confession: VerdictSubject,
 	verdict: ConfessionVerdict,
 	decidedAt: Date,
 ) {
-	const refusal = findVerdictRefusal(
-		{ ...confession, isAttachmentMissing: findLostAttachmentId(confession) !== null },
-		verdict,
-		decidedAt,
-	);
+	const refusal = findVerdictRefusal(confession, verdict, decidedAt);
 	if (refusal !== null) throwVerdictRefusal(refusal);
 }
 
@@ -160,6 +156,13 @@ export function throwVerdictRefusal(refusal: VerdictRefusal): never {
 		case 'already-approved':
 			return AlreadyApprovedApprovalError.throwNew(refusal.approvedAt);
 	}
+}
+
+interface ThreadSubject extends Pick<
+	ConfessionRecord,
+	'channelId' | 'confessionId' | 'parentMessageId' | 'thread'
+> {
+	channel: Pick<ConfessionRecord['channel'], 'label'>;
 }
 
 interface PlannedThread {
@@ -177,7 +180,7 @@ export function planThread({
 	confessionId,
 	parentMessageId,
 	thread,
-}: ConfessionRecord): PlannedThread | null {
+}: ThreadSubject): PlannedThread | null {
 	return thread?.threadId === null
 		? {
 				label,

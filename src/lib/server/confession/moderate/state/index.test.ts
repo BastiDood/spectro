@@ -208,14 +208,13 @@ describe(assertVerdictAllowed, () => {
 	test('allows a verdict on a pending confession', () => {
 		expect.assertions(1);
 		expect(() => {
-			assertVerdictAllowed(RECORD, 'approve', DELETED_AT);
+			assertVerdictAllowed({ ...RECORD, isAttachmentMissing: false }, 'approve', DELETED_AT);
 		}).not.toThrow();
 	});
 
 	test('refuses to approve but not to delete a lost attachment', () => {
 		expect.assertions(2);
-		const record = { ...RECORD, attachments: [{ id: 9n, durable: null }] };
-
+		const record = { ...RECORD, isAttachmentMissing: true };
 		expect(() => {
 			assertVerdictAllowed(record, 'approve', DELETED_AT);
 		}).toThrow(new MissingDurableAttachmentApprovalError());

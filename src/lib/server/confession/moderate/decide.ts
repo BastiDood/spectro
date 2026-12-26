@@ -9,7 +9,7 @@ import * as schema from '#lib/server/database/models/schema.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
-import { loadVerdictConfession } from './query.ts';
+import { loadVerdictConfession, loadApprovalSubject } from './query.ts';
 import {
 	assertVerdictAllowed,
 	ConfessionVerdictError,
@@ -45,7 +45,7 @@ export async function prepareApproval(db: Database, internalId: bigint, timestam
 		span.setAttribute('spectro.confession.internal.id', internalId.toString());
 
 		const confession = await db.transaction(
-			async tx => await loadVerdictConfession(tx, internalId),
+			async tx => await loadApprovalSubject(tx, internalId),
 			{ isolationLevel: 'read committed' },
 		);
 		assertVerdictAllowed(confession, 'approve', timestamp);
@@ -77,24 +77,11 @@ export async function submitConfessionVerdict(
 
 		return await db.transaction(
 			async tx => {
-				const confession = await loadVerdictConfession(tx, internalId);
-				const lostAttachmentId = findLostAttachmentId(confession);
-				if (lostAttachmentId !== null && verdict === 'delete') {
-					logger.warn(
-						'Durable attachment is missing for rejected confession',
-						'spectro.inngest.confession_verdict.durable_attachment_missing',
-						{
-							attributes: {
-								'spectro.attachment.id': lostAttachmentId.toString(),
-							},
-						},
-					);
-				}
-
-				assertVerdictAllowed(confession, verdict, timestamp);
-
 				switch (verdict) {
 					case 'approve': {
+						const confession = await loadApprovalSubject(tx, internalId);
+						assertVerdictAllowed(confession, verdict, timestamp);
+
 						// Approve and save the thread together, so that an approved confession can always publish.
 						if (confession.thread?.threadId === null) {
 							if (createdThreadId === null) {
@@ -129,6 +116,30 @@ export async function submitConfessionVerdict(
 						return null;
 					}
 					case 'delete': {
+						const confession = await loadVerdictConfession(tx, internalId);
+						const lostAttachmentId = findLostAttachmentId(confession);
+						if (lostAttachmentId !== null) {
+							logger.warn(
+								'Durable attachment is missing for rejected confession',
+								'spectro.inngest.confession_verdict.durable_attachment_missing',
+								{
+									attributes: {
+										'spectro.attachment.id': lostAttachmentId.toString(),
+									},
+								},
+							);
+						}
+
+						assertVerdictAllowed(
+							{
+								approvedAt: confession.approvedAt,
+								channel: confession.channel,
+								isAttachmentMissing: lostAttachmentId !== null,
+							},
+							verdict,
+							timestamp,
+						);
+
 						const { rowCount } = await tx
 							.delete(schema.confession)
 							.where(eq(schema.confession.internalId, internalId));
