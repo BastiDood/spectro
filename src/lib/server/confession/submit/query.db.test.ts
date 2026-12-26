@@ -19,8 +19,8 @@ const ATTACHMENT = {
 	id: '700',
 	filename: 'photo.png',
 	content_type: 'image/png',
-	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png',
-	proxy_url: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png',
+	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png?ex=1',
+	proxy_url: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png?ex=2#frag',
 };
 
 const DURABLE = {
@@ -58,7 +58,7 @@ describe(createConfessionSubmission, () => {
 		expect(foreign).toBe(1n);
 	});
 
-	test('saves the uploaded attachment', async ({ tx, channel }) => {
+	test('saves the uploaded attachment without URL signatures or fragments', async ({ tx, channel }) => {
 		expect.assertions(1);
 		const submission = createSubmission(channel);
 		const { internalId } = await createConfessionSubmission(tx, {
@@ -72,8 +72,8 @@ describe(createConfessionSubmission, () => {
 				position: 0,
 				filename: ATTACHMENT.filename,
 				contentType: ATTACHMENT.content_type,
-				url: ATTACHMENT.url,
-				proxyUrl: ATTACHMENT.proxy_url,
+				url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png',
+				proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png',
 			},
 		]);
 	});

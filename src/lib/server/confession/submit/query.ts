@@ -249,8 +249,8 @@ async function insertAttachmentData(
 			position: 0,
 			filename: ephemeralAttachment.filename,
 			contentType: ephemeralAttachment.content_type,
-			url: ephemeralAttachment.url,
-			proxyUrl: ephemeralAttachment.proxy_url,
+			url: normalizeDiscordAttachmentUrl(ephemeralAttachment.url),
+			proxyUrl: normalizeDiscordAttachmentUrl(ephemeralAttachment.proxy_url),
 		});
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);

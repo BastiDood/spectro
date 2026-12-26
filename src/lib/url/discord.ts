@@ -57,10 +57,11 @@ function validateAttachmentNamespace(namespace: string) {
 	}
 }
 
-/** Removes search query parameters from a Discord attachment URL. */
-export function normalizeDiscordAttachmentUrl(url: string) {
-	const normalizedUrl = new URL(url);
+/** Removes query parameters and fragments from a Discord attachment URL. */
+export function normalizeDiscordAttachmentUrl(url: string | URL) {
+	const normalizedUrl = typeof url === 'string' ? new URL(url) : url;
 	normalizedUrl.search = '';
+	normalizedUrl.hash = '';
 
 	return normalizedUrl.toString();
 }
