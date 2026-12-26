@@ -14,3 +14,10 @@ test('escapes Discord mentions and timestamps alongside Markdown', () => {
 		'\\*\\*News\\*\\* \\<@123\\> \\<t:123:R\\>',
 	);
 });
+
+test('escapes each masked link in a label', () => {
+	expect.assertions(1);
+	expect(escapeMetadata('[a](https://a.org) [b](https://b.org)')).toBe(
+		'\\[a](https://a.org) \\[b](https://b.org)',
+	);
+});

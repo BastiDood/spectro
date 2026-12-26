@@ -7,6 +7,6 @@ export function escapeMetadata(value: string) {
 		heading: true,
 		bulletedList: true,
 		numberedList: true,
-		maskedLink: true,
-	}).replaceAll(/[<>]/gu, '\\$&');
+		maskedLink: false,
+	}).replaceAll(/[<>[]/gu, '\\$&');
 }
