@@ -26,7 +26,7 @@ const CONFESSION = {
 	confessionId: '42',
 	content:
 		'**hello**\n\n> quoted text\n||spoiler|| <@700> <@!701> <@&702> <#703> <@$704> @here @everyone <t:123:R> @someone',
-	createdAt: '2026-05-15T00:00:00.000Z',
+	publishedAt: '2026-05-15T00:00:00.000Z',
 	parentMessageId: null,
 	channel: { label: 'Confession', color: null },
 	attachments: [],
@@ -34,6 +34,7 @@ const CONFESSION = {
 
 const LOG_CONFESSION = {
 	...CONFESSION,
+	createdAt: CONFESSION.publishedAt,
 	channelId: '100',
 	publishChannelId: '100',
 	authorId: '400',
@@ -331,17 +332,29 @@ describe(createLogPayload, () => {
 	});
 
 	test.for([
-		{ type: 'verdict-approved', status: 'Approved', color: 0x2d_7d_46 },
-		{ type: 'verdict-deleted', status: 'Deleted', color: 0xed_42_45 },
+		{
+			type: 'verdict-approved',
+			status: 'Approved',
+			color: 0x2d_7d_46,
+			parent: '101',
+			source: '100',
+		},
+		{
+			type: 'verdict-deleted',
+			status: 'Deleted',
+			color: 0xed_42_45,
+			parent: '600',
+			source: '101',
+		},
 	] as const)(
 		'updates a $type review without dropping attachments',
-		({ type, status, color }) => {
+		({ type, status, color, parent, source }) => {
 			expect.assertions(1);
 			const payload = createLogPayload(
 				{
 					...LOG_CONFESSION,
 					publishChannelId: '101',
-					parentMessageId: '600',
+					parentMessageId: parent,
 					thread: { title: 'An anonymous thread', threadId: '101' },
 					attachments: [PHOTO, NOTES],
 				},
@@ -368,7 +381,7 @@ describe(createLogPayload, () => {
 										components: [
 											{
 												type: COMPONENT_TEXT_DISPLAY,
-												content: `- **Author:** ||<@400>||\n- **Channel:** <#101>\n- **Submitted:** <t:1778803200:R>\n- **${status}:** <t:1778806800:R> by <@8>\n- **Quote:** https://discord.com/channels/200/100/600`,
+												content: `- **Author:** ||<@400>||\n- **Channel:** <#101>\n- **Submitted:** <t:1778803200:R>\n- **${status}:** <t:1778806800:R> by <@8>\n- **Quote:** https://discord.com/channels/200/${source}/${parent}`,
 											},
 										],
 									},

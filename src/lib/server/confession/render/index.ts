@@ -74,40 +74,35 @@ export type LogPayloadMode =
 	| VerdictApprovedLogPayload
 	| VerdictDeletedLogPayload;
 
-export interface ConfessionPayloadInput<
-	T extends SerializedAttachment = SerializedDurableAttachment,
-> {
+interface PayloadInput<T extends SerializedAttachment = SerializedDurableAttachment> {
 	confessionId: string;
 	content: string;
-	createdAt: string;
 	parentMessageId: string | null;
 	channel: { label: string; color: string | null };
 	attachments: T[];
 }
 
+export interface ConfessionPayloadInput extends PayloadInput {
+	publishedAt: string;
+}
+
 export interface LogPayloadInput<
 	T extends SerializedAttachment = SerializedDurableAttachment,
-> extends ConfessionPayloadInput<T> {
+> extends PayloadInput<T> {
+	createdAt: string;
 	channelId: string;
 	publishChannelId: string;
 	authorId: string;
-	channel: ConfessionPayloadInput['channel'] & { guildId: string };
+	channel: PayloadInput['channel'] & { guildId: string };
 	thread: SerializedThread | null;
 }
 
-export function createConfessionPayload({
-	channel,
-	confessionId,
-	content,
-	createdAt,
-	parentMessageId,
-	attachments,
-}: ConfessionPayloadInput) {
+export function createConfessionPayload(input: ConfessionPayloadInput) {
+	const { channel, content, publishedAt, parentMessageId, attachments } = input;
 	const components: ContainerChildComponent[] = [
 		confessionHeader(
-			channel.label,
-			confessionId,
-			`-# Admins can see who submitted this confession (published ${timestamp(new Date(createdAt))}).`,
+			input,
+			`-# Admins can see who submitted this confession (published ${timestamp(new Date(publishedAt))}).`,
 		),
 		text(content),
 	];
@@ -146,7 +141,6 @@ export function createLogPayload(
 		parentMessageId,
 		channel,
 		createdAt,
-		confessionId,
 		content,
 		attachments,
 	} = input;
@@ -166,13 +160,15 @@ export function createLogPayload(
 	}
 
 	if (parentMessageId !== null) {
+		// A thread started from a message shares its ID with that message.
+		const sourceChannelId = thread?.threadId === parentMessageId ? channelId : publishChannelId;
 		metadata.push(
-			`- **Quote:** https://discord.com/channels/${channel.guildId}/${channelId}/${parentMessageId}`,
+			`- **Quote:** https://discord.com/channels/${channel.guildId}/${sourceChannelId}/${parentMessageId}`,
 		);
 	}
 
 	const components: ContainerChildComponent[] = [
-		confessionHeader(channel.label, confessionId, metadata.join('\n')),
+		confessionHeader(input, metadata.join('\n')),
 		text(content),
 	];
 	appendAttachments(components, attachments, delivery);
@@ -248,8 +244,7 @@ function timestamp(date: Date) {
 }
 
 function confessionHeader(
-	label: string,
-	confessionId: string,
+	{ channel: { label }, confessionId }: Pick<PayloadInput, 'channel' | 'confessionId'>,
 	metadata: string,
 ): ContainerChildComponent {
 	return {

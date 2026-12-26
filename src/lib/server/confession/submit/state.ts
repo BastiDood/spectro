@@ -172,7 +172,7 @@ export function createPublicConfession(
 		confessionId,
 		publishChannelId,
 		content,
-		createdAt,
+		publishedAt: createdAt,
 		parentMessageId,
 		channel: { label: channel.label, color: channel.color },
 		attachments,

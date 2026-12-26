@@ -159,6 +159,7 @@ describe(describeFailedResend, () => {
 			authorId: '200',
 			content: 'hello world',
 			createdAt: '2026-05-15T00:00:00.000Z',
+			publishedAt: '2026-05-15T01:00:00.000Z',
 			parentMessageId: null,
 			channel: { guildId: '300', label: 'Confession', color: null, logChannelId: '400' },
 			thread: null,

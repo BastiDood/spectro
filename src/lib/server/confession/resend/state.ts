@@ -16,6 +16,7 @@ export interface SerializedConfessionForResend {
 	authorId: string;
 	content: string;
 	createdAt: string;
+	publishedAt: string;
 	parentMessageId: string | null;
 	channel: {
 		guildId: string;
@@ -83,6 +84,7 @@ export function createResendConfessionState(
 		authorId: confession.authorId.toString(),
 		content: confession.content,
 		createdAt: confession.createdAt.toISOString(),
+		publishedAt: confession.approvedAt.toISOString(),
 		parentMessageId: confession.parentMessageId?.toString() ?? null,
 		channel: {
 			guildId: channel.guildId.toString(),

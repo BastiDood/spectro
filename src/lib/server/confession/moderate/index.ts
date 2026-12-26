@@ -222,7 +222,7 @@ export const processConfessionVerdict = inngest.createFunction(
 										eventName:
 											'spectro.inngest.confession_verdict.discord_message.exception',
 									},
-									confession,
+									{ ...confession, publishedAt: timestamp.toISOString() },
 									`${event.id}:approval`,
 									forwardUploads(sources),
 								),
