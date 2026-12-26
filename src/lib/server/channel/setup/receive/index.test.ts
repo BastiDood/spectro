@@ -1,5 +1,3 @@
-import { AssertionError } from 'node:assert/strict';
-
 import { parse } from 'valibot';
 import { expect, test } from 'vitest';
 
@@ -50,8 +48,10 @@ test.for([
 
 	expect(() =>
 		parseSetupSubmission(data.custom_id, fields, { '200': { type: CHANNEL_GUILD_VOICE } }),
-	).toThrow(AssertionError);
-	expect(() => parseSetupSubmission(data.custom_id, fields, {})).toThrow(AssertionError);
+	).toThrow(expect.objectContaining({ code: 'ERR_ASSERTION' }));
+	expect(() => parseSetupSubmission(data.custom_id, fields, {})).toThrow(
+		expect.objectContaining({ code: 'ERR_ASSERTION' }),
+	);
 	expect(
 		parseSetupSubmission(data.custom_id, fields, { '200': { type: CHANNEL_GUILD_TEXT } }),
 	).toStrictEqual({

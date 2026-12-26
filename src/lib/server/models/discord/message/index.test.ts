@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { expect, test } from 'vitest';
+import { assert, expect, test } from 'vitest';
 
 import { parseDiscordMessage } from './index.ts';
 
@@ -18,23 +18,21 @@ test('reads a moderator log file with an unknown content type', () => {
 	expect(parsed).toStrictEqual(components);
 });
 
-test.for(['url', 'proxy_url', 'attachment_id'])(
-	'reports a null `%s` by field path',
-	field => {
-		expect.assertions(1);
-		const file = {
-			url: 'https://cdn.discordapp.com/attachments/100/200/drawing.pdn',
-			[field]: null,
-		};
-		expect(() =>
-			parseDiscordMessage({ ...LOG, components: [{ components: [{ file }] }] }),
-		).toThrow(
-			expect.objectContaining({
-				message: expect.stringContaining(
-					`components.0.components.0.file.${field}`,
-				) as unknown,
-				cause: expect.any(v.ValiError) as unknown,
-			}),
-		);
-	},
-);
+test.for(['url', 'proxy_url', 'attachment_id'])('reports a null `%s` by field path', field => {
+	expect.assertions(2);
+	const file = {
+		url: 'https://cdn.discordapp.com/attachments/100/200/drawing.pdn',
+		[field]: null,
+	};
+
+	let failure: unknown;
+	try {
+		parseDiscordMessage({ ...LOG, components: [{ components: [{ file }] }] });
+	} catch (error) {
+		failure = error;
+	}
+
+	assert.instanceOf(failure, TypeError);
+	expect(failure.message).toContain(`components.0.components.0.file.${field}`);
+	expect(failure.cause).toBeInstanceOf(v.ValiError);
+});

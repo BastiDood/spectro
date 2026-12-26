@@ -1,5 +1,3 @@
-import { AssertionError } from 'node:assert/strict';
-
 import { describe, expect, test } from 'vitest';
 
 import { combineMasks } from '#lib/bits.ts';
@@ -69,10 +67,12 @@ describe(parseModalFields, () => {
 
 	test('rejects missing and extra components', () => {
 		expect.assertions(2);
-		expect(() => parseModalFields('message', [CONTENT])).toThrow(AssertionError);
+		expect(() => parseModalFields('message', [CONTENT])).toThrow(
+			expect.objectContaining({ code: 'ERR_ASSERTION' }),
+		);
 		expect(() =>
 			parseModalFields('message', [CONTENT, UPLOAD, DISCLAIMER, DISCLAIMER]),
-		).toThrow(AssertionError);
+		).toThrow(expect.objectContaining({ code: 'ERR_ASSERTION' }));
 	});
 });
 
@@ -290,7 +290,7 @@ describe(createSubmission, () => {
 				fields,
 				current: { channelId: '501', threadTitle: 'Title' },
 			}),
-		).toThrow(AssertionError);
+		).toThrow(expect.objectContaining({ code: 'ERR_ASSERTION' }));
 		expect(() =>
 			createSubmission({
 				author,
@@ -298,7 +298,7 @@ describe(createSubmission, () => {
 				fields,
 				current: { channelId: '500', threadTitle: null },
 			}),
-		).toThrow(AssertionError);
+		).toThrow(expect.objectContaining({ code: 'ERR_ASSERTION' }));
 	});
 
 	test('submits new threads', () => {
@@ -349,6 +349,6 @@ describe(createSubmission, () => {
 				fields: { ...fields, threadTitle },
 				current: channel,
 			}),
-		).toThrow(AssertionError);
+		).toThrow(expect.objectContaining({ code: 'ERR_ASSERTION' }));
 	});
 });

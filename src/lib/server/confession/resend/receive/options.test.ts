@@ -1,5 +1,3 @@
-import { AssertionError } from 'node:assert/strict';
-
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -19,7 +17,9 @@ describe(parseConfessionId, () => {
 
 	test('rejects a missing option', () => {
 		expect.assertions(1);
-		expect(() => parseConfessionId([])).toThrow(AssertionError);
+		expect(() => parseConfessionId([])).toThrow(
+			expect.objectContaining({ code: 'ERR_ASSERTION' }),
+		);
 	});
 
 	test.for([
@@ -39,7 +39,12 @@ describe(parseConfessionId, () => {
 	])('rejects $scenario', ({ options, actual, expected }) => {
 		expect.assertions(1);
 		expect(() => parseConfessionId([...options])).toThrow(
-			new AssertionError({ actual, expected, operator: 'strictEqual' }),
+			expect.objectContaining({
+				code: 'ERR_ASSERTION',
+				actual,
+				expected,
+				operator: 'strictEqual',
+			}),
 		);
 	});
 });
