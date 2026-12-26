@@ -1,4 +1,4 @@
-import { formatModalId, type ConfessionModal } from '#lib/server/interactions/modal-id.ts';
+import { formatModalId, type ConfessionModal } from '#lib/server/confession/submit/modal-id.ts';
 import { RESPONSE_MODAL } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseModal } from '#lib/server/models/discord/interaction-response/modal/index.ts';
 import {

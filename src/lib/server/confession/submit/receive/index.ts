@@ -1,7 +1,7 @@
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { ConfessionSubmitEvent } from '#lib/server/confession/submit/event.ts';
 import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
-import { parseModalId } from '#lib/server/interactions/modal-id.ts';
+import { parseModalId } from '#lib/server/confession/submit/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
 	RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
@@ -19,7 +19,7 @@ import {
 	findPermissionRefusal,
 	parseModalFields,
 	resolveRequestedAttachment,
-} from './submission.ts';
+} from './fields.ts';
 
 const SERVICE_NAME = 'webhook.interaction.confess-submit';
 const tracer = Tracer.byName(SERVICE_NAME);

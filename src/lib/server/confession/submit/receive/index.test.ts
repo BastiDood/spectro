@@ -9,7 +9,7 @@ import {
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { SEND_MESSAGES } from '#lib/server/models/discord/permission.ts';
 
-import { handleModalSubmit } from './submit.ts';
+import { handleModalSubmit } from './index.ts';
 
 describe(handleModalSubmit, () => {
 	test.for([

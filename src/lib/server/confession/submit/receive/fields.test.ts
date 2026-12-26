@@ -24,7 +24,7 @@ import {
 	findPermissionRefusal,
 	parseModalFields,
 	resolveRequestedAttachment,
-} from './submission.ts';
+} from './fields.ts';
 
 const TITLE = {
 	type: COMPONENT_LABEL,

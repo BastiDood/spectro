@@ -5,7 +5,7 @@ import { parse } from 'valibot';
 
 import { handleApproval } from '#lib/server/confession/moderate/receive/index.ts';
 import { handleConfess } from '#lib/server/confession/submit/open/confess.ts';
-import { handleModalSubmit } from '#lib/server/interactions/confess/submit.ts';
+import { handleModalSubmit } from '#lib/server/confession/submit/receive/index.ts';
 import {
 	recoverUnsupportedChannel,
 	resolveConfessionChannelId,

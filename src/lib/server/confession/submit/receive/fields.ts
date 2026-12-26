@@ -8,7 +8,7 @@ import type {
 	RequestedAttachmentData,
 } from '#lib/server/confession/submit/event.ts';
 import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
-import type { ModalState } from '#lib/server/interactions/modal-id.ts';
+import type { ModalState } from '#lib/server/confession/submit/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
 	COMPONENT_FILE_UPLOAD,
