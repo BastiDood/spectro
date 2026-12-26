@@ -1,6 +1,5 @@
 import { ok, strictEqual } from 'node:assert/strict';
 
-import { parseConfessionSubmitMode } from '#lib/server/confession/submit/event.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
@@ -99,5 +98,19 @@ export function parseModalId(customId: string): ModalState {
 			};
 		case null:
 			return UnknownModalModeError.throwNew(mode);
+	}
+}
+
+export type ConfessionSubmitMode = 'message' | 'new-thread' | 'new-thread-reply';
+
+/** Narrows a raw mode string to a known {@linkcode ConfessionSubmitMode}, or `null` if it is not one. */
+function parseConfessionSubmitMode(mode: string) {
+	switch (mode) {
+		case 'message':
+		case 'new-thread':
+		case 'new-thread-reply':
+			return mode;
+		default:
+			return null;
 	}
 }

@@ -4,11 +4,10 @@ import { hasAllFlags } from '#lib/bits.ts';
 import { assertDefined, assertOptional } from '#lib/server/assert.ts';
 import type {
 	ConfessionSubmitEventData,
-	ConfessionSubmitMode,
 	RequestedAttachmentData,
 } from '#lib/server/confession/submit/event.ts';
 import type { ModalChannelContext } from '#lib/server/channel/destination.ts';
-import type { ModalState } from '#lib/server/confession/submit/modal-id.ts';
+import type { ConfessionSubmitMode, ModalState } from '#lib/server/confession/submit/modal-id.ts';
 import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import {
 	COMPONENT_FILE_UPLOAD,

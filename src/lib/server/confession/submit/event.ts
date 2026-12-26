@@ -10,20 +10,6 @@ const RequestedAttachmentData = object({
 	proxyUrl: string(),
 });
 
-export type ConfessionSubmitMode = 'message' | 'new-thread' | 'new-thread-reply';
-
-/** Narrows a raw mode string to a known {@linkcode ConfessionSubmitMode}, or `null` if it is not one. */
-export function parseConfessionSubmitMode(mode: string) {
-	switch (mode) {
-		case 'message':
-		case 'new-thread':
-		case 'new-thread-reply':
-			return mode;
-		default:
-			return null;
-	}
-}
-
 const COMMON_ENTRIES = {
 	applicationId: string(),
 	interactionToken: string(),
