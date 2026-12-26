@@ -4,6 +4,7 @@
 	import type { Snippet } from 'svelte';
 
 	let isSidebarHidden = $state(true);
+
 	function toggleSidebar() {
 		isSidebarHidden = !isSidebarHidden;
 	}

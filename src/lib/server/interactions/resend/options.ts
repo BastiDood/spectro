@@ -10,5 +10,6 @@ export function parseConfessionId([
 	strictEqual(options.length, 0);
 	strictEqual(option?.type, OPTION_INTEGER);
 	strictEqual(option.name, 'confession');
+
 	return BigInt(option.value);
 }

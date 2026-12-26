@@ -34,6 +34,7 @@ export async function recoverVerdictFailure<T>(apply: () => Promise<T>) {
 			'spectro.inngest.confession_verdict.failure_recovered.exception',
 			{ error },
 		);
+
 		return error.message;
 	}
 }
@@ -42,11 +43,13 @@ export async function recoverVerdictFailure<T>(apply: () => Promise<T>) {
 export async function prepareApproval(db: Database, internalId: bigint, timestamp: Date) {
 	return await tracer.asyncSpan('prepare-approval', async span => {
 		span.setAttribute('spectro.confession.internal.id', internalId.toString());
+
 		const confession = await db.transaction(
 			async tx => await loadVerdictConfession(tx, internalId),
 			{ isolationLevel: 'read committed' },
 		);
 		assertVerdictAllowed(confession, 'approve', timestamp);
+
 		return planThread(confession);
 	});
 }
@@ -99,6 +102,7 @@ export async function submitConfessionVerdict(
 									confession.confessionId.toString(),
 								);
 							}
+
 							await saveDiscordThread(tx, internalId, createdThreadId);
 						}
 
@@ -121,6 +125,7 @@ export async function submitConfessionVerdict(
 								},
 							},
 						);
+
 						return null;
 					}
 					case 'delete': {
@@ -142,6 +147,7 @@ export async function submitConfessionVerdict(
 								},
 							},
 						);
+
 						return serializeDeletedLogConfession(confession, timestamp);
 					}
 				}

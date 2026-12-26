@@ -30,6 +30,7 @@ const test = base.extend<SignedRequestFixtures>({
 		// eslint-disable-next-line no-empty-pattern -- Vitest requires a destructured first parameter.
 		async ({}, use) => {
 			const signature = await signAsync(Buffer.from(TIMESTAMP + BODY), SECRET_KEY);
+
 			await use(Buffer.from(signature).toString('hex'));
 		},
 		{ scope: 'file' },
@@ -48,6 +49,7 @@ const test = base.extend<SignedRequestFixtures>({
 describe(verifyWebhookRequest, () => {
 	test('returns the signed payload and its time', async ({ publicKey, headers }) => {
 		expect.assertions(1);
+
 		await expect(verify(publicKey, createRequest(headers, BODY))).resolves.toStrictEqual({
 			timestamp: new Date(1_760_000_000_000),
 			payload: { type: 1 },
@@ -59,6 +61,7 @@ describe(verifyWebhookRequest, () => {
 		async (name, { publicKey, headers }) => {
 			expect.assertions(1);
 			headers.delete(name);
+
 			await expect(verify(publicKey, createRequest(headers, BODY))).rejects.toMatchObject({
 				status: 400,
 			});
@@ -68,6 +71,7 @@ describe(verifyWebhookRequest, () => {
 	test('rejects another content type', async ({ publicKey, headers }) => {
 		expect.assertions(1);
 		headers.set('Content-Type', 'text/plain');
+
 		await expect(verify(publicKey, createRequest(headers, BODY))).rejects.toMatchObject({
 			status: 400,
 		});
@@ -75,6 +79,7 @@ describe(verifyWebhookRequest, () => {
 
 	test('rejects a body that Discord did not sign', async ({ publicKey, headers }) => {
 		expect.assertions(1);
+
 		await expect(verify(publicKey, createRequest(headers, '{"type":2}'))).rejects.toMatchObject(
 			{ status: 401 },
 		);

@@ -56,10 +56,12 @@ export const test = base.extend<DatabaseFixtures>({
 	},
 	async channel({ tx }, use) {
 		await tx.insert(schema.guild).values({ id: 100n, createdAt: new Date() });
+
 		const channels = await tx
 			.insert(schema.channel)
 			.values({ id: 300n, guildId: 100n, logChannelId: 200n })
 			.returning();
+
 		await use(assertSingle(channels));
 	},
 });

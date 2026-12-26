@@ -26,6 +26,7 @@ export async function disableConfessionChannel(db: Interface, channelId: bigint,
 			.where(eq(schema.channel.id, channelId));
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
+
 		switch (rowCount) {
 			case 0:
 				span.setAttribute('spectro.confession_channel.disabled', false);
@@ -33,9 +34,11 @@ export async function disableConfessionChannel(db: Interface, channelId: bigint,
 					'Confession channel was not found for disable',
 					'spectro.database.confession_channel_disable_missing',
 				);
+
 				return false;
 			case 1:
 				span.setAttribute('spectro.confession_channel.disabled', true);
+
 				return true;
 			default:
 				return UnexpectedRowCountDatabaseError.throwNew(rowCount);

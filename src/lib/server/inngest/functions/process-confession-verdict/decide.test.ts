@@ -20,6 +20,7 @@ describe(findVerdictRefusal, () => {
 	test('refuses to approve but not to delete a confession without its attachment', () => {
 		expect.assertions(2);
 		const confession = { ...PENDING, isAttachmentMissing: true };
+
 		expect(findVerdictRefusal(confession, 'approve', DECIDED_AT)).toStrictEqual({
 			type: 'attachment-missing',
 		});
@@ -30,6 +31,7 @@ describe(findVerdictRefusal, () => {
 		expect.assertions(2);
 		const disabledNow = { ...PENDING, channel: { disabledAt: DECIDED_AT } };
 		const disabledLater = { ...PENDING, channel: { disabledAt: LATER } };
+
 		expect(findVerdictRefusal(disabledNow, 'approve', DECIDED_AT)).toStrictEqual({
 			type: 'channel-disabled',
 			disabledAt: DECIDED_AT,
@@ -40,6 +42,7 @@ describe(findVerdictRefusal, () => {
 	test.for(['approve', 'delete'] as const)('refuses to %s an approved confession', verdict => {
 		expect.assertions(1);
 		const confession = { ...PENDING, approvedAt: EARLIER };
+
 		expect(findVerdictRefusal(confession, verdict, DECIDED_AT)).toStrictEqual({
 			type: 'already-approved',
 			approvedAt: EARLIER,

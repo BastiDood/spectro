@@ -21,6 +21,7 @@ describe(handleHelp, () => {
 		const { allowed_mentions, flags } = handleHelp(ORIGIN, [
 			{ type: OPTION_BOOLEAN, name: 'public', value: true },
 		]);
+
 		expect(flags).toBe(SILENT_COMPONENTS);
 		expect(allowed_mentions).toStrictEqual({ parse: [], replied_user: false });
 	});
@@ -32,6 +33,7 @@ describe(handleHelp, () => {
 		} = handleHelp(ORIGIN, []);
 		const panel = page?.components.find(({ type }) => type === COMPONENT_COLLAPSIBLE);
 		const topics = panel?.type === COMPONENT_COLLAPSIBLE ? panel.items : [];
+
 		expect(topics.map(({ label }) => label)).toStrictEqual([
 			'Post or Reply',
 			'Start a Public Thread',
@@ -39,6 +41,7 @@ describe(handleHelp, () => {
 			'Resend a Confession',
 			'Help and Project Info',
 		]);
+
 		const copy = topics.flatMap(({ components }) => components.map(({ content }) => content));
 		expect(copy.filter(line => line.startsWith('> '))).toHaveLength(topics.length);
 		expect(copy.join('\n').match(/\/\w+/gu)).toStrictEqual([

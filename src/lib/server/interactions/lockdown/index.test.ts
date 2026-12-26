@@ -8,6 +8,7 @@ import { handleLockdown } from './index.ts';
 describe(handleLockdown, () => {
 	test('rejects a member who can only manage messages', async () => {
 		expect.assertions(1);
+
 		await expect(
 			handleLockdown({
 				timestamp: new Date('2026-05-15T00:00:00.000Z'),

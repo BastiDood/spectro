@@ -9,6 +9,7 @@ describe(resetLogChannel, () => {
 	test('resets only the given channel', async ({ tx, channel }) => {
 		expect.assertions(2);
 		const other = { ...channel, id: 301n };
+
 		await tx.insert(channelTable).values(other);
 		await expect(resetLogChannel(tx, channel.id)).resolves.toBe(true);
 		await expect(
@@ -18,6 +19,7 @@ describe(resetLogChannel, () => {
 
 	test('reports a channel that was never set up', async ({ tx }) => {
 		expect.assertions(1);
+
 		await expect(resetLogChannel(tx, 300n)).resolves.toBe(false);
 	});
 });

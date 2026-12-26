@@ -9,6 +9,7 @@ describe(recoverVerdictFailure, () => {
 	test('explains a refused verdict to the moderator', async () => {
 		expect.assertions(1);
 		const refusal = new AlreadyApprovedApprovalError(DECIDED_AT);
+
 		await expect(
 			recoverVerdictFailure(() => {
 				throw refusal;
@@ -19,6 +20,7 @@ describe(recoverVerdictFailure, () => {
 	test('does not hide other failures', async () => {
 		expect.assertions(1);
 		const failure = new Error('connection lost');
+
 		await expect(
 			recoverVerdictFailure(() => {
 				throw failure;

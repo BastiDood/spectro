@@ -32,6 +32,7 @@ export async function saveDiscordThread(
 			.where(eq(confessionThread.confessionInternalId, confessionInternalId));
 		ok(rowCount !== null);
 		span.setAttribute('spectro.database.affected_row_count', rowCount);
+
 		switch (rowCount) {
 			case 1:
 				return;

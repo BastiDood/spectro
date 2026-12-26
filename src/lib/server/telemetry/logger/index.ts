@@ -79,6 +79,7 @@ export class Logger {
 				logRecord.attributes[ATTR_EXCEPTION_STACKTRACE] = stack;
 			}
 		}
+
 		return logRecord;
 	}
 }

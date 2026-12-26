@@ -92,7 +92,6 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-
 							return handleConfess(
 								resolveConfessionDestination(interaction.channel),
 								interaction.member.user.id,
@@ -102,7 +101,6 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-
 							return handleThread(
 								resolveConfessionDestination(interaction.channel),
 								interaction.member.user.id,
@@ -118,7 +116,6 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-
 							return handleSetup({
 								moderatorId: interaction.member.user.id,
 								guildId: interaction.guild_id,
@@ -130,7 +127,6 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-
 							return await handleLockdown({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -144,7 +140,6 @@ async function handleInteraction(
 							ok(typeof interaction.channel !== 'undefined');
 							ok(typeof interaction.member?.user?.id !== 'undefined');
 							ok(typeof interaction.member.permissions !== 'undefined');
-
 							return await handleResend({
 								timestamp,
 								applicationId: interaction.application_id,
@@ -176,7 +171,6 @@ async function handleInteraction(
 								const message =
 									interaction.data.resolved.messages[interaction.data.target_id];
 								ok(typeof message !== 'undefined');
-
 								return handleReplyModal({
 									destination: resolveConfessionDestination(interaction.channel),
 									currentChannelId: interaction.channel.id,
@@ -193,7 +187,6 @@ async function handleInteraction(
 								const message =
 									interaction.data.resolved.messages[interaction.data.target_id];
 								ok(typeof message !== 'undefined');
-
 								return handleThreadReplyModal({
 									destination: resolveConfessionDestination(interaction.channel),
 									currentChannelId: interaction.channel.id,
@@ -217,7 +210,6 @@ async function handleInteraction(
 			ok(typeof interaction.member?.user !== 'undefined');
 			ok(typeof interaction.member.permissions !== 'undefined');
 			strictEqual(interaction.data.component_type, COMPONENT_BUTTON);
-
 			return await handleApproval({
 				timestamp,
 				applicationId: interaction.application_id,

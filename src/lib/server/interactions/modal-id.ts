@@ -73,6 +73,7 @@ export function parseModalId(customId: string): ModalState {
 	strictEqual(rest.length, 0);
 	ok(typeof mode !== 'undefined');
 	ok(typeof channelId !== 'undefined');
+
 	const submitMode = parseConfessionSubmitMode(mode);
 	switch (submitMode) {
 		case 'message':

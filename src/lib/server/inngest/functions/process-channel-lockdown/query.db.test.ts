@@ -11,6 +11,7 @@ describe(disableConfessionChannel, () => {
 	test('disables only the given channel', async ({ tx, channel }) => {
 		expect.assertions(2);
 		const other = { ...channel, id: 301n };
+
 		await tx.insert(channelTable).values(other);
 		await expect(disableConfessionChannel(tx, channel.id, DISABLED_AT)).resolves.toBe(true);
 		await expect(
@@ -20,6 +21,7 @@ describe(disableConfessionChannel, () => {
 
 	test('reports a channel that was never set up', async ({ tx }) => {
 		expect.assertions(1);
+
 		await expect(disableConfessionChannel(tx, 300n, DISABLED_AT)).resolves.toBe(false);
 	});
 });

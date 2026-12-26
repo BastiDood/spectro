@@ -41,6 +41,7 @@ export function parseApprovalId(customId: string) {
 	strictEqual(rest.length, 0);
 	if (typeof key === 'undefined') MalformedCustomIdFormatError.throwNew(customId);
 	if (typeof internalId === 'undefined') MalformedCustomIdFormatError.throwNew(customId);
+
 	return { verdict: parseVerdict(key), internalId };
 }
 

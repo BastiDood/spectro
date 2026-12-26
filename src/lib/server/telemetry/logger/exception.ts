@@ -11,6 +11,7 @@ export function serializeErrorToException(error: ErrorWithCode) {
 	}
 
 	const { name, message, code } = error;
+
 	return causeStack.length === 0
 		? { name, message, code }
 		: { name, message, code, stack: causeStack.join('\n\n') };

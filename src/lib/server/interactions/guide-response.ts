@@ -87,6 +87,7 @@ export function createGuideResponse(
 	} satisfies MessageComponentContainer;
 
 	const flags = combineFlags(IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS);
+
 	return {
 		flags: isPublic ? flags : combineFlags(flags, EPHEMERAL),
 		allowed_mentions: { parse: [], replied_user: false },

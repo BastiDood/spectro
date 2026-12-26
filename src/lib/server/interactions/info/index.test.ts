@@ -21,6 +21,7 @@ describe(handleInfo, () => {
 		const { flags } = handleInfo(ORIGIN, [
 			{ type: OPTION_BOOLEAN, name: 'public', value: true },
 		]);
+
 		expect(flags).toBe(SILENT_COMPONENTS);
 	});
 
@@ -29,6 +30,7 @@ describe(handleInfo, () => {
 		const {
 			components: [page],
 		} = handleInfo(ORIGIN, []);
+
 		expect(page?.components).toContainEqual(
 			expect.objectContaining({
 				type: COMPONENT_ACTION_ROW,

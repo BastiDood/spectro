@@ -87,6 +87,7 @@ describe(serializeErrorToException, () => {
 			stack: 'outer stack',
 			cause,
 		});
+
 		expect(serializeErrorToException(error)).toHaveProperty(
 			'stack',
 			'outer stack\n\nroot stack',
@@ -123,6 +124,7 @@ describe(serializeErrorToException, () => {
 			cause: first,
 		});
 		first.cause = second;
+
 		const error = new CharacterizedError('OuterError', 'Outer failed', {
 			stack: 'outer stack',
 			cause: first,
@@ -162,6 +164,7 @@ describe(serializeErrorToException, () => {
 			stack: 'cause stack',
 		});
 		cause.code = 'CAUSE_CODE';
+
 		const error = new CharacterizedError('OuterError', 'Outer failed', {
 			stack: 'outer stack',
 			cause,

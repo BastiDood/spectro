@@ -6,5 +6,6 @@ import type { InteractionApplicationCommandChatInputOption } from '#lib/server/m
 export function parsePublic(arg?: InteractionApplicationCommandChatInputOption) {
 	if (typeof arg === 'undefined') return false;
 	strictEqual(arg.type, OPTION_BOOLEAN);
+
 	return arg.value;
 }

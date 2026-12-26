@@ -100,6 +100,7 @@ function parseInngestRecord(value: unknown) {
 			'spectro.inngest.log_parse.exception',
 			{ error },
 		);
+
 		return;
 	}
 
@@ -108,5 +109,6 @@ function parseInngestRecord(value: unknown) {
 	for (const [key, attribute] of Object.entries(fields)) {
 		attributes[`spectro.inngest.${key}`] = attribute;
 	}
+
 	return { attributes, error: err };
 }

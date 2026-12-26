@@ -10,11 +10,13 @@ export function hasAllFlags(flags: bigint, mask: bigint) {
 export function combineMasks(...masks: bigint[]) {
 	let combined = 0n;
 	for (const mask of masks) combined |= mask;
+
 	return combined;
 }
 
 export function combineFlags(...flags: number[]) {
 	let combined = 0;
 	for (const flag of flags) combined |= flag;
+
 	return combined;
 }

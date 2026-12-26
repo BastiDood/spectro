@@ -24,6 +24,7 @@ export class Tracer {
 			try {
 				const result = fn(span);
 				span.setStatus({ code: SpanStatusCode.OK });
+
 				return result;
 			} catch (error) {
 				Tracer.#recordErrorSpan(span, error);
@@ -39,6 +40,7 @@ export class Tracer {
 			try {
 				const result = await fn(span);
 				span.setStatus({ code: SpanStatusCode.OK });
+
 				return result;
 			} catch (error) {
 				Tracer.#recordErrorSpan(span, error);
@@ -55,6 +57,7 @@ export class Tracer {
 			span.setAttribute(ATTR_ERROR_TYPE, error.name);
 			spanStatus.message = error.message;
 		}
+
 		span.setStatus(spanStatus);
 	}
 }

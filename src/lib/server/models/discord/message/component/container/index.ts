@@ -16,10 +16,12 @@ type CollapsibleChild =
 	| MessageComponentMediaGallery
 	| MessageComponentSeparator
 	| MessageComponentFile;
+
 interface CollapsibleItem {
 	label: string;
 	components: CollapsibleChild[];
 }
+
 export interface MessageComponentCollapsible {
 	type: typeof COMPONENT_COLLAPSIBLE;
 	items: CollapsibleItem[];

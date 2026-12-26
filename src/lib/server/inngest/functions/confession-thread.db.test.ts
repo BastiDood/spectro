@@ -13,6 +13,7 @@ describe(saveDiscordThread, () => {
 		expect.assertions(1);
 		const first = await insertConfession(tx, channel.id, 1n);
 		const second = await insertConfession(tx, channel.id, 2n);
+
 		await tx.insert(schema.confessionThread).values([
 			{ confessionInternalId: first, title: 'First' },
 			{ confessionInternalId: second, title: 'Second' },
@@ -30,6 +31,7 @@ describe(saveDiscordThread, () => {
 	test('rejects a confession that has no thread', async ({ tx, channel }) => {
 		expect.assertions(1);
 		const internalId = await insertConfession(tx, channel.id, 1n);
+
 		await expect(saveDiscordThread(tx, internalId, 600n)).rejects.toThrow(
 			new UnexpectedRowCountDatabaseError(0),
 		);

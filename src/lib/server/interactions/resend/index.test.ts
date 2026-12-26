@@ -8,6 +8,7 @@ import { handleResend } from './index.ts';
 describe(handleResend, () => {
 	test('rejects a member who can only manage channels', async () => {
 		expect.assertions(1);
+
 		await expect(
 			handleResend({
 				timestamp: new Date('2026-05-15T00:00:00.000Z'),

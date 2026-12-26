@@ -27,6 +27,7 @@ async function init(): Promise<Database> {
 				await pool.end();
 			});
 		});
+
 		return drizzle(pool, { schema });
 	}
 
@@ -43,6 +44,7 @@ async function init(): Promise<Database> {
 				await pool.end();
 			});
 		});
+
 		return drizzle(pool, { schema });
 	}
 

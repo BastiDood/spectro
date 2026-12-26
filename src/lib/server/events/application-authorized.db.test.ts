@@ -11,6 +11,7 @@ const REINSTALLED_AT = new Date('2026-06-15T00:00:00.000Z');
 describe(handleApplicationAuthorized, () => {
 	test('keeps the confession numbers of a server that installs Spectro again', async ({ tx }) => {
 		expect.assertions(2);
+
 		await handleApplicationAuthorized(tx, INSTALLED_AT, '100');
 		await expect(tx.select().from(guild)).resolves.toStrictEqual([
 			{ id: 100n, createdAt: INSTALLED_AT, lastConfessionId: 0n },

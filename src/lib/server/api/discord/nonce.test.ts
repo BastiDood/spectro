@@ -8,6 +8,7 @@ describe(createDiscordNonce, () => {
 	test('repeats the nonce when a message is retried', async () => {
 		expect.assertions(1);
 		const nonce = await createDiscordNonce(`${EVENT_ID}:post`);
+
 		await expect(createDiscordNonce(`${EVENT_ID}:post`)).resolves.toBe(nonce);
 	});
 

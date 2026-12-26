@@ -19,6 +19,7 @@ const REQUEST = {
 describe(handleApproval, () => {
 	test('refuses users who cannot manage messages', async () => {
 		expect.assertions(1);
+
 		await expect(handleApproval(REQUEST)).resolves.toStrictEqual({
 			type: 4,
 			data: {
@@ -32,6 +33,7 @@ describe(handleApproval, () => {
 
 	test('rejects a malformed button before it checks permissions', async () => {
 		expect.assertions(1);
+
 		await expect(handleApproval({ ...REQUEST, customId: 'other:42' })).rejects.toThrow(
 			new MalformedCustomIdFormatError('other'),
 		);

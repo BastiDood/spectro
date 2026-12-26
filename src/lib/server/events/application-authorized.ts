@@ -15,8 +15,10 @@ export async function handleApplicationAuthorized(
 ) {
 	await tracer.asyncSpan('handle-application-authorized', async span => {
 		span.setAttribute('spectro.discord.guild.id', guildId);
+
 		await tracer.asyncSpan('insert-guild', async span => {
 			span.setAttribute('spectro.discord.guild.id', guildId);
+
 			const { rowCount = null } = await db
 				.insert(guild)
 				.values({ id: BigInt(guildId), createdAt })

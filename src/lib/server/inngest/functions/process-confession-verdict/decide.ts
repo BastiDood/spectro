@@ -37,5 +37,6 @@ export function findVerdictRefusal(
 	if (disabledAt !== null && disabledAt <= decidedAt) {
 		return { type: 'channel-disabled', disabledAt };
 	}
+
 	return approvedAt === null ? null : { type: 'already-approved', approvedAt };
 }

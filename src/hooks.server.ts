@@ -6,6 +6,7 @@ const logger = Logger.byName('hooks');
 
 export async function handle({ event, resolve }) {
 	event.tracing.root.setAttribute(ATTR_URL_PATH, event.url.pathname);
+
 	return await resolve(event);
 }
 

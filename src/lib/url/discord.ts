@@ -35,6 +35,7 @@ export function parseDiscordAttachmentCdnUrl(url: string) {
 	}
 
 	const validatedNamespace = validateAttachmentNamespace(namespace);
+
 	return typeof validatedNamespace === 'undefined'
 		? null
 		: {
@@ -60,5 +61,6 @@ function validateAttachmentNamespace(namespace: string) {
 export function normalizeDiscordAttachmentUrl(url: string) {
 	const normalizedUrl = new URL(url);
 	normalizedUrl.search = '';
+
 	return normalizedUrl.toString();
 }

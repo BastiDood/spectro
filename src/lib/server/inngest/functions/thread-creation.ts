@@ -64,6 +64,7 @@ export async function createConfessionThread(
 			attributes: { 'spectro.discord.error.code': error.code },
 			error,
 		});
+
 		return recovery;
 	}
 }

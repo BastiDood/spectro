@@ -35,11 +35,13 @@ export function assertSingle<T>(values: T[]) {
 /** @throws {AssertionError} If `value` is `undefined`. */
 export function assertDefined<T>(value?: T) {
 	if (typeof value === 'undefined') AssertionError.throwNew('value must be defined');
+
 	return value;
 }
 
 /** @throws {AssertionError} If `values` has more than one element. */
 export function assertOptional<T>([value, ...values]: T[]) {
 	if (values.length > 0) AssertionError.throwNew('expected at most one value');
+
 	return value;
 }
