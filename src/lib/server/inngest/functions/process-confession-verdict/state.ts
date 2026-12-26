@@ -1,6 +1,7 @@
 import { NonRetriableError } from 'inngest';
 
 import { AssertionError } from '#lib/server/assert.ts';
+import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
 import type {
 	SerializedAttachment,
 	SerializedThread,
@@ -14,7 +15,6 @@ import {
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 import { findVerdictRefusal, type VerdictRefusal } from './decide.ts';
-import type { ConfessionVerdict } from './schema.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict.state';
 const logger = Logger.byName(SERVICE_NAME);

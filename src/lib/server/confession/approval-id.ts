@@ -1,7 +1,8 @@
 import { strictEqual } from 'node:assert/strict';
 
-import type { ConfessionVerdict } from '#lib/server/inngest/functions/process-confession-verdict/schema.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
+
+import type { ConfessionVerdict } from './verdict.ts';
 
 const SERVICE_NAME = 'webhook.interaction.error';
 const logger = Logger.byName(SERVICE_NAME);

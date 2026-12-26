@@ -1,7 +1,7 @@
 import { eventType } from 'inngest';
 import { object, picklist, string } from 'valibot';
 
-export type ConfessionVerdict = 'approve' | 'delete';
+import { CONFESSION_VERDICTS } from '#lib/server/confession/verdict.ts';
 
 const ConfessionVerdictEventData = object({
 	applicationId: string(),
@@ -9,7 +9,7 @@ const ConfessionVerdictEventData = object({
 	interactionId: string(),
 	internalId: string(),
 	moderatorId: string(),
-	verdict: picklist(['approve', 'delete']),
+	verdict: picklist(CONFESSION_VERDICTS),
 });
 
 export const ConfessionVerdictEvent = eventType('discord/confession.verdict', {
