@@ -1,5 +1,5 @@
-import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
 import type { ConfessionRecord } from '#lib/server/confession/record/index.ts';
+import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
 
 interface MissingAttachmentRefusal {
 	type: 'attachment-missing';

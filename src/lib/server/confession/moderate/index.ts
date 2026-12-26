@@ -1,29 +1,25 @@
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
+import { escapeMetadata } from '#lib/server/channel/label.ts';
+import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
+import { getUndeliverableReason } from '#lib/server/confession/deliver/index.ts';
+import { publishConfession } from '#lib/server/confession/publish/index.ts';
+import { createLogPayload } from '#lib/server/confession/render/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import {
-	createConfessionPayload,
-	createLogPayload,
-} from '#lib/server/inngest/functions/confession-payload.ts';
 import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
-import {
-	deliverMessage,
-	getUndeliverableReason,
-} from '#lib/server/confession/deliver/index.ts';
-import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { prepareApproval, recoverVerdictFailure, submitConfessionVerdict } from './decide.ts';
+import { ConfessionVerdictEvent } from './event.ts';
 import { loadApprovedConfession } from './query.ts';
-import { ConfessionVerdictEvent } from '#lib/server/confession/moderate/event.ts';
 import {
 	describePendingApproval,
 	MissingVerdictDispatchConfessionError,
 	serializeApprovedConfession,
 	type SerializedVerdictConfession,
 } from './state/index.ts';
-import { prepareApproval, recoverVerdictFailure, submitConfessionVerdict } from './decide.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-verdict';
 const logger = Logger.byName(SERVICE_NAME);
@@ -79,6 +75,7 @@ export const processConfessionVerdict = inngest.createFunction(
 							});
 						},
 					);
+
 					return;
 				}
 
@@ -113,6 +110,7 @@ export const processConfessionVerdict = inngest.createFunction(
 								});
 							},
 						);
+
 						return;
 					}
 
@@ -149,6 +147,7 @@ export const processConfessionVerdict = inngest.createFunction(
 						});
 					},
 				);
+
 				return;
 			}
 
@@ -167,19 +166,16 @@ export const processConfessionVerdict = inngest.createFunction(
 								await DiscordClient.editOriginalInteractionResponse(
 									applicationId,
 									interactionToken,
-									createLogPayload(
-										verdictResult,
-										{
-											type: 'verdict-deleted',
-											moderatorId: BigInt(event.data.moderatorId),
-											timestamp: new Date(event.ts),
-										},
-										verdictResult.attachment?.url,
-									),
+									createLogPayload(verdictResult, {
+										type: 'verdict-deleted',
+										moderatorId: BigInt(event.data.moderatorId),
+										timestamp: new Date(event.ts),
+									}),
 								),
 						);
 					},
 				);
+
 				return;
 			}
 
@@ -203,20 +199,19 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.confession.id': confession.confessionId,
 							'spectro.discord.channel.id': confession.publishChannelId,
 						});
-						const delivery = await deliverMessage(
+
+						const delivery = await publishConfession(
+							DiscordClient.ENV,
 							{
 								logger,
 								activity: 'processing confession verdict',
 								eventName:
 									'spectro.inngest.confession_verdict.discord_message.exception',
 							},
-							async () =>
-								await DiscordClient.ENV.createMessage(
-									confession.publishChannelId,
-									createConfessionPayload(confession),
-									`${event.id}:approval`,
-								),
+							confession,
+							`${event.id}:approval`,
 						);
+
 						if (delivery.delivered) {
 							const { id, channel_id, timestamp } = delivery.message;
 							span.setAttributes({
@@ -224,6 +219,7 @@ export const processConfessionVerdict = inngest.createFunction(
 								'spectro.discord.channel.id': channel_id,
 								'spectro.discord.message.timestamp': timestamp,
 							});
+
 							return null;
 						}
 
@@ -233,11 +229,12 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.inngest.confession_verdict.discord_message_failure_recovered.exception',
 							{ attributes: { 'spectro.discord.error.code': code }, error },
 						);
-						return `${confession.channel.label} #${confession.confessionId} has been approved internally, but ${getUndeliverableReason(code, 'confession channel')}.`;
+
+						return `${escapeMetadata(confession.channel.label)} #${confession.confessionId} has been approved internally, but ${getUndeliverableReason(code, 'confession channel')}.`;
 					}),
 			);
 
-			if (result === null) {
+			if (typeof result !== 'string') {
 				await step.run(
 					{
 						id: 'edit-approval-log-after-dispatch',
@@ -250,6 +247,7 @@ export const processConfessionVerdict = inngest.createFunction(
 						});
 					},
 				);
+
 				return;
 			}
 
@@ -338,15 +336,11 @@ async function editApprovalLog(
 			await discord.editOriginalInteractionResponse(
 				applicationId,
 				interactionToken,
-				createLogPayload(
-					confession,
-					{
-						type: 'verdict-approved',
-						moderatorId: BigInt(moderatorId),
-						timestamp: new Date(ts),
-					},
-					confession.attachment?.url,
-				),
+				createLogPayload(confession, {
+					type: 'verdict-approved',
+					moderatorId: BigInt(moderatorId),
+					timestamp: new Date(ts),
+				}),
 			),
 	);
 }

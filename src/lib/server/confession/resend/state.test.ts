@@ -20,7 +20,7 @@ const CONFESSION = {
 		color: null,
 	},
 	thread: null,
-	attachment: null,
+	attachments: [],
 };
 
 const THREAD = { title: 'Requested title', threadId: 600n };
@@ -29,10 +29,11 @@ const ATTACHMENT = {
 	id: 700n,
 	durable: {
 		id: 800n,
+		channelId: 400n,
+		messageId: 401n,
+		url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
 		filename: 'photo.png',
 		contentType: 'image/png',
-		url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
-		proxyUrl: 'https://media.discordapp.net/attachments/400/800/photo.png',
 		height: 20,
 		width: 10,
 	},
@@ -74,10 +75,20 @@ describe(createResendConfessionState, () => {
 				{ confessionId: 42n, permissions: ATTACH_FILES },
 				{
 					...CONFESSION,
-					attachment: ATTACHMENT,
+					attachments: [ATTACHMENT],
 				},
 			),
-		).toMatchObject({ attachment: { id: '800', filename: 'photo.png' } });
+		).toMatchObject({
+			attachments: [
+				{
+					id: '800',
+					filename: 'photo.png',
+					channelId: '400',
+					messageId: '401',
+					url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
+				},
+			],
+		});
 	});
 
 	test.for([
@@ -97,9 +108,9 @@ describe(createResendConfessionState, () => {
 			reason: 'pending thread destination',
 		},
 		{
-			scenario: 'a legacy attachment',
-			confession: { ...CONFESSION, attachment: { ...ATTACHMENT, durable: null } },
-			reason: 'legacy attachment',
+			scenario: 'an attachment without a saved copy',
+			confession: { ...CONFESSION, attachments: [{ ...ATTACHMENT, durable: null }] },
+			reason: 'an attachment is missing',
 		},
 	])('refuses $scenario', ({ confession, reason }) => {
 		expect.assertions(1);
@@ -125,7 +136,7 @@ describe(createResendConfessionState, () => {
 				{ confessionId: 42n, permissions: MANAGE_MESSAGES },
 				{
 					...CONFESSION,
-					attachment: ATTACHMENT,
+					attachments: [ATTACHMENT],
 				},
 			),
 		).toContain('do not have the permission');
@@ -145,8 +156,9 @@ describe(describeFailedResend, () => {
 			parentMessageId: null,
 			channel: { guildId: '300', label: 'Confession', color: null, logChannelId: '400' },
 			thread: null,
-			attachment: null,
+			attachments: [],
 		};
+
 		expect(describeFailedResend(confession, 'the log channel no longer exists')).toBe(
 			'Confession #42 was not resent because the log channel no longer exists.',
 		);

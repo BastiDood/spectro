@@ -1,13 +1,12 @@
 import { hasAllFlags } from '#lib/bits.ts';
-import type {
-	SerializedAttachment,
-	SerializedThread,
-} from '#lib/server/inngest/functions/confession-payload.ts';
+import { escapeMetadata } from '#lib/server/channel/label.ts';
+import type { SerializedDurableAttachment } from '#lib/server/confession/attachment.ts';
 import {
 	type ConfessionRecord,
 	serializeAttachmentRecord,
 	serializeThreadRecord,
 } from '#lib/server/confession/record/index.ts';
+import type { SerializedThread } from '#lib/server/confession/thread.ts';
 import { ATTACH_FILES } from '#lib/server/models/discord/permission.ts';
 
 export interface SerializedConfessionForResend {
@@ -25,7 +24,7 @@ export interface SerializedConfessionForResend {
 		logChannelId: string;
 	};
 	thread: SerializedThread | null;
-	attachment: SerializedAttachment | null;
+	attachments: SerializedDurableAttachment[];
 }
 
 interface ResendRequest {
@@ -60,21 +59,21 @@ export function createResendConfessionState(
 		if (thread.threadId === null) {
 			return `Confession #${confessionId} is associated with a pending thread destination that is not publishable yet.`;
 		}
+
 		publishChannelId = thread.threadId;
 	}
 
-	let attachment: SerializedAttachment | null = null;
-	if (confession.attachment !== null) {
-		const { durable } = confession.attachment;
+	const attachments: SerializedDurableAttachment[] = [];
+	for (const { durable } of confession.attachments) {
 		if (durable === null) {
-			return `Confession #${confessionId} includes a legacy attachment that is no longer available in the Discord CDN, so it cannot be resent.`;
+			return `I can’t resend Confession #${confessionId} because an attachment is missing.`;
 		}
 
 		if (!hasAllFlags(permissions, ATTACH_FILES)) {
 			return 'You do not have the permission to resend confessions with attachments in this channel.';
 		}
 
-		attachment = serializeAttachmentRecord(durable);
+		attachments.push(serializeAttachmentRecord(durable));
 	}
 
 	return {
@@ -92,7 +91,7 @@ export function createResendConfessionState(
 			logChannelId: channel.logChannelId.toString(),
 		},
 		thread,
-		attachment,
+		attachments,
 	};
 }
 
@@ -100,5 +99,5 @@ export function describeFailedResend(
 	{ channel: { label }, confessionId }: SerializedConfessionForResend,
 	reason: string,
 ) {
-	return `${label} #${confessionId} was not resent because ${reason}.`;
+	return `${escapeMetadata(label)} #${confessionId} was not resent because ${reason}.`;
 }

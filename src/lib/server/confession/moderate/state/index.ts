@@ -1,17 +1,16 @@
 import { NonRetriableError } from 'inngest';
 
 import { AssertionError } from '#lib/server/assert.ts';
-import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
-import type {
-	SerializedAttachment,
-	SerializedThread,
-} from '#lib/server/inngest/functions/confession-payload.ts';
+import { escapeMetadata } from '#lib/server/channel/label.ts';
+import type { SerializedDurableAttachment } from '#lib/server/confession/attachment.ts';
 import {
 	type ConfessionRecord,
 	type DurableAttachmentRecord,
 	serializeAttachmentRecord,
 	serializeThreadRecord,
 } from '#lib/server/confession/record/index.ts';
+import type { SerializedThread } from '#lib/server/confession/thread.ts';
+import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 
 import { findVerdictRefusal, type VerdictRefusal } from './policy.ts';
@@ -119,9 +118,7 @@ export class MissingDurableAttachmentApprovalError extends ConfessionVerdictErro
 	override name = 'MissingDurableAttachmentApprovalError';
 
 	constructor() {
-		super(
-			'This legacy confession includes an attachment that is no longer available in the Discord CDN, so it cannot be approved.',
-		);
+		super('This confession cannot be approved because an attachment is missing.');
 	}
 
 	static throwNew(): never {
@@ -135,13 +132,13 @@ export class MissingDurableAttachmentApprovalError extends ConfessionVerdictErro
 	}
 }
 
-export interface ApprovedConfessionRecord extends Omit<ConfessionRecord, 'attachment'> {
-	attachment: DurableAttachmentRecord | null;
+export interface ApprovedConfessionRecord extends Omit<ConfessionRecord, 'attachments'> {
+	attachments: DurableAttachmentRecord[];
 }
 
 /** @throws {ConfessionVerdictError} If the verdict cannot apply. */
 export function assertVerdictAllowed(
-	confession: Pick<ConfessionRecord, 'approvedAt' | 'attachment' | 'channel'>,
+	confession: Pick<ConfessionRecord, 'approvedAt' | 'attachments' | 'channel'>,
 	verdict: ConfessionVerdict,
 	decidedAt: Date,
 ) {
@@ -196,7 +193,7 @@ export function describePendingApproval(
 	{ label, confessionId }: Pick<PlannedThread, 'confessionId' | 'label'>,
 	reason: string,
 ) {
-	return `${label} #${confessionId} is still pending because ${reason}. Please fix this, then approve it again.`;
+	return `${escapeMetadata(label)} #${confessionId} is still pending because ${reason}. Please fix this, then approve it again.`;
 }
 
 export interface SerializedVerdictConfession {
@@ -213,24 +210,26 @@ export interface SerializedVerdictConfession {
 		color: string | null;
 	};
 	thread: SerializedThread | null;
-	attachment: SerializedAttachment | null;
+	attachments: SerializedDurableAttachment[];
 }
 
 /**
- * Only legacy confessions lack a durable copy, and their approval is refused.
- *
  * @throws {AssertionError} If the attachment has no durable copy.
  */
 export function requireDurableAttachment({
-	attachment,
+	attachments,
 	...confession
 }: ConfessionRecord): ApprovedConfessionRecord {
-	if (attachment === null) return { ...confession, attachment };
-	if (attachment.durable !== null) return { ...confession, attachment: attachment.durable };
-
-	AssertionError.throwNew(
-		'invalid approved confession row: confession attachment missing durable copy',
-	);
+	return {
+		...confession,
+		attachments: attachments.map(
+			({ durable }) =>
+				durable ??
+				AssertionError.throwNew(
+					'invalid approved confession row: confession attachment missing durable copy',
+				),
+		),
+	};
 }
 
 /** @throws {UnavailableApprovedThreadDestinationError} If an approved confession still has no Discord thread. */
@@ -239,29 +238,35 @@ export function serializeApprovedConfession(confession: ApprovedConfessionRecord
 	if (thread?.threadId === null) {
 		UnavailableApprovedThreadDestinationError.throwNew(confessionId.toString());
 	}
+
 	return serializeVerdictConfession(confession);
 }
 
-/** The attachment of a legacy confession that has no durable copy, or `null`. */
-export function findLostAttachmentId({ attachment }: Pick<ConfessionRecord, 'attachment'>) {
-	return attachment?.durable === null ? attachment.id : null;
+/** The first attachment without a durable copy, or `null`. */
+export function findLostAttachmentId({ attachments }: Pick<ConfessionRecord, 'attachments'>) {
+	const missing = attachments.find(({ durable }) => durable === null);
+	return missing?.id ?? null;
 }
 
 /** Prepares the log message of a deleted confession. A lost attachment is omitted. */
 export function serializeDeletedLogConfession(
-	{ attachment, ...confession }: ConfessionRecord,
+	{ attachments, ...confession }: ConfessionRecord,
 	deletedAt: Date,
 ) {
 	return serializeVerdictConfession({
 		...confession,
 		createdAt: deletedAt,
-		attachment: attachment?.durable ?? null,
+		attachments: attachments.reduce<DurableAttachmentRecord[]>((result, { durable }) => {
+			if (durable !== null) result.push(durable);
+
+			return result;
+		}, []),
 	});
 }
 
 /** Serializes a confession that publishes to its thread, or to its channel if it has none. */
 function serializeVerdictConfession({
-	attachment,
+	attachments,
 	authorId,
 	channel,
 	channelId,
@@ -273,6 +278,7 @@ function serializeVerdictConfession({
 }: ApprovedConfessionRecord): SerializedVerdictConfession {
 	const serializedChannelId = channelId.toString();
 	const serializedThread = thread === null ? null : serializeThreadRecord(thread);
+
 	return {
 		confessionId: confessionId.toString(),
 		channelId: serializedChannelId,
@@ -287,6 +293,6 @@ function serializeVerdictConfession({
 			color: channel.color,
 		},
 		thread: serializedThread,
-		attachment: attachment === null ? null : serializeAttachmentRecord(attachment),
+		attachments: attachments.map(file => serializeAttachmentRecord(file)),
 	};
 }

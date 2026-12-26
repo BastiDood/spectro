@@ -2,10 +2,10 @@ import { strictEqual } from 'node:assert/strict';
 
 import { eq } from 'drizzle-orm';
 
+import { saveDiscordThread } from '#lib/server/confession/save-thread/index.ts';
 import type { ConfessionVerdict } from '#lib/server/confession/verdict.ts';
 import type { Database } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
-import { saveDiscordThread } from '#lib/server/confession/save-thread/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 

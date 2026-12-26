@@ -1,12 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 
-import { assertOptional } from '#lib/server/assert.ts';
+import { confession, loadConfessionRecord } from '#lib/server/confession/record/index.ts';
 import type { Interface } from '#lib/server/database/models/index.ts';
-import {
-	confession,
-	createConfessionRecord,
-	selectConfession,
-} from '#lib/server/confession/record/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-resend.query';
@@ -19,27 +14,22 @@ export async function loadResendConfession(db: Interface, channelId: bigint, con
 			'spectro.confession.id': confessionId.toString(),
 		});
 
-		const row = assertOptional(
-			await selectConfession(db)
-				.where(
-					and(
-						eq(confession.channelId, channelId),
-						eq(confession.confessionId, confessionId),
-					),
-				)
-				.limit(1),
+		const record = await loadConfessionRecord(
+			db,
+			and(eq(confession.channelId, channelId), eq(confession.confessionId, confessionId)),
 		);
-		if (typeof row === 'undefined') {
+		if (typeof record === 'undefined') {
 			span.setAttribute('spectro.confession.found', false);
+
 			return;
 		}
 
 		span.setAttributes({
 			'spectro.confession.found': true,
-			'spectro.confession.approved': row.approvedAt !== null,
-			'spectro.confession.attachment.present': row.attachment !== null,
+			'spectro.confession.approved': record.approvedAt !== null,
+			'spectro.confession.attachment.present': record.attachments.length > 0,
 		});
 
-		return createConfessionRecord(row);
+		return record;
 	});
 }

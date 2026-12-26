@@ -21,10 +21,11 @@ const DELETED_AT = new Date('2026-05-16T00:00:00.000Z');
 
 const DURABLE = {
 	id: 800n,
+	channelId: 400n,
+	messageId: 401n,
+	url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
 	filename: 'photo.png',
 	contentType: 'image/png',
-	url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
-	proxyUrl: 'https://media.discordapp.net/attachments/400/800/photo.png',
 	height: 20,
 	width: 10,
 };
@@ -45,7 +46,7 @@ const RECORD = {
 		color: null,
 	},
 	thread: null,
-	attachment: null,
+	attachments: [],
 };
 
 const THREAD = { title: 'Title', threadId: 700n };
@@ -63,7 +64,7 @@ describe(serializeApprovedConfession, () => {
 			parentMessageId: null,
 			channel: { guildId: '300', label: 'Confession', color: null },
 			thread: null,
-			attachment: null,
+			attachments: [],
 		});
 	});
 
@@ -74,19 +75,28 @@ describe(serializeApprovedConfession, () => {
 				...RECORD,
 				parentMessageId: 600n,
 				thread: THREAD,
-				attachment: DURABLE,
+				attachments: [DURABLE],
 			}),
 		).toMatchObject({
 			publishChannelId: '700',
 			parentMessageId: '600',
 			thread: { title: 'Title', threadId: '700' },
-			attachment: { ...DURABLE, id: '800' },
+			attachments: [
+				{
+					...DURABLE,
+					id: '800',
+					channelId: '400',
+					messageId: '401',
+					url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
+				},
+			],
 		});
 	});
 
 	test('rejects a thread that Discord has not created', () => {
 		expect.assertions(1);
 		const thread = { ...THREAD, threadId: null };
+
 		expect(() => serializeApprovedConfession({ ...RECORD, thread })).toThrow(
 			new UnavailableApprovedThreadDestinationError('42'),
 		);
@@ -96,9 +106,9 @@ describe(serializeApprovedConfession, () => {
 describe(findLostAttachmentId, () => {
 	test('finds only an attachment without a durable copy', () => {
 		expect.assertions(3);
-		expect(findLostAttachmentId({ attachment: null })).toBeNull();
-		expect(findLostAttachmentId({ attachment: { id: 9n, durable: DURABLE } })).toBeNull();
-		expect(findLostAttachmentId({ attachment: { id: 9n, durable: null } })).toBe(9n);
+		expect(findLostAttachmentId({ attachments: [] })).toBeNull();
+		expect(findLostAttachmentId({ attachments: [{ id: 9n, durable: DURABLE }] })).toBeNull();
+		expect(findLostAttachmentId({ attachments: [{ id: 9n, durable: null }] })).toBe(9n);
 	});
 });
 
@@ -114,6 +124,7 @@ describe(serializeDeletedLogConfession, () => {
 	test('names the thread that was never created', () => {
 		expect.assertions(1);
 		const thread = { ...THREAD, threadId: null };
+
 		expect(serializeDeletedLogConfession({ ...RECORD, thread }, DELETED_AT)).toMatchObject({
 			publishChannelId: '100',
 			thread,
@@ -122,16 +133,25 @@ describe(serializeDeletedLogConfession, () => {
 
 	test('keeps the durable copy of an attachment', () => {
 		expect.assertions(1);
-		const record = { ...RECORD, attachment: { id: 9n, durable: DURABLE } };
-		const { attachment } = serializeDeletedLogConfession(record, DELETED_AT);
-		expect(attachment).toStrictEqual({ ...DURABLE, id: '800' });
+		const record = { ...RECORD, attachments: [{ id: 9n, durable: DURABLE }] };
+		const { attachments } = serializeDeletedLogConfession(record, DELETED_AT);
+
+		expect(attachments).toStrictEqual([
+			{
+				...DURABLE,
+				id: '800',
+				channelId: '400',
+				messageId: '401',
+				url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
+			},
+		]);
 	});
 
 	test('omits an attachment without a durable copy', () => {
 		expect.assertions(1);
-		const record = { ...RECORD, attachment: { id: 9n, durable: null } };
-		const { attachment } = serializeDeletedLogConfession(record, DELETED_AT);
-		expect(attachment).toBeNull();
+		const record = { ...RECORD, attachments: [{ id: 9n, durable: null }] };
+		const { attachments } = serializeDeletedLogConfession(record, DELETED_AT);
+		expect(attachments).toStrictEqual([]);
 	});
 });
 
@@ -144,14 +164,14 @@ describe(requireDurableAttachment, () => {
 	test('publishes the durable copy', () => {
 		expect.assertions(1);
 		expect(
-			requireDurableAttachment({ ...RECORD, attachment: { id: 9n, durable: DURABLE } }),
-		).toStrictEqual({ ...RECORD, attachment: DURABLE });
+			requireDurableAttachment({ ...RECORD, attachments: [{ id: 9n, durable: DURABLE }] }),
+		).toStrictEqual({ ...RECORD, attachments: [DURABLE] });
 	});
 
 	test('rejects an attachment without a durable copy', () => {
 		expect.assertions(1);
 		expect(() =>
-			requireDurableAttachment({ ...RECORD, attachment: { id: 9n, durable: null } }),
+			requireDurableAttachment({ ...RECORD, attachments: [{ id: 9n, durable: null }] }),
 		).toThrow(
 			new AssertionError(
 				'invalid approved confession row: confession attachment missing durable copy',
@@ -165,7 +185,7 @@ describe(throwVerdictRefusal, () => {
 		{
 			refusal: { type: 'attachment-missing' },
 			error: new MissingDurableAttachmentApprovalError(),
-			reason: 'no longer available in the Discord CDN',
+			reason: 'an attachment is missing',
 		},
 		{
 			refusal: { type: 'channel-disabled', disabledAt: DELETED_AT },
@@ -194,7 +214,8 @@ describe(assertVerdictAllowed, () => {
 
 	test('refuses to approve but not to delete a lost attachment', () => {
 		expect.assertions(2);
-		const record = { ...RECORD, attachment: { id: 9n, durable: null } };
+		const record = { ...RECORD, attachments: [{ id: 9n, durable: null }] };
+
 		expect(() => {
 			assertVerdictAllowed(record, 'approve', DELETED_AT);
 		}).toThrow(new MissingDurableAttachmentApprovalError());

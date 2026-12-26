@@ -1,23 +1,19 @@
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
-import { db } from '#lib/server/database/index.ts';
-import { inngest } from '#lib/server/inngest/client/index.ts';
 import {
-	createConfessionPayload,
-	createLogPayload,
-} from '#lib/server/inngest/functions/confession-payload.ts';
-import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
-import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
-import {
-	deliverMessage,
 	describeLogFailure,
 	getUndeliverableReason,
 	type LogFailure,
 } from '#lib/server/confession/deliver/index.ts';
+import { publishConfession, publishResendLog } from '#lib/server/confession/publish/index.ts';
+import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
+import { db } from '#lib/server/database/index.ts';
+import { inngest } from '#lib/server/inngest/client/index.ts';
+import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
+import { ConfessionResendEvent } from './event.ts';
 import { loadResendConfession } from './query.ts';
-import { ConfessionResendEvent } from '#lib/server/confession/resend/event.ts';
 import { createResendConfessionState, describeFailedResend } from './state.ts';
 
 const SERVICE_NAME = 'inngest.process-confession-resend';
@@ -72,6 +68,7 @@ export const processConfessionResend = inngest.createFunction(
 						await editInteractionResponse(DiscordClient, data, confession);
 					},
 				);
+
 				return;
 			}
 
@@ -83,19 +80,18 @@ export const processConfessionResend = inngest.createFunction(
 			const logResult = await step.run(
 				{ id: 'log-resent-confession', name: 'Log Resent Confession' },
 				async (): Promise<LogFailure | null> => {
-					const delivery = await deliverMessage(
+					const delivery = await publishResendLog(
+						DiscordClient.ENV,
 						delivering,
-						async () =>
-							await DiscordClient.ENV.createMessage(
-								confession.channel.logChannelId,
-								createLogPayload(confession, {
-									type: 'resent',
-									moderatorId: BigInt(data.moderatorId),
-									timestamp: new Date(),
-								}),
-								`${eventId}:log`,
-							),
+						confession,
+						{
+							type: 'resent',
+							moderatorId: BigInt(data.moderatorId),
+							timestamp: new Date(event.ts),
+						},
+						`${eventId}:log`,
 					);
+
 					if (delivery.delivered) return null;
 
 					const { code, error } = delivery;
@@ -122,6 +118,7 @@ export const processConfessionResend = inngest.createFunction(
 			if (logResult !== null) {
 				if (logResult.resetLogChannelId !== null) {
 					const { resetLogChannelId } = logResult;
+
 					await step.run(
 						{ id: 'reset-log-channel-after-log-failure', name: 'Reset Log Channel' },
 						async () => {
@@ -147,21 +144,20 @@ export const processConfessionResend = inngest.createFunction(
 						);
 					},
 				);
+
 				return;
 			}
 
 			const resendResult = await step.run(
 				{ id: 'resend-confession', name: 'Resend Confession' },
 				async () => {
-					const delivery = await deliverMessage(
+					const delivery = await publishConfession(
+						DiscordClient.ENV,
 						delivering,
-						async () =>
-							await DiscordClient.ENV.createMessage(
-								confession.publishChannelId,
-								createConfessionPayload(confession),
-								`${eventId}:post`,
-							),
+						confession,
+						`${eventId}:post`,
 					);
+
 					if (delivery.delivered) return null;
 
 					const { code, error } = delivery;
@@ -170,6 +166,7 @@ export const processConfessionResend = inngest.createFunction(
 						'spectro.inngest.confession_resend.publish_failure_recovered.exception',
 						{ attributes: { 'spectro.discord.error.code': code }, error },
 					);
+
 					return describeFailedResend(
 						confession,
 						getUndeliverableReason(code, 'confession channel'),
@@ -177,7 +174,7 @@ export const processConfessionResend = inngest.createFunction(
 				},
 			);
 
-			if (resendResult !== null) {
+			if (typeof resendResult === 'string') {
 				await step.run(
 					{
 						id: 'edit-original-interaction-response-after-post',
@@ -187,6 +184,7 @@ export const processConfessionResend = inngest.createFunction(
 						await editInteractionResponse(DiscordClient, data, resendResult);
 					},
 				);
+
 				return;
 			}
 

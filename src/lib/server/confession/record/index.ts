@@ -1,25 +1,19 @@
-import { aliasedTable, eq } from 'drizzle-orm';
+import { type SQL, aliasedTable, eq } from 'drizzle-orm';
 
-import type { Interface } from '#lib/server/database/models/index.ts';
+import { assertDefined } from '#lib/server/assert.ts';
+import type { SerializedDurableAttachment } from '#lib/server/confession/attachment.ts';
+import type { SerializedThread } from '#lib/server/confession/thread.ts';
+import type { Interface, Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
-import type {
-	SerializedAttachment,
-	SerializedThread,
-} from '#lib/server/inngest/functions/confession-payload.ts';
 
-export interface DurableAttachmentRecord {
-	id: bigint;
-	filename: string;
-	contentType: string | null;
-	url: string;
-	proxyUrl: string;
-	height: number | null;
-	width: number | null;
-}
+export type DurableAttachmentRecord = Omit<
+	schema.DurableAttachment,
+	'ephemeralAttachmentId' | 'proxyUrl'
+>;
 
 interface AttachmentRecord {
 	id: bigint;
-	/** Legacy attachments have no durable copy. */
+	/** A missing log copy blocks approval and resend. */
 	durable: DurableAttachmentRecord | null;
 }
 
@@ -48,25 +42,41 @@ export interface ConfessionRecord {
 	parentMessageId: bigint | null;
 	channel: ChannelRecord;
 	thread: ThreadRecord | null;
-	attachment: AttachmentRecord | null;
+	attachments: AttachmentRecord[];
 }
 
 /** The unqualified name lets a query lock only this table with `for update of`. */
 export const confession = aliasedTable(schema.confession, 'confession');
 
-type ConfessionRow = Awaited<ReturnType<typeof selectConfession>>[number];
-/** Selects confessions with their channel, thread, and attachment. Callers add the filter and the lock. */
-export function selectConfession(db: Interface) {
+/** Loads a confession and its attachments in submission order. The filter must identify one confession. */
+export function loadConfessionRecord(
+	db: Interface,
+	filter: SQL | undefined,
+): Promise<ConfessionRecord | undefined>;
+
+export function loadConfessionRecord(
+	db: Transaction,
+	filter: SQL | undefined,
+	lock: 'update',
+): Promise<ConfessionRecord | undefined>;
+
+export async function loadConfessionRecord(
+	db: Interface,
+	filter: SQL | undefined,
+	lock?: 'update',
+) {
 	// Drizzle returns `null` for a joined group when its first column is null, so each group starts with a required column.
-	return db
+	const query = db
 		.select({
-			confessionId: confession.confessionId,
-			channelId: confession.channelId,
-			authorId: confession.authorId,
-			content: confession.content,
-			createdAt: confession.createdAt,
-			approvedAt: confession.approvedAt,
-			parentMessageId: confession.parentMessageId,
+			confession: {
+				confessionId: confession.confessionId,
+				channelId: confession.channelId,
+				authorId: confession.authorId,
+				content: confession.content,
+				createdAt: confession.createdAt,
+				approvedAt: confession.approvedAt,
+				parentMessageId: confession.parentMessageId,
+			},
 			channel: {
 				guildId: schema.channel.guildId,
 				logChannelId: schema.channel.logChannelId,
@@ -79,12 +89,13 @@ export function selectConfession(db: Interface) {
 				threadId: schema.confessionThread.threadId,
 			},
 			attachment: { id: schema.ephemeralAttachment.id },
-			durableAttachment: {
+			durable: {
 				id: schema.durableAttachment.id,
+				url: schema.durableAttachment.url,
+				messageId: schema.durableAttachment.messageId,
+				channelId: schema.durableAttachment.channelId,
 				filename: schema.durableAttachment.filename,
 				contentType: schema.durableAttachment.contentType,
-				url: schema.durableAttachment.url,
-				proxyUrl: schema.durableAttachment.proxyUrl,
 				height: schema.durableAttachment.height,
 				width: schema.durableAttachment.width,
 			},
@@ -102,17 +113,24 @@ export function selectConfession(db: Interface) {
 		.leftJoin(
 			schema.durableAttachment,
 			eq(schema.ephemeralAttachment.id, schema.durableAttachment.ephemeralAttachmentId),
-		);
-}
+		)
+		.where(assertDefined(filter))
+		.orderBy(schema.ephemeralAttachment.position);
+	const selected = lock === 'update' ? query.for('update', { of: confession }) : query;
+	const [row, ...remaining] = await selected;
+	if (typeof row === 'undefined') return;
 
-export function createConfessionRecord({
-	attachment,
-	durableAttachment,
-	...confession
-}: ConfessionRow): ConfessionRecord {
 	return {
-		...confession,
-		attachment: attachment === null ? null : { id: attachment.id, durable: durableAttachment },
+		...row.confession,
+		channel: row.channel,
+		thread: row.thread,
+		attachments: [row, ...remaining].reduce<AttachmentRecord[]>(
+			(result, { attachment, durable }) => {
+				if (attachment !== null) result.push({ id: attachment.id, durable });
+				return result;
+			},
+			[],
+		),
 	};
 }
 
@@ -122,7 +140,14 @@ export function serializeThreadRecord({ title, threadId }: ThreadRecord): Serial
 
 export function serializeAttachmentRecord({
 	id,
+	messageId,
+	channelId,
 	...attachment
-}: DurableAttachmentRecord): SerializedAttachment {
-	return { id: id.toString(), ...attachment };
+}: DurableAttachmentRecord): SerializedDurableAttachment {
+	return {
+		id: id.toString(),
+		messageId: messageId.toString(),
+		channelId: channelId.toString(),
+		...attachment,
+	};
 }
