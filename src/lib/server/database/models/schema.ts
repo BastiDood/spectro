@@ -1,4 +1,4 @@
-import { gte, relations } from 'drizzle-orm';
+import { gte, relations, sql } from 'drizzle-orm';
 import {
 	bigint,
 	bit,
@@ -20,11 +20,9 @@ export type NewGuild = typeof guild.$inferInsert;
 export const guild = app.table('guild', {
 	id: bigint('id', { mode: 'bigint' }).notNull().primaryKey(),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-	// HACK: JSON.stringify cannot serialize a `bigint`, so we just type-cast it anyway.
 	lastConfessionId: bigint('last_confession_id', { mode: 'bigint' })
 		.notNull()
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- See the HACK above.
-		.default(0 as unknown as bigint),
+		.default(sql`0`),
 });
 
 export type Channel = typeof channel.$inferSelect;
@@ -59,11 +57,9 @@ export const confession = app.table(
 			.notNull()
 			.references(() => channel.id),
 		parentMessageId: bigint('parent_message_id', { mode: 'bigint' }),
-		// HACK: JSON.stringify cannot serialize a `bigint`, so we just type-cast it anyway.
 		confessionId: bigint('confession_id', { mode: 'bigint' })
 			.notNull()
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- See the HACK above.
-			.default(0 as unknown as bigint),
+			.default(sql`0`),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 		approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
 		authorId: bigint('author_id', { mode: 'bigint' }).notNull(),
