@@ -246,6 +246,7 @@ async function insertAttachmentData(
 		const { rowCount = null } = await db.insert(schema.ephemeralAttachment).values({
 			id: BigInt(ephemeralAttachment.id),
 			confessionInternalId,
+			position: 0,
 			filename: ephemeralAttachment.filename,
 			contentType: ephemeralAttachment.content_type,
 			url: ephemeralAttachment.url,

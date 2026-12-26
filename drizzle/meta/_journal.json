@@ -134,6 +134,13 @@
       "when": 1798219382657,
       "tag": "0018_drop-shared-channel-threads",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798259401664,
+      "tag": "0019_order-confession-attachments",
+      "breakpoints": true
     }
   ]
 }

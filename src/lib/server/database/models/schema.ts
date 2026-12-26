@@ -1,11 +1,13 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
 	bigint,
 	bit,
 	boolean,
+	check,
 	index,
 	integer,
 	pgSchema,
+	smallint,
 	text,
 	timestamp,
 	uniqueIndex,
@@ -96,14 +98,21 @@ const ATTACHMENT_COLUMNS = {
 
 export type EphemeralAttachment = typeof ephemeralAttachment.$inferSelect;
 export type NewEphemeralAttachment = typeof ephemeralAttachment.$inferInsert;
-export const ephemeralAttachment = app.table('ephemeral_attachment', {
-	id: bigint('id', { mode: 'bigint' }).notNull().primaryKey(),
-	confessionInternalId: bigint('confession_internal_id', { mode: 'bigint' })
-		.notNull()
-		.references(() => confession.internalId, { onDelete: 'cascade' })
-		.unique(),
-	...ATTACHMENT_COLUMNS,
-});
+export const ephemeralAttachment = app.table(
+	'ephemeral_attachment',
+	{
+		id: bigint('id', { mode: 'bigint' }).notNull().primaryKey(),
+		confessionInternalId: bigint('confession_internal_id', { mode: 'bigint' })
+			.notNull()
+			.references(() => confession.internalId, { onDelete: 'cascade' }),
+		position: smallint('position').notNull(),
+		...ATTACHMENT_COLUMNS,
+	},
+	({ confessionInternalId, position }) => [
+		check('ephemeral_attachment_position_check', sql`${position} >= 0`),
+		uniqueIndex('ephemeral_attachment_confession_position_idx').on(confessionInternalId, position),
+	],
+);
 
 export type DurableAttachment = typeof durableAttachment.$inferSelect;
 export type NewDurableAttachment = typeof durableAttachment.$inferInsert;
@@ -120,16 +129,13 @@ export const durableAttachment = app.table('durable_attachment', {
 	width: integer('width'),
 });
 
-export const confessionRelations = relations(confession, ({ one }) => ({
+export const confessionRelations = relations(confession, ({ one, many }) => ({
 	channel: one(channel, { fields: [confession.channelId], references: [channel.id] }),
 	thread: one(confessionThread, {
 		fields: [confession.internalId],
 		references: [confessionThread.confessionInternalId],
 	}),
-	attachment: one(ephemeralAttachment, {
-		fields: [confession.internalId],
-		references: [ephemeralAttachment.confessionInternalId],
-	}),
+	attachments: many(ephemeralAttachment),
 }));
 
 export const confessionThreadRelations = relations(confessionThread, ({ one }) => ({

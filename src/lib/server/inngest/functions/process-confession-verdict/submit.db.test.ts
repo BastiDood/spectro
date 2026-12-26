@@ -50,6 +50,7 @@ describe(submitConfessionVerdict, () => {
 		await tx.insert(schema.ephemeralAttachment).values({
 			id: 700n,
 			confessionInternalId: internalId,
+			position: 0,
 			filename: 'photo.png',
 			url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png',
 			proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png',

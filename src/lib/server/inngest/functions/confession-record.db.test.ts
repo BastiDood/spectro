@@ -60,6 +60,7 @@ describe(selectConfession, () => {
 		await tx.insert(schema.ephemeralAttachment).values({
 			id: 700n,
 			confessionInternalId: internalId,
+			position: 0,
 			filename: 'upload.png',
 			contentType: 'image/png',
 			url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/upload.png',

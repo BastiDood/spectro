@@ -69,6 +69,7 @@ describe(createConfessionSubmission, () => {
 			{
 				id: 700n,
 				confessionInternalId: internalId,
+				position: 0,
 				filename: ATTACHMENT.filename,
 				contentType: ATTACHMENT.content_type,
 				url: ATTACHMENT.url,
