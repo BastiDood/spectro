@@ -13,7 +13,7 @@ export type ReturnedMedia = v.InferOutput<typeof Media>;
 const Media = v.object({
 	url: v.string(),
 	proxy_url: v.optional(v.string()),
-	content_type: v.optional(v.string()),
+	content_type: v.nullish(v.string()),
 	width: v.nullish(v.number()),
 	height: v.nullish(v.number()),
 	attachment_id: v.optional(Snowflake),

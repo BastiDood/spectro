@@ -5,10 +5,11 @@ import { parseDiscordMessage } from './index.ts';
 
 const LOG = { id: '300', channel_id: '100', timestamp: '2026-05-15T00:00:00.000Z' };
 
-test('reads file metadata from a returned container', () => {
+test('reads a moderator log file with an unknown content type', () => {
 	expect.assertions(1);
 	const file = {
 		url: 'https://cdn.discordapp.com/attachments/100/200/drawing.pdn',
+		content_type: null,
 		width: null,
 		height: null,
 	};
@@ -17,7 +18,7 @@ test('reads file metadata from a returned container', () => {
 	expect(parsed).toStrictEqual(components);
 });
 
-test.for(['url', 'proxy_url', 'content_type', 'attachment_id'])(
+test.for(['url', 'proxy_url', 'attachment_id'])(
 	'reports a null `%s` by field path',
 	field => {
 		expect.assertions(1);
