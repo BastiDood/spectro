@@ -4,10 +4,10 @@ import {
 	getUndeliverableReason,
 	type LogFailure,
 } from '#lib/server/confession/deliver/index.ts';
-import { ReplayBuffer } from '#lib/server/confession/deliver/transfer.ts';
 import { getLogDownloads, withDownloads } from '#lib/server/confession/download/index.ts';
 import { publishConfession, publishResendLog } from '#lib/server/confession/publish/index.ts';
 import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
+import { ReplayBuffer } from '#lib/server/confession/transfer.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
 import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';

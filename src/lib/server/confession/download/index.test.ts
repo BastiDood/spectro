@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
 import { createMessageForm } from '#lib/server/api/discord/message-form.ts';
-import { assertSingle } from '#lib/server/assert.ts';
-import { forwardUploads, ReplayBuffer } from '#lib/server/confession/deliver/transfer.ts';
+import { assertDefined, assertSingle } from '#lib/server/assert.ts';
+import { forwardUploads, ReplayBuffer } from '#lib/server/confession/transfer.ts';
 
 import {
 	AttachmentTooLargeError,
@@ -100,6 +100,28 @@ describe(prepareDownload, () => {
 		await expect(new Response(body).arrayBuffer()).rejects.toThrow(
 			length === '3' ? 'Attachment exceeds its declared size.' : 'Incomplete attachment.',
 		);
+	});
+
+	test('replays each file in selection order even if the second finishes first', async () => {
+		expect.assertions(1);
+		const replay = new ReplayBuffer();
+		const files = replay.capture([
+			prepareDownload(createResponse([Uint8Array.of(65)], '1'), 3, BINARY),
+			prepareDownload(createResponse([Uint8Array.of(66)], '1'), 3, TEXT),
+		]);
+		const [first, ...rest] = files;
+		const { body: secondBody } = assertSingle(rest);
+		await new Response(secondBody).arrayBuffer();
+		const { body: firstBody } = assertDefined(first);
+		await new Response(firstBody).arrayBuffer();
+
+		const copies = await Promise.all(
+			replay.take().map(async ({ name, body }) => [name, await new Response(body).text()]),
+		);
+		expect(copies).toStrictEqual([
+			['a', 'A'],
+			['a.txt', 'B'],
+		]);
 	});
 
 	test('refuses a partial batch even when the first file completed', async () => {
