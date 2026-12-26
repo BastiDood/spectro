@@ -4,7 +4,8 @@ import {
 	getUndeliverableReason,
 	type LogFailure,
 } from '#lib/server/confession/deliver/index.ts';
-import { downloadLogFiles } from '#lib/server/confession/download/index.ts';
+import { ReplayBuffer } from '#lib/server/confession/deliver/transfer.ts';
+import { getLogDownloads, withDownloads } from '#lib/server/confession/download/index.ts';
 import { publishConfession, publishResendLog } from '#lib/server/confession/publish/index.ts';
 import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
 import { db } from '#lib/server/database/index.ts';
@@ -81,20 +82,32 @@ export const processConfessionResend = inngest.createFunction(
 			const resendResult = await step.run(
 				{ id: 'resend-confession', name: 'Resend Confession' },
 				async (): Promise<LogFailure | string | null> => {
-					const files = await downloadLogFiles(DiscordClient.ENV, confession.attachments);
-					if (typeof files === 'string') return describeFailedResend(confession, files);
-
-					const log = await publishResendLog(
+					const downloads = await getLogDownloads(
 						DiscordClient.ENV,
-						delivering,
-						confession,
-						{
-							type: 'resent',
-							moderatorId: BigInt(data.moderatorId),
-							timestamp: new Date(event.ts),
-						},
-						`${eventId}:log`,
-						files,
+						confession.attachments,
+					);
+					if (typeof downloads === 'string') {
+						return describeFailedResend(confession, downloads);
+					}
+
+					const replay = new ReplayBuffer();
+
+					const log = await withDownloads(
+						fetch,
+						downloads,
+						async sources =>
+							await publishResendLog(
+								DiscordClient.ENV,
+								delivering,
+								confession,
+								{
+									type: 'resent',
+									moderatorId: BigInt(data.moderatorId),
+									timestamp: new Date(event.ts),
+								},
+								`${eventId}:log`,
+								replay.capture(sources),
+							),
 					);
 
 					if (!log.delivered) {
@@ -126,7 +139,7 @@ export const processConfessionResend = inngest.createFunction(
 						delivering,
 						confession,
 						`${eventId}:post`,
-						files,
+						replay.take(),
 					);
 
 					if (delivery.delivered) return null;

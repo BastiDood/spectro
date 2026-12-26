@@ -26,7 +26,7 @@ import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import { assertAlreadyDeleted } from './deletion.ts';
-import { createMessageForm } from './message-form.ts';
+import { createMessageForm, type Upload } from './message-form.ts';
 import { createDiscordNonce } from './nonce.ts';
 
 const SERVICE_NAME = 'api.discord';
@@ -85,7 +85,7 @@ export class DiscordClient {
 		channelId: Snowflake,
 		data: Omit<CreateMessage, 'attachments'>,
 		idempotencySeed: string,
-		files?: File[],
+		files?: readonly Upload[],
 	) {
 		const path = `/api/v10/channels/${channelId}/messages`;
 		return await tracer.asyncSpan('create-message', async span => {
@@ -114,6 +114,8 @@ export class DiscordClient {
 				response = await fetch(`${DiscordClient.#API_ORIGIN}${path}`, {
 					method: HTTP_REQUEST_METHOD_VALUE_POST,
 					body: createMessageForm(payload, files),
+					// Prevent Undici from cloning the multipart stream for a potential redirect.
+					redirect: 'error',
 					headers: {
 						Authorization: this.#botToken,
 					},

@@ -1,12 +1,12 @@
 import { NonRetriableError } from 'inngest';
 
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
+import type { Upload } from '#lib/server/api/discord/message-form.ts';
 import {
 	deliverMessage,
 	describeLogFailure,
 	type UndeliverableMessage,
 } from '#lib/server/confession/deliver/index.ts';
-import { downloadFiles } from '#lib/server/confession/download/index.ts';
 import {
 	createLogPayload,
 	type PendingLogPayload,
@@ -55,14 +55,8 @@ class InvalidUploadedAttachmentStateError extends NonRetriableError {
 	}
 }
 
-/** Reupload the original files to the moderator log before publishing. */
-export async function logConfession(
-	discord: Pick<DiscordClient, 'createMessage'>,
-	confession: LogSubmission,
-	idempotencySeed: string,
-) {
-	const { attachments, channel } = confession;
-	const named = attachments.map((attachment, index) => {
+export function nameUploads(attachments: RequestedAttachmentData[], confessionId: string) {
+	return attachments.map((attachment, index) => {
 		const { id, url, filename } = attachment;
 		if (parseDiscordAttachmentCdnUrl(url) === null) {
 			InvalidUploadedAttachmentStateError.throwNew(id);
@@ -74,11 +68,20 @@ export async function logConfession(
 
 		return {
 			...attachment,
-			filename: `${prefix}confession-${confession.confessionId}-${index + 1}${suffix}`,
+			filename: `${prefix}confession-${confessionId}-${index + 1}${suffix}`,
 		};
 	});
-	const files = await downloadFiles(named);
-	const payload = createLogPayload({ ...confession, attachments: named }, getLogMode(confession));
+}
+
+/** Reupload the original files to the moderator log before publishing. */
+export async function logConfession(
+	discord: Pick<DiscordClient, 'createMessage'>,
+	confession: LogSubmission,
+	idempotencySeed: string,
+	files: readonly Upload[],
+) {
+	const { attachments, channel } = confession;
+	const payload = createLogPayload(confession, getLogMode(confession));
 	const delivery = await deliverMessage(
 		DELIVERING,
 		async () =>
@@ -88,8 +91,7 @@ export async function logConfession(
 	return delivery.delivered
 		? {
 				logged: true as const,
-				files,
-				uploads: extractDurableAttachmentMetadata(delivery.message, named),
+				uploads: extractDurableAttachmentMetadata(delivery.message, attachments),
 			}
 		: recoverLogFailure(confession, delivery);
 }

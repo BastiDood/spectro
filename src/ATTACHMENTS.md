@@ -19,7 +19,11 @@ The moderator log is the storage anchor. Deleting it may make files unavailable.
 
 Each new message uploads its own files. Use one Media Gallery for supported images and videos, then a File component for each remaining attachment. Retain attachment IDs when editing the original moderator log.
 
-Immediate publication reuses the same in-memory files after logging and persisting the upload metadata. Pending submissions stop there. Approvals and resends read the original moderator log once for fresh signed URLs. The bot needs View Channel and Read Message History in that channel. Match files by attachment ID and download them in parallel. A resend uploads to the log before publishing, reusing the same files.
+`withDownloads` opens the CDN requests in parallel and lends their bodies to the first upload. Its `finally` block aborts outstanding requests if acquisition fails or the upload callback exits. The Discord client adapts each upload to `File.stream()` for Node's multipart encoder. Check the declared sizes before uploading and validate each stream as the bytes pass through.
+
+Pending submissions stream directly to the log. Manual approvals stream directly to the target. Immediate publication and resends own a `ReplayBuffer` for the current delivery attempt. It retains one copy while the log upload consumes the sources. After the source scope closes, `take()` transfers the completed batch to the target upload exactly once. An incomplete batch cannot be replayed.
+
+Approvals and resends read the original moderator log once for fresh signed URLs. The bot needs View Channel and Read Message History in that channel. Match files by attachment ID.
 
 Keep transfers inside one Inngest step. Never return file bytes or signed URLs from the step. A retry can repeat transfers, so use separate stable nonces for the log and the post.
 

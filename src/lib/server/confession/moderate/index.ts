@@ -2,7 +2,8 @@ import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { escapeMetadata } from '#lib/server/channel/label.ts';
 import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
 import { getUndeliverableReason } from '#lib/server/confession/deliver/index.ts';
-import { downloadLogFiles } from '#lib/server/confession/download/index.ts';
+import { forwardUploads } from '#lib/server/confession/deliver/transfer.ts';
+import { getLogDownloads, withDownloads } from '#lib/server/confession/download/index.ts';
 import { publishConfession } from '#lib/server/confession/publish/index.ts';
 import { createLogPayload } from '#lib/server/confession/render/index.ts';
 import { db } from '#lib/server/database/index.ts';
@@ -201,25 +202,30 @@ export const processConfessionVerdict = inngest.createFunction(
 							'spectro.discord.channel.id': confession.publishChannelId,
 						});
 
-						const files = await downloadLogFiles(
+						const downloads = await getLogDownloads(
 							DiscordClient.ENV,
 							confession.attachments,
 						);
-						if (typeof files === 'string') {
-							return `The confession was approved, but ${files}.`;
+						if (typeof downloads === 'string') {
+							return `The confession was approved, but ${downloads}.`;
 						}
 
-						const delivery = await publishConfession(
-							DiscordClient.ENV,
-							{
-								logger,
-								activity: 'processing confession verdict',
-								eventName:
-									'spectro.inngest.confession_verdict.discord_message.exception',
-							},
-							confession,
-							`${event.id}:approval`,
-							files,
+						const delivery = await withDownloads(
+							fetch,
+							downloads,
+							async sources =>
+								await publishConfession(
+									DiscordClient.ENV,
+									{
+										logger,
+										activity: 'processing confession verdict',
+										eventName:
+											'spectro.inngest.confession_verdict.discord_message.exception',
+									},
+									confession,
+									`${event.id}:approval`,
+									forwardUploads(sources),
+								),
 						);
 
 						if (delivery.delivered) {

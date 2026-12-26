@@ -1,4 +1,5 @@
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
+import type { Upload } from '#lib/server/api/discord/message-form.ts';
 import {
 	deliverMessage,
 	type MessageDeliveryContext,
@@ -26,7 +27,7 @@ export async function publishConfession(
 	context: MessageDeliveryContext,
 	confession: Publication,
 	nonce: string,
-	files: File[],
+	files: readonly Upload[],
 ) {
 	return await deliverMessage(
 		context,
@@ -46,7 +47,7 @@ export async function publishResendLog(
 	confession: ResendLog,
 	mode: ResentLogPayload,
 	nonce: string,
-	files: File[],
+	files: readonly Upload[],
 ) {
 	return await deliverMessage(
 		context,

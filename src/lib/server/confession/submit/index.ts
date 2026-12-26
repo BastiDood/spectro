@@ -2,6 +2,8 @@ import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { escapeMetadata } from '#lib/server/channel/label.ts';
 import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
 import { getUndeliverableReason } from '#lib/server/confession/deliver/index.ts';
+import { forwardUploads, ReplayBuffer } from '#lib/server/confession/deliver/transfer.ts';
+import { withDownloads } from '#lib/server/confession/download/index.ts';
 import { publishConfession } from '#lib/server/confession/publish/index.ts';
 import { resetLogChannel } from '#lib/server/confession/reset-log-channel/index.ts';
 import { saveDiscordThread } from '#lib/server/confession/save-thread/index.ts';
@@ -13,7 +15,7 @@ import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
 import { ConfessionSubmitEvent } from './event.ts';
-import { logConfession } from './log/index.ts';
+import { logConfession, nameUploads } from './log/index.ts';
 import {
 	createConfessionSubmission,
 	discardConfession,
@@ -178,17 +180,31 @@ export const processConfessionSubmission = inngest.createFunction(
 			const logResult = await step.run(
 				{ id: 'deliver-confession', name: 'Deliver Confession' },
 				async () => {
-					const result = await logConfession(
-						DiscordClient.ENV,
-						{ ...preparedConfession, attachments: data.attachments },
-						`${eventId}:log`,
+					const attachments = nameUploads(
+						data.attachments,
+						preparedConfession.confessionId,
 					);
+					const replay =
+						preparedConfession.approvedAt === null ? null : new ReplayBuffer();
+
+					const result = await withDownloads(
+						fetch,
+						attachments,
+						async sources =>
+							await logConfession(
+								DiscordClient.ENV,
+								{ ...preparedConfession, attachments },
+								`${eventId}:log`,
+								replay === null ? forwardUploads(sources) : replay.capture(sources),
+							),
+					);
+
 					if (!result.logged) return result;
 					if (result.uploads.length > 0) {
 						await upsertDurableAttachmentData(db, result.uploads);
 					}
 
-					if (preparedConfession.approvedAt === null) {
+					if (replay === null) {
 						return { logged: true as const, postResult: null };
 					}
 
@@ -202,7 +218,7 @@ export const processConfessionSubmission = inngest.createFunction(
 						DELIVERING,
 						publicConfession,
 						`${eventId}:post`,
-						result.files,
+						replay.take(),
 					);
 
 					if (delivery.delivered) return { logged: true as const, postResult: null };

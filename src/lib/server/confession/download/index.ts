@@ -125,7 +125,7 @@ interface Download {
 	url: string;
 }
 
-export async function downloadLogFiles(
+export async function getLogDownloads(
 	discord: Pick<DiscordClient, 'getMessage'>,
 	attachments: SerializedDurableAttachment[],
 ) {
@@ -133,14 +133,10 @@ export async function downloadLogFiles(
 	if (typeof first === 'undefined') return [];
 
 	const message = await discord.getMessage(first.channelId, first.messageId);
-	if (message === null) {
-		return 'Spectro cannot read the original moderator log. Check the message and the Read Message History permission for Spectro';
-	}
-
-	const downloads = resolveLogDownloads(message, attachments);
-	return downloads === null
-		? 'an attachment is missing from the original moderator log'
-		: await downloadFiles(downloads);
+	return message === null
+		? 'Spectro cannot read the original moderator log. Check the message and the Read Message History permission for Spectro'
+		: (resolveLogDownloads(message, attachments) ??
+				'an attachment is missing from the original moderator log');
 }
 
 /** Resolve fresh signed URLs in submission order before starting any transfers. */
@@ -165,18 +161,41 @@ export function resolveLogDownloads(
 	return downloads;
 }
 
-export async function downloadFiles(attachments: Download[]) {
-	return await Promise.all(
-		attachments.map(async ({ url, filename, contentType }) => {
-			const response = await fetch(url, { redirect: 'error' });
-			const data = await downloadDiscordAttachment(response, UPLOAD_LIMIT_BYTES);
-			return new File([data], filename, { type: contentType ?? '' });
-		}),
-	);
+/** Source streams are borrowed only until the upload callback settles. */
+export async function withDownloads<T>(
+	request: typeof fetch,
+	attachments: readonly Download[],
+	upload: (sources: readonly DownloadSource[]) => Promise<T>,
+) {
+	if (attachments.length === 0) return await upload([]);
+
+	const controller = new AbortController();
+	try {
+		const sources = await Promise.all(
+			attachments.map(async ({ url, filename, contentType }) => {
+				const response = await request(url, {
+					redirect: 'error',
+					signal: controller.signal,
+					headers: { 'Accept-Encoding': 'identity' },
+				});
+				return prepareDownload(response, UPLOAD_LIMIT_BYTES, { filename, contentType });
+			}),
+		);
+
+		return await upload(sources);
+	} finally {
+		controller.abort();
+	}
 }
 
-export async function downloadDiscordAttachment(response: Response, limitBytes: number) {
-	return await tracer.asyncSpan('download-attachment', async span => {
+export type DownloadSource = ReturnType<typeof prepareDownload>;
+
+export function prepareDownload(
+	response: Response,
+	limitBytes: number,
+	{ filename, contentType }: Pick<Download, 'filename' | 'contentType'>,
+) {
+	return tracer.span('prepare-attachment', span => {
 		span.setAttributes({
 			[ATTR_HTTP_RESPONSE_STATUS_CODE]: response.status,
 			'spectro.attachment.maximum_size_bytes': limitBytes,
@@ -203,23 +222,11 @@ export async function downloadDiscordAttachment(response: Response, limitBytes: 
 			AttachmentTooLargeError.throwNew(contentLength, limitBytes);
 		}
 
-		const body = response.body.pipeThrough(createUploadLimitTransformStream(limitBytes));
-		const attachment = await new Response(body).arrayBuffer();
-		span.setAttribute('spectro.attachment.content_length_bytes', attachment.byteLength);
-
-		return attachment;
-	});
-}
-
-function createUploadLimitTransformStream(limitBytes: number) {
-	let receivedBytes = 0;
-	return new TransformStream<Uint8Array, Uint8Array>({
-		transform(chunk, controller) {
-			receivedBytes += chunk.byteLength;
-			if (receivedBytes >= limitBytes) {
-				AttachmentTooLargeError.throwNew(receivedBytes, limitBytes);
-			}
-			controller.enqueue(chunk);
-		},
+		return {
+			filename,
+			contentType,
+			body: response.body,
+			size: contentLength,
+		};
 	});
 }

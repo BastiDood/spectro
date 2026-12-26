@@ -6,7 +6,7 @@ export const UPLOAD_LIMIT_BYTES = 20_000_000;
 /** Discord matches each attachment `id` to the `files[id]` part. */
 export function createMessageForm(
 	payload: Omit<CreateMessage, 'attachments'>,
-	files: File[],
+	files: readonly Upload[],
 	limitBytes = UPLOAD_LIMIT_BYTES,
 ) {
 	const totalBytes = files.reduce((sum, { size }) => sum + size, 0);
@@ -24,8 +24,33 @@ export function createMessageForm(
 	);
 
 	for (const [index, file] of files.entries()) {
-		form.append(`files[${index}]`, file);
+		form.append(`files[${index}]`, new MultipartFile(file));
 	}
 
 	return form;
+}
+
+export interface Upload {
+	readonly name: string;
+	readonly type: string | null;
+	readonly size: number;
+	readonly body: ReadableStream<Uint8Array<ArrayBuffer>>;
+}
+
+/** Only the multipart encoder sees this adapter. It reads size and streams the body once. */
+class MultipartFile extends File {
+	readonly #upload: Upload;
+
+	constructor(upload: Upload) {
+		super([], upload.name, upload.type === null ? {} : { type: upload.type });
+		this.#upload = upload;
+	}
+
+	override get size() {
+		return this.#upload.size;
+	}
+
+	override stream() {
+		return this.#upload.body;
+	}
 }
