@@ -2,9 +2,7 @@ import * as v from 'valibot';
 
 import { assertSingle } from '#lib/server/assert.ts';
 import type { AllowedMentions } from '#lib/server/models/discord/allowed-mentions.ts';
-import { Attachment } from '#lib/server/models/discord/attachment/index.ts';
 import { Channel } from '#lib/server/models/discord/channel.ts';
-import { Embed } from '#lib/server/models/discord/embed.ts';
 import { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 
 import { MessageBase } from './base.ts';
@@ -43,8 +41,6 @@ export type Message = v.InferOutput<typeof Message>;
 export const Message = v.object({
 	...MessageBase.entries,
 	components: v.optional(v.array(ReturnedComponent)),
-	attachments: v.optional(v.array(Attachment)),
-	embeds: v.optional(v.array(Embed)),
 	thread: v.optional(Channel),
 });
 
@@ -65,7 +61,6 @@ export interface CreateMessage {
 	/** Bitwise OR of the flags in `flags.ts`. */
 	flags?: number;
 	allowed_mentions?: Partial<AllowedMentions>;
-	embeds?: Embed[];
 	components?: MessageComponent[];
 	message_reference?: MessageReference;
 	attachments?: CreateMessageAttachment[];
