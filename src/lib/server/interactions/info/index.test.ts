@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { OPTION_BOOLEAN } from '#lib/server/models/discord/interaction/application-command/chat-input/option/base.ts';
+import { COMPONENT_ACTION_ROW } from '#lib/server/models/discord/message/component/base.ts';
 
 import { handleInfo } from './index.ts';
 
@@ -21,5 +22,24 @@ describe(handleInfo, () => {
 			{ type: OPTION_BOOLEAN, name: 'public', value: true },
 		]);
 		expect(flags).toBe(SILENT_COMPONENTS);
+	});
+
+	test('links to the guide on the current site and the public project repository', () => {
+		expect.assertions(1);
+		const {
+			components: [page],
+		} = handleInfo(ORIGIN, []);
+		expect(page?.components).toContainEqual(
+			expect.objectContaining({
+				type: COMPONENT_ACTION_ROW,
+				components: [
+					expect.objectContaining({ url: 'https://spectro.example/guide/' }),
+					expect.objectContaining({
+						url: 'https://github.com/BastiDood/spectro/issues/new',
+					}),
+					expect.objectContaining({ url: 'https://github.com/BastiDood/spectro/fork' }),
+				],
+			}),
+		);
 	});
 });

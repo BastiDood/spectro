@@ -1,24 +1,30 @@
 import type { MessageComponentActionRowButtons } from '#lib/server/models/discord/message/component/action-row/index.ts';
-import { COMPONENT_CONTAINER } from '#lib/server/models/discord/message/component/base.ts';
+import {
+	COMPONENT_COLLAPSIBLE,
+	COMPONENT_CONTAINER,
+} from '#lib/server/models/discord/message/component/base.ts';
 import type { MessageComponentFile } from '#lib/server/models/discord/message/component/file/index.ts';
 import type { MessageComponentMediaGallery } from '#lib/server/models/discord/message/component/media-gallery/index.ts';
 import type { MessageComponentSection } from '#lib/server/models/discord/message/component/section/index.ts';
 import type { MessageComponentSeparator } from '#lib/server/models/discord/message/component/separator/index.ts';
 import type { MessageComponentTextDisplay } from '#lib/server/models/discord/message/component/text-display/index.ts';
 
-/**
- * Outbound type for child components that can be placed inside a Container.
- * Includes: ActionRow (buttons only), TextDisplay, Section, MediaGallery, File, Separator
- *
- * Note: Only ActionRowButtons is allowed in containers (not select menus or text inputs).
- */
-export type ContainerChildComponent =
+type CollapsibleChild =
 	| MessageComponentActionRowButtons
 	| MessageComponentTextDisplay
 	| MessageComponentSection
 	| MessageComponentMediaGallery
 	| MessageComponentSeparator
 	| MessageComponentFile;
+interface CollapsibleItem {
+	label: string;
+	components: CollapsibleChild[];
+}
+export interface MessageComponentCollapsible {
+	type: typeof COMPONENT_COLLAPSIBLE;
+	items: CollapsibleItem[];
+}
+export type ContainerChildComponent = CollapsibleChild | MessageComponentCollapsible;
 
 /**
  * Outbound interface for a container component.

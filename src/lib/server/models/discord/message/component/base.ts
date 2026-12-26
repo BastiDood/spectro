@@ -16,6 +16,8 @@ export const COMPONENT_CONTAINER = 17;
 export const COMPONENT_LABEL = 18;
 export const COMPONENT_FILE_UPLOAD = 19;
 
+export const COMPONENT_COLLAPSIBLE = 24;
+
 export type MessageComponentType =
 	| typeof COMPONENT_ACTION_ROW
 	| typeof COMPONENT_BUTTON
@@ -33,4 +35,5 @@ export type MessageComponentType =
 	| typeof COMPONENT_SEPARATOR
 	| typeof COMPONENT_CONTAINER
 	| typeof COMPONENT_LABEL
-	| typeof COMPONENT_FILE_UPLOAD;
+	| typeof COMPONENT_FILE_UPLOAD
+	| typeof COMPONENT_COLLAPSIBLE;

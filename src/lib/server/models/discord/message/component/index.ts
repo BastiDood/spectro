@@ -1,5 +1,5 @@
 import type { MessageComponentActionRowButtons } from './action-row/index.ts';
-import type { MessageComponentContainer } from './container/index.ts';
+import type { MessageComponentCollapsible, MessageComponentContainer } from './container/index.ts';
 import type { MessageComponentFile } from './file/index.ts';
 import type { MessageComponentMediaGallery } from './media-gallery/index.ts';
 import type { MessageComponentSection } from './section/index.ts';
@@ -64,4 +64,5 @@ export type MessageComponent =
 	| MessageComponentFile
 	| MessageComponentSeparator
 	| MessageComponentSection
+	| MessageComponentCollapsible
 	| MessageComponentContainer;
