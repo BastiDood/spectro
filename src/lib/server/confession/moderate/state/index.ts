@@ -249,13 +249,9 @@ export function findLostAttachmentId({ attachments }: Pick<ConfessionRecord, 'at
 }
 
 /** Prepares the log message of a deleted confession. A lost attachment is omitted. */
-export function serializeDeletedLogConfession(
-	{ attachments, ...confession }: ConfessionRecord,
-	deletedAt: Date,
-) {
+export function serializeDeletedLogConfession({ attachments, ...confession }: ConfessionRecord) {
 	return serializeVerdictConfession({
 		...confession,
-		createdAt: deletedAt,
 		attachments: attachments.reduce<DurableAttachmentRecord[]>((result, { durable }) => {
 			if (durable !== null) result.push(durable);
 

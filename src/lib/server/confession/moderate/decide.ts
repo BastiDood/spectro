@@ -148,7 +148,7 @@ export async function submitConfessionVerdict(
 							},
 						);
 
-						return serializeDeletedLogConfession(confession, timestamp);
+						return serializeDeletedLogConfession(confession);
 					}
 				}
 			},

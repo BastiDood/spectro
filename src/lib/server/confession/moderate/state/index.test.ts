@@ -113,11 +113,11 @@ describe(findLostAttachmentId, () => {
 });
 
 describe(serializeDeletedLogConfession, () => {
-	test('shows when the confession was deleted', () => {
+	test('preserves the submission timestamp for the deleted log', () => {
 		expect.assertions(1);
-		expect(serializeDeletedLogConfession(RECORD, DELETED_AT)).toMatchObject({
+		expect(serializeDeletedLogConfession(RECORD)).toMatchObject({
 			publishChannelId: '100',
-			createdAt: '2026-05-16T00:00:00.000Z',
+			createdAt: '2026-05-15T00:00:00.000Z',
 		});
 	});
 
@@ -125,7 +125,7 @@ describe(serializeDeletedLogConfession, () => {
 		expect.assertions(1);
 		const thread = { ...THREAD, threadId: null };
 
-		expect(serializeDeletedLogConfession({ ...RECORD, thread }, DELETED_AT)).toMatchObject({
+		expect(serializeDeletedLogConfession({ ...RECORD, thread })).toMatchObject({
 			publishChannelId: '100',
 			thread,
 		});
@@ -134,7 +134,7 @@ describe(serializeDeletedLogConfession, () => {
 	test('keeps the durable copy of an attachment', () => {
 		expect.assertions(1);
 		const record = { ...RECORD, attachments: [{ id: 9n, durable: DURABLE }] };
-		const { attachments } = serializeDeletedLogConfession(record, DELETED_AT);
+		const { attachments } = serializeDeletedLogConfession(record);
 
 		expect(attachments).toStrictEqual([
 			{
@@ -150,7 +150,7 @@ describe(serializeDeletedLogConfession, () => {
 	test('omits an attachment without a durable copy', () => {
 		expect.assertions(1);
 		const record = { ...RECORD, attachments: [{ id: 9n, durable: null }] };
-		const { attachments } = serializeDeletedLogConfession(record, DELETED_AT);
+		const { attachments } = serializeDeletedLogConfession(record);
 		expect(attachments).toStrictEqual([]);
 	});
 });
