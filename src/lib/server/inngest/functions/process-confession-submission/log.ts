@@ -1,6 +1,8 @@
 import { NonRetriableError } from 'inngest';
 
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
+import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
+import { downloadDiscordAttachment } from '#lib/server/confession/attachment/download.ts';
 import { createLogPayload } from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	deliverMessage,
@@ -10,7 +12,6 @@ import {
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
 
-import { downloadDiscordAttachment } from './attachment/download.ts';
 import { extractDurableAttachmentMetadata } from './attachment/durable.ts';
 import {
 	type FailedLogConfessionResult,
@@ -22,8 +23,6 @@ import {
 
 const SERVICE_NAME = 'inngest.process-confession-submission';
 const logger = Logger.byName(SERVICE_NAME);
-
-const DISCORD_ATTACHMENT_MAX_BYTES = 8 * 1024 * 1024;
 
 const DELIVERING = {
 	logger,
@@ -60,7 +59,7 @@ export async function logConfession(
 		InvalidUploadedAttachmentStateError.throwNew(id);
 	}
 
-	const data = await downloadDiscordAttachment(await fetch(url), DISCORD_ATTACHMENT_MAX_BYTES);
+	const data = await downloadDiscordAttachment(await fetch(url), UPLOAD_LIMIT_BYTES);
 	const delivery = await deliverMessage(
 		DELIVERING,
 		async () =>

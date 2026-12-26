@@ -80,6 +80,7 @@ export class MissingContentLengthHeaderError extends NonRetriableError {
 				},
 			);
 		}
+
 		throw error;
 	}
 }
@@ -87,22 +88,22 @@ export class MissingContentLengthHeaderError extends NonRetriableError {
 export class AttachmentTooLargeError extends NonRetriableError {
 	override name = 'AttachmentTooLargeError';
 	readonly contentLength: number;
-	readonly maxBytes: number;
+	readonly limitBytes: number;
 
-	constructor(contentLength: number, maxBytes: number) {
-		super(`Attachment too large: ${contentLength} > ${maxBytes} bytes.`);
+	constructor(contentLength: number, limitBytes: number) {
+		super(`Attachment too large: ${contentLength} >= ${limitBytes} bytes.`);
 		this.contentLength = contentLength;
-		this.maxBytes = maxBytes;
+		this.limitBytes = limitBytes;
 	}
 
-	static throwNew(contentLength: number, maxBytes: number): never {
-		const error = new AttachmentTooLargeError(contentLength, maxBytes);
+	static throwNew(contentLength: number, limitBytes: number): never {
+		const error = new AttachmentTooLargeError(contentLength, limitBytes);
 		logger.error(
 			error.message,
 			'spectro.inngest.confession_submission.attachment_too_large.exception',
 			{
 				attributes: {
-					'spectro.attachment.maximum_size_bytes': maxBytes,
+					'spectro.attachment.maximum_size_bytes': limitBytes,
 					'spectro.attachment.content_length_bytes': contentLength,
 				},
 				error,
@@ -114,11 +115,11 @@ export class AttachmentTooLargeError extends NonRetriableError {
 
 const NUMBER_REGEXP = /^(?:0|[1-9]\d*)$/u;
 
-export async function downloadDiscordAttachment(response: Response, maxBytes: number) {
+export async function downloadDiscordAttachment(response: Response, limitBytes: number) {
 	return await tracer.asyncSpan('download-attachment', async span => {
 		span.setAttributes({
 			[ATTR_HTTP_RESPONSE_STATUS_CODE]: response.status,
-			'spectro.attachment.maximum_size_bytes': maxBytes,
+			'spectro.attachment.maximum_size_bytes': limitBytes,
 		});
 
 		if (!response.ok) BadDownloadResponseError.throwNew();
@@ -137,20 +138,27 @@ export async function downloadDiscordAttachment(response: Response, maxBytes: nu
 		if (!Number.isSafeInteger(contentLength)) {
 			MissingContentLengthHeaderError.throwNew(rawContentLength);
 		}
-		if (maxBytes < contentLength) AttachmentTooLargeError.throwNew(contentLength, maxBytes);
 
-		const body = response.body.pipeThrough(createUploadLimitTransformStream(maxBytes));
+		if (contentLength >= limitBytes) {
+			AttachmentTooLargeError.throwNew(contentLength, limitBytes);
+		}
+
+		const body = response.body.pipeThrough(createUploadLimitTransformStream(limitBytes));
 		const attachment = await new Response(body).arrayBuffer();
 		span.setAttribute('spectro.attachment.content_length_bytes', attachment.byteLength);
+
 		return attachment;
 	});
 }
-function createUploadLimitTransformStream(maxBytes: number) {
+
+function createUploadLimitTransformStream(limitBytes: number) {
 	let receivedBytes = 0;
 	return new TransformStream<Uint8Array, Uint8Array>({
 		transform(chunk, controller) {
 			receivedBytes += chunk.byteLength;
-			if (maxBytes < receivedBytes) AttachmentTooLargeError.throwNew(receivedBytes, maxBytes);
+			if (receivedBytes >= limitBytes) {
+				AttachmentTooLargeError.throwNew(receivedBytes, limitBytes);
+			}
 			controller.enqueue(chunk);
 		},
 	});

@@ -9,11 +9,11 @@ import {
 } from './download.ts';
 
 describe(downloadDiscordAttachment, () => {
-	test('downloads a valid response exactly equal to the max size', async () => {
+	test('downloads a valid response one byte below the limit', async () => {
 		expect.assertions(1);
 		const response = createResponse([createChunk(2), createChunk(3)], '5');
 
-		await expect(downloadDiscordAttachment(response, 5)).resolves.toHaveProperty(
+		await expect(downloadDiscordAttachment(response, 6)).resolves.toHaveProperty(
 			'byteLength',
 			5,
 		);
@@ -64,21 +64,21 @@ describe(downloadDiscordAttachment, () => {
 		);
 	});
 
-	test('rejects over-limit Content-Length', async () => {
+	test('rejects Content-Length at the limit', async () => {
 		expect.assertions(1);
-		const response = createResponse([createChunk(1)], '6');
+		const response = createResponse([createChunk(1)], '5');
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
-			new AttachmentTooLargeError(6, 5),
+			new AttachmentTooLargeError(5, 5),
 		);
 	});
 
-	test('rejects when the stream exceeds the max size', async () => {
+	test('rejects when the stream reaches the limit', async () => {
 		expect.assertions(1);
-		const response = createResponse([createChunk(3), createChunk(3)], '5');
+		const response = createResponse([createChunk(3), createChunk(2)], '4');
 
 		await expect(downloadDiscordAttachment(response, 5)).rejects.toThrow(
-			new AttachmentTooLargeError(6, 5),
+			new AttachmentTooLargeError(5, 5),
 		);
 	});
 });
