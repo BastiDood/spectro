@@ -68,7 +68,7 @@ export class DiscordClient {
 
 			const payload = { ...data, nonce, enforce_nonce: true } satisfies CreateMessage;
 			let response: Response;
-			if (typeof files === 'undefined') {
+			if (typeof files === 'undefined' || files.length === 0) {
 				response = await fetch(`${DiscordClient.#API_ORIGIN}${path}`, {
 					body: JSON.stringify(payload),
 					method: HTTP_REQUEST_METHOD_VALUE_POST,
@@ -125,16 +125,18 @@ export class DiscordClient {
 			});
 
 			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
+
 			const json: unknown = await response.json();
 
-			if (response.status === 201) {
-				const parsed = parse(Channel, json);
-				span.setAttribute('spectro.discord.thread.id', parsed.id);
-				return parsed;
+			if (response.status !== 201) {
+				const { code, message } = parse(DiscordErrorResponse, json);
+				throw new DiscordError(code, message);
 			}
 
-			const { code, message } = parse(DiscordErrorResponse, json);
-			throw new DiscordError(code, message);
+			const parsed = parse(Channel, json);
+			span.setAttribute('spectro.discord.thread.id', parsed.id);
+
+			return parsed;
 		});
 	}
 
@@ -158,16 +160,18 @@ export class DiscordClient {
 			});
 
 			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
+
 			const json: unknown = await response.json();
 
-			if (response.status === 201) {
-				const parsed = parse(Channel, json);
-				span.setAttribute('spectro.discord.thread.id', parsed.id);
-				return parsed;
+			if (response.status !== 201) {
+				const { code, message } = parse(DiscordErrorResponse, json);
+				throw new DiscordError(code, message);
 			}
 
-			const { code, message } = parse(DiscordErrorResponse, json);
-			throw new DiscordError(code, message);
+			const parsed = parse(Channel, json);
+			span.setAttribute('spectro.discord.thread.id', parsed.id);
+
+			return parsed;
 		});
 	}
 
@@ -249,6 +253,7 @@ export class DiscordClient {
 		interactionToken: string,
 	) {
 		const path = `/api/v10/webhooks/${applicationId}`;
+
 		await tracer.asyncSpan('delete-original-interaction-response', async span => {
 			span.setAttributes({
 				[ATTR_HTTP_REQUEST_METHOD]: HTTP_REQUEST_METHOD_VALUE_DELETE,
@@ -264,6 +269,7 @@ export class DiscordClient {
 			span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, response.status);
 			if (response.status === 204) {
 				span.setAttribute('spectro.discord.interaction_response.deleted', true);
+
 				return;
 			}
 
