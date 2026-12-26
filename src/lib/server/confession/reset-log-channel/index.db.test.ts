@@ -3,7 +3,7 @@ import { describe, expect } from 'vitest';
 import { test } from '#lib/server/database/fixture.ts';
 import { channel as channelTable } from '#lib/server/database/models/schema.ts';
 
-import { resetLogChannel } from './log-channel.ts';
+import { resetLogChannel } from './index.ts';
 
 describe(resetLogChannel, () => {
 	test('resets only the given channel', async ({ tx, channel }) => {

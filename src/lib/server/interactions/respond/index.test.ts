@@ -6,7 +6,7 @@ import {
 	ERROR_UNKNOWN_WEBHOOK,
 } from '#lib/server/models/discord/errors.ts';
 
-import { isInteractionExpired } from './interaction-response.ts';
+import { isInteractionExpired } from './index.ts';
 
 describe(isInteractionExpired, () => {
 	test.for([

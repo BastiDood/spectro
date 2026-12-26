@@ -6,7 +6,7 @@ import {
 	downloadDiscordAttachment,
 	MissingBodyError,
 	MissingContentLengthHeaderError,
-} from './download.ts';
+} from './index.ts';
 
 describe(downloadDiscordAttachment, () => {
 	test('downloads a valid response one byte below the limit', async () => {

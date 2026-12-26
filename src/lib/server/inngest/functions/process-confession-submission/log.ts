@@ -2,13 +2,13 @@ import { NonRetriableError } from 'inngest';
 
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { UPLOAD_LIMIT_BYTES } from '#lib/server/api/discord/message-form.ts';
-import { downloadDiscordAttachment } from '#lib/server/confession/attachment/download.ts';
+import { downloadDiscordAttachment } from '#lib/server/confession/submit/log/download/index.ts';
 import { createLogPayload } from '#lib/server/inngest/functions/confession-payload.ts';
 import {
 	deliverMessage,
 	describeLogFailure,
 	type UndeliverableMessage,
-} from '#lib/server/inngest/functions/message-delivery.ts';
+} from '#lib/server/confession/deliver/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
 

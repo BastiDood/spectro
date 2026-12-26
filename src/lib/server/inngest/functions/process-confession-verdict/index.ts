@@ -5,12 +5,12 @@ import {
 	createConfessionPayload,
 	createLogPayload,
 } from '#lib/server/inngest/functions/confession-payload.ts';
-import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
+import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
 import {
 	deliverMessage,
 	getUndeliverableReason,
-} from '#lib/server/inngest/functions/message-delivery.ts';
-import { createConfessionThread } from '#lib/server/inngest/functions/thread-creation.ts';
+} from '#lib/server/confession/deliver/index.ts';
+import { createConfessionThread } from '#lib/server/confession/create-thread/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';

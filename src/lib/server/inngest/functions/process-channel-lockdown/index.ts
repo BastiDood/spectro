@@ -1,7 +1,7 @@
 import { DiscordClient } from '#lib/server/api/discord/index.ts';
 import { db } from '#lib/server/database/index.ts';
 import { inngest } from '#lib/server/inngest/client/index.ts';
-import { respondToInteraction } from '#lib/server/inngest/functions/interaction-response.ts';
+import { respondToInteraction } from '#lib/server/interactions/respond/index.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 

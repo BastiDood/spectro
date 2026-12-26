@@ -8,11 +8,7 @@ import {
 	ERROR_UNKNOWN_WEBHOOK,
 } from '#lib/server/models/discord/errors.ts';
 
-import {
-	classifyDeliveryFailure,
-	describeLogFailure,
-	getUndeliverableReason,
-} from './message-delivery.ts';
+import { classifyDeliveryFailure, describeLogFailure, getUndeliverableReason } from './index.ts';
 
 describe(classifyDeliveryFailure, () => {
 	test.for([ERROR_UNKNOWN_CHANNEL, ERROR_MISSING_ACCESS, ERROR_MISSING_PERMISSIONS])(

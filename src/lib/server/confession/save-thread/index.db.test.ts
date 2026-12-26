@@ -6,7 +6,7 @@ import { test } from '#lib/server/database/fixture.ts';
 import type { Transaction } from '#lib/server/database/models/index.ts';
 import * as schema from '#lib/server/database/models/schema.ts';
 
-import { saveDiscordThread } from './confession-thread.ts';
+import { saveDiscordThread } from './index.ts';
 
 describe(saveDiscordThread, () => {
 	test('saves the same Discord thread for two confessions', async ({ tx, channel }) => {

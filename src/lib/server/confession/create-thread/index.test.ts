@@ -11,7 +11,7 @@ import {
 	ERROR_UNKNOWN_WEBHOOK,
 } from '#lib/server/models/discord/errors.ts';
 
-import { recoverThreadCreation } from './thread-creation.ts';
+import { recoverThreadCreation } from './index.ts';
 
 describe(recoverThreadCreation, () => {
 	test('reuses the existing thread of the parent message', () => {
