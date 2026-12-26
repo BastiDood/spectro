@@ -1,17 +1,12 @@
-import { hasAllFlags } from '#lib/bits.ts';
 import type {
 	ConfessionChannelDestination,
 	ConfessionThreadDestination,
 	ConfessionVoiceDestination,
 } from '#lib/server/channel/destination.ts';
+import { findThreadRefusal } from '#lib/server/confession/submit/thread-permission.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponseMessage } from '#lib/server/models/discord/interaction-response/message/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
-import {
-	CREATE_PUBLIC_THREADS,
-	SEND_MESSAGES,
-	SEND_MESSAGES_IN_THREADS,
-} from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Logger } from '#lib/server/telemetry/logger/index.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
@@ -54,44 +49,6 @@ class ThreadReplyChannelMismatchError extends ThreadReplyModalError {
 				},
 				error,
 			},
-		);
-		throw error;
-	}
-}
-
-type MissingThreadReplyPermissionErrorType =
-	| 'send-messages'
-	| 'create-public-threads'
-	| 'send-messages-in-threads';
-
-class MissingThreadReplyPermissionError extends ThreadReplyModalError {
-	override name = 'MissingThreadReplyPermissionError';
-	readonly type: MissingThreadReplyPermissionErrorType;
-
-	constructor(type: MissingThreadReplyPermissionErrorType, message: string) {
-		super(message);
-		this.type = type;
-	}
-
-	static throwNew(type: MissingThreadReplyPermissionErrorType): never {
-		let message: string;
-		switch (type) {
-			case 'send-messages':
-				message = 'You do not have permission to send anonymous replies in this channel.';
-				break;
-			case 'create-public-threads':
-				message = 'You do not have permission to create public threads in this channel.';
-				break;
-			case 'send-messages-in-threads':
-				message = 'You do not have permission to send messages in threads.';
-				break;
-		}
-
-		const error = new MissingThreadReplyPermissionError(type, message);
-		logger.error(
-			error.message,
-			'spectro.discord.interaction.thread_reply_modal.permission_missing.exception',
-			{ attributes: { 'spectro.discord.permission.type': error.type }, error },
 		);
 		throw error;
 	}
@@ -188,22 +145,16 @@ function renderThreadReplyModal({
 			ThreadReplyChannelMismatchError.throwNew(currentChannelId, messageChannelId);
 		}
 
-		if (!hasAllFlags(permissions, SEND_MESSAGES)) {
-			MissingThreadReplyPermissionError.throwNew('send-messages');
-		}
-
-		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS)) {
-			MissingThreadReplyPermissionError.throwNew('create-public-threads');
-		}
-
-		if (!hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)) {
-			MissingThreadReplyPermissionError.throwNew('send-messages-in-threads');
-		}
-
-		return createConfessionModal({
-			mode: 'new-thread-reply',
-			channelId: destination.channelId,
-			parentMessageId: messageId,
-		});
+		const refusal = findThreadRefusal(permissions, 'new-thread-reply');
+		return refusal === null
+			? createConfessionModal({
+					mode: 'new-thread-reply',
+					channelId: destination.channelId,
+					parentMessageId: messageId,
+				})
+			: ({
+					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
+					data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: refusal },
+				} satisfies InteractionResponseMessage);
 	});
 }

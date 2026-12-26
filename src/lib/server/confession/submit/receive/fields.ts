@@ -8,6 +8,7 @@ import type {
 	RequestedAttachmentData,
 } from '#lib/server/confession/submit/event.ts';
 import type { ConfessionSubmitMode, ModalState } from '#lib/server/confession/submit/modal-id.ts';
+import { findThreadRefusal } from '#lib/server/confession/submit/thread-permission.ts';
 import {
 	UPLOAD_LIMIT_BYTES,
 	type Attachment,
@@ -75,9 +76,11 @@ function readText(label: ModalComponents[number] | undefined, id: 'content' | 't
 /** Explains why the author cannot post to the destination, or returns `null` if they can. */
 export function findPermissionRefusal(
 	permissions: bigint,
-	threadId: Snowflake | null,
+	{ mode, threadId }: Pick<ModalState, 'mode' | 'threadId'>,
 	isLockedThread: boolean | null,
 ) {
+	if (mode !== 'message') return findThreadRefusal(permissions, mode);
+
 	if (threadId === null) {
 		return hasAllFlags(permissions, SEND_MESSAGES)
 			? null

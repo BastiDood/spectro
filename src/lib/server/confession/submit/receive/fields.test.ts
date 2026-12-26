@@ -12,6 +12,7 @@ import {
 import type { ModalComponents } from '#lib/server/models/discord/message/component/modal/index.ts';
 import {
 	ATTACH_FILES,
+	CREATE_PUBLIC_THREADS,
 	MANAGE_THREADS,
 	SEND_MESSAGES,
 	SEND_MESSAGES_IN_THREADS,
@@ -76,32 +77,70 @@ describe(parseModalFields, () => {
 });
 
 describe(findPermissionRefusal, () => {
+	test('checks thread creation again on submit and requires channel posting only for replies', () => {
+		expect.assertions(4);
+		const permissions = combineMasks(CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS);
+		const thread = { mode: 'new-thread', threadId: null } as const;
+		expect(findPermissionRefusal(permissions, thread, null)).toBeNull();
+		expect(findPermissionRefusal(SEND_MESSAGES, thread, null)).toContain(
+			'create public threads',
+		);
+
+		const reply = { mode: 'new-thread-reply', threadId: null } as const;
+		expect(findPermissionRefusal(permissions, reply, null)).toContain('in this channel');
+		expect(
+			findPermissionRefusal(combineMasks(permissions, SEND_MESSAGES), reply, null),
+		).toBeNull();
+	});
+
 	test('requires permission to send messages in a channel', () => {
 		expect.assertions(2);
-		expect(findPermissionRefusal(SEND_MESSAGES, null, null)).toBeNull();
-		expect(findPermissionRefusal(0n, null, null)).toContain('in this channel');
+		expect(
+			findPermissionRefusal(SEND_MESSAGES, { mode: 'message', threadId: null }, null),
+		).toBeNull();
+		expect(findPermissionRefusal(0n, { mode: 'message', threadId: null }, null)).toContain(
+			'in this channel',
+		);
 	});
 
 	test('requires permission to send messages in a thread', () => {
 		expect.assertions(2);
-		expect(findPermissionRefusal(SEND_MESSAGES_IN_THREADS, '500', false)).toBeNull();
-		expect(findPermissionRefusal(SEND_MESSAGES, '500', false)).toContain('in this thread');
+		expect(
+			findPermissionRefusal(
+				SEND_MESSAGES_IN_THREADS,
+				{ mode: 'message', threadId: '500' },
+				false,
+			),
+		).toBeNull();
+		expect(
+			findPermissionRefusal(SEND_MESSAGES, { mode: 'message', threadId: '500' }, false),
+		).toContain('in this thread');
 	});
 
 	test('refuses a thread of unknown state', () => {
 		expect.assertions(1);
-		expect(findPermissionRefusal(SEND_MESSAGES_IN_THREADS, '500', null)).toContain(
-			'cannot confirm',
-		);
+		expect(
+			findPermissionRefusal(
+				SEND_MESSAGES_IN_THREADS,
+				{ mode: 'message', threadId: '500' },
+				null,
+			),
+		).toContain('cannot confirm');
 	});
 
 	test('lets only thread managers post in a locked thread', () => {
 		expect.assertions(2);
-		expect(findPermissionRefusal(SEND_MESSAGES_IN_THREADS, '500', true)).toContain('locked');
+		expect(
+			findPermissionRefusal(
+				SEND_MESSAGES_IN_THREADS,
+				{ mode: 'message', threadId: '500' },
+				true,
+			),
+		).toContain('locked');
 		expect(
 			findPermissionRefusal(
 				combineMasks(SEND_MESSAGES_IN_THREADS, MANAGE_THREADS),
-				'500',
+				{ mode: 'message', threadId: '500' },
 				true,
 			),
 		).toBeNull();

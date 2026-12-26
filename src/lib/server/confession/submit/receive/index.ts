@@ -62,7 +62,7 @@ export async function handleModalSubmit({
 		if (modal.threadId !== null) span.setAttribute('spectro.discord.thread.id', modal.threadId);
 
 		const refusal =
-			findPermissionRefusal(permissions, modal.threadId, channel.isLockedThread) ??
+			findPermissionRefusal(permissions, modal, channel.isLockedThread) ??
 			findAttachmentRefusal(permissions, attachmentIds);
 		if (refusal !== null) {
 			return {

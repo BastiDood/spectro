@@ -1,12 +1,8 @@
-import { hasAllFlags } from '#lib/bits.ts';
 import type { ConfessionDestination } from '#lib/server/channel/destination.ts';
+import { findThreadRefusal } from '#lib/server/confession/submit/thread-permission.ts';
 import { RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE } from '#lib/server/models/discord/interaction-response/base.ts';
 import type { InteractionResponse } from '#lib/server/models/discord/interaction-response/index.ts';
 import { EPHEMERAL } from '#lib/server/models/discord/message/flags.ts';
-import {
-	CREATE_PUBLIC_THREADS,
-	SEND_MESSAGES_IN_THREADS,
-} from '#lib/server/models/discord/permission.ts';
 import type { Snowflake } from '#lib/server/models/discord/snowflake.ts';
 import { Tracer } from '#lib/server/telemetry/tracer.ts';
 
@@ -49,26 +45,12 @@ export function handleThread(
 				} satisfies InteractionResponse;
 		}
 
-		if (!hasAllFlags(permissions, CREATE_PUBLIC_THREADS)) {
-			return {
-				type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-				data: {
-					flags: EPHEMERAL,
-					allowed_mentions: { parse: [] },
-					content: 'You do not have permission to create public threads in this channel.',
-				},
-			} satisfies InteractionResponse;
-		}
-
-		return hasAllFlags(permissions, SEND_MESSAGES_IN_THREADS)
+		const refusal = findThreadRefusal(permissions, 'new-thread');
+		return refusal === null
 			? createConfessionModal({ mode: 'new-thread', channelId: destination.channelId })
 			: ({
 					type: RESPONSE_CHANNEL_MESSAGE_WITH_SOURCE,
-					data: {
-						flags: EPHEMERAL,
-						allowed_mentions: { parse: [] },
-						content: 'You do not have permission to send messages in threads.',
-					},
+					data: { flags: EPHEMERAL, allowed_mentions: { parse: [] }, content: refusal },
 				} satisfies InteractionResponse);
 	});
 }
