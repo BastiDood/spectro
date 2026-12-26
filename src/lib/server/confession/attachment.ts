@@ -3,7 +3,6 @@ export interface SerializedAttachment {
 	filename: string;
 	contentType: string | null;
 	url: string;
-	proxyUrl: string;
 	height?: number | null;
 	width?: number | null;
 }

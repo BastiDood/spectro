@@ -1,6 +1,8 @@
 import { combineFlags } from '#lib/bits.ts';
-import { formatApprovalId } from '#lib/server/confession/approval-id.ts';
 import { escapeMetadata } from '#lib/server/channel/label.ts';
+import { formatApprovalId } from '#lib/server/confession/approval-id.ts';
+import { isGalleryMedia, type SerializedAttachment } from '#lib/server/confession/attachment.ts';
+import type { SerializedThread } from '#lib/server/confession/thread.ts';
 import {
 	COMPONENT_COLLAPSIBLE,
 	COMPONENT_CONTAINER,
@@ -18,7 +20,6 @@ import type {
 	ContainerChildComponent,
 	MessageComponentContainer,
 	MediaGalleryItem,
-	MessageComponentFile,
 	CreateMessageComponentTextDisplay,
 } from '#lib/server/models/discord/message/component/index.ts';
 import {
@@ -27,8 +28,7 @@ import {
 } from '#lib/server/models/discord/message/flags.ts';
 import type { CreateMessage } from '#lib/server/models/discord/message/index.ts';
 import { REFERENCE_DEFAULT } from '#lib/server/models/discord/message/reference/base.ts';
-
-import { isGalleryMedia, type SerializedAttachment } from './attachment/model.ts';
+import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
 
 const COLOR_SUCCESS = 0x2d_7d_46;
 const COLOR_FAILURE = 0xed_42_45;
@@ -69,14 +69,7 @@ export type LogPayloadMode =
 	| VerdictApprovedLogPayload
 	| VerdictDeletedLogPayload;
 
-export interface SerializedThread {
-	/** The title that the author submitted. */
-	title: string;
-	/** The Discord thread, or `null` until Spectro creates it. */
-	threadId: string | null;
-}
-
-interface ConfessionPayloadInput {
+export interface ConfessionPayloadInput {
 	confessionId: string;
 	content: string;
 	createdAt: string;
@@ -85,7 +78,7 @@ interface ConfessionPayloadInput {
 	attachments: SerializedAttachment[];
 }
 
-interface LogPayloadInput extends ConfessionPayloadInput {
+export interface LogPayloadInput extends ConfessionPayloadInput {
 	channelId: string;
 	publishChannelId: string;
 	authorId: string;
@@ -108,7 +101,7 @@ export function createConfessionPayload({
 		]),
 		text(content),
 	];
-	appendAttachments(components, attachments, false);
+	appendAttachments(components, attachments, 'reference');
 
 	const container: MessageComponentContainer = { type: COMPONENT_CONTAINER, components };
 	if (channel.color !== null) container.accent_color = Number.parseInt(channel.color, 2);
@@ -169,7 +162,7 @@ export function createLogPayload(
 		confessionHeader(channel.label, confessionId, [metadata.join('\n')]),
 		text(content),
 	];
-	appendAttachments(components, attachments, delivery === 'upload');
+	appendAttachments(components, attachments, delivery);
 	if (mode.type === 'pending') {
 		components.push({
 			type: COMPONENT_ACTION_ROW,
@@ -197,18 +190,20 @@ export function createLogPayload(
 		allowed_mentions: { parse: [] },
 		components: [{ type: COMPONENT_CONTAINER, accent_color: color, components }],
 	};
-	if (delivery === 'edit') {
-		// Clear legacy embeds and retain every existing upload when editing the original review.
-		result.embeds = [];
-		if (attachments.length > 0) {
-			result.attachments = attachments.map(({ id, filename }) => ({ id, filename }));
-		}
+	if (delivery === 'edit' && attachments.length > 0) {
+		result.attachments = attachments.map(({ id, filename }) => ({ id, filename }));
 	}
 
 	return result;
 }
 
-function describeMode({ type }: LogPayloadMode) {
+interface LogPresentation {
+	color: number;
+	status: string;
+	delivery: AttachmentDelivery;
+}
+
+function describeMode({ type }: LogPayloadMode): LogPresentation {
 	switch (type) {
 		case 'pending':
 			return { color: COLOR_PENDING, status: 'Submitted', delivery: 'upload' };
@@ -218,7 +213,7 @@ function describeMode({ type }: LogPayloadMode) {
 			return {
 				color: COLOR_REPLAY,
 				status: 'Resent',
-				delivery: 'resend',
+				delivery: 'reference',
 			};
 		case 'verdict-approved':
 			return {
@@ -235,6 +230,10 @@ function describeMode({ type }: LogPayloadMode) {
 	}
 }
 
+function timestamp(date: Date) {
+	return `<t:${Math.floor(date.valueOf() / 1000)}:R>`;
+}
+
 function confessionHeader(
 	label: string,
 	confessionId: string,
@@ -248,23 +247,25 @@ function confessionHeader(
 	};
 }
 
-function text(content: string): CreateMessageComponentTextDisplay {
-	return { type: COMPONENT_TEXT_DISPLAY, content };
-}
-
 function appendAttachments(
 	components: ContainerChildComponent[],
 	attachments: SerializedAttachment[],
-	uploadMedia: boolean,
+	delivery: AttachmentDelivery,
 ) {
 	const items: MediaGalleryItem[] = [];
-	const files: MessageComponentFile[] = [];
+	const files: ContainerChildComponent[] = [];
 	for (const attachment of attachments) {
 		const reference = `attachment://${attachment.filename}`;
 		const spoiler = attachment.filename.startsWith('SPOILER_');
 
 		if (isGalleryMedia(attachment)) {
-			items.push({ media: { url: uploadMedia ? reference : attachment.url }, spoiler });
+			const url =
+				delivery === 'upload' ? reference : normalizeDiscordAttachmentUrl(attachment.url);
+			items.push({ media: { url }, spoiler });
+		} else if (delivery === 'reference') {
+			const url = normalizeDiscordAttachmentUrl(attachment.url);
+			const link = `[${attachment.filename}](${url})`;
+			files.push(text(spoiler ? `||${link}||` : link));
 		} else {
 			files.push({ type: COMPONENT_FILE, file: { url: reference }, spoiler });
 		}
@@ -274,6 +275,8 @@ function appendAttachments(
 	components.push(...files);
 }
 
-function timestamp(date: Date) {
-	return `<t:${Math.floor(date.valueOf() / 1000)}:R>`;
+function text(content: string): CreateMessageComponentTextDisplay {
+	return { type: COMPONENT_TEXT_DISPLAY, content };
 }
+
+type AttachmentDelivery = 'upload' | 'edit' | 'reference';

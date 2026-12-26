@@ -1,12 +1,13 @@
 import { ok, strictEqual } from 'node:assert/strict';
 
-import type { Attachment } from '#lib/server/models/discord/attachment/index.ts';
+import type {
+	SerializedAttachment,
+	SerializedDurableAttachment,
+} from '#lib/server/confession/attachment.ts';
 import type { Message, ReturnedMedia } from '#lib/server/models/discord/message/index.ts';
 import { parseDiscordAttachmentCdnUrl } from '#lib/url/discord.ts';
 
-import type { SerializedAttachment, SerializedDurableAttachment } from './model.ts';
-
-type DurableMessage = Pick<Message, 'id' | 'channel_id' | 'attachments' | 'components'>;
+type DurableMessage = Pick<Message, 'id' | 'channel_id' | 'components'>;
 
 /** Match unique outgoing names. Discord's return order can differ from the modal selection. */
 export function extractDurableAttachmentMetadata(
@@ -35,16 +36,11 @@ export function extractDurableAttachmentMetadata(
 	});
 }
 
-/** Discord can expose an upload in the attachment list, in a component, or both. */
-export function readLogUploads({
-	id: messageId,
-	channel_id: channelId,
-	attachments,
-	components,
-}: DurableMessage) {
+/** Read only files and gallery items displayed in the Components V2 moderator log. */
+function readLogUploads({ id: messageId, channel_id: channelId, components }: DurableMessage) {
 	const uploads = new Map<string, SerializedDurableAttachment>();
 	const children = components?.flatMap(component => component.components ?? [component]);
-	const sources: (Attachment | ReturnedMedia)[] = [];
+	const sources: ReturnedMedia[] = [];
 	if (typeof children !== 'undefined') {
 		for (const { file, items } of children) {
 			if (typeof file !== 'undefined') sources.push(file);
@@ -54,30 +50,27 @@ export function readLogUploads({
 		}
 	}
 
-	if (typeof attachments !== 'undefined') sources.push(...attachments);
-	for (const item of sources) {
-		const parsed = parseDiscordAttachmentCdnUrl(item.url);
+	for (const { url, attachment_id, content_type, width, height } of sources) {
+		const parsed = parseDiscordAttachmentCdnUrl(url);
 		if (parsed?.namespace !== 'attachments' || parsed.channelId !== channelId) {
 			continue;
 		}
 
 		const { filename, attachmentId } = parsed;
 
-		if ('id' in item) strictEqual(item.id, attachmentId);
-		if ('attachment_id' in item && typeof item.attachment_id === 'string') {
-			strictEqual(item.attachment_id, attachmentId);
+		if (typeof attachment_id === 'string') {
+			strictEqual(attachment_id, attachmentId);
 		}
 
 		uploads.set(attachmentId, {
 			id: attachmentId,
 			messageId,
 			channelId,
-			filename: 'filename' in item ? item.filename : filename,
-			contentType: item.content_type ?? null,
-			url: item.url,
-			proxyUrl: item.proxy_url ?? item.url,
-			width: item.width ?? null,
-			height: item.height ?? null,
+			filename,
+			contentType: content_type ?? null,
+			url: parsed.url.origin + parsed.url.pathname,
+			width: width ?? null,
+			height: height ?? null,
 		});
 	}
 

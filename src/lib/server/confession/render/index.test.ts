@@ -20,7 +20,7 @@ import {
 } from '#lib/server/models/discord/message/flags.ts';
 import { REFERENCE_DEFAULT } from '#lib/server/models/discord/message/reference/base.ts';
 
-import { createConfessionPayload, createLogPayload } from './payload.ts';
+import { createConfessionPayload, createLogPayload } from './index.ts';
 
 const CONFESSION = {
 	confessionId: '42',
@@ -46,7 +46,6 @@ const PHOTO = {
 	filename: 'photo.png',
 	contentType: 'image/png',
 	url: 'https://cdn.discordapp.com/attachments/100/801/photo.png',
-	proxyUrl: 'https://media.discordapp.net/attachments/100/801/photo.png',
 };
 
 const VIDEO = {
@@ -54,7 +53,6 @@ const VIDEO = {
 	filename: 'SPOILER_clip.mp4',
 	contentType: 'video/mp4; codecs=avc1',
 	url: 'https://cdn.discordapp.com/attachments/100/802/SPOILER_clip.mp4',
-	proxyUrl: 'https://media.discordapp.net/attachments/100/802/SPOILER_clip.mp4',
 };
 
 const NOTES = {
@@ -62,7 +60,6 @@ const NOTES = {
 	filename: 'SPOILER_notes.txt',
 	contentType: 'text/plain',
 	url: 'https://cdn.discordapp.com/attachments/100/803/SPOILER_notes.txt',
-	proxyUrl: 'https://media.discordapp.net/attachments/100/803/SPOILER_notes.txt',
 };
 
 const UNKNOWN_FILE = {
@@ -70,7 +67,6 @@ const UNKNOWN_FILE = {
 	filename: 'unknown.dat',
 	contentType: null,
 	url: 'https://cdn.discordapp.com/attachments/100/804/unknown.dat',
-	proxyUrl: 'https://media.discordapp.net/attachments/100/804/unknown.dat',
 };
 
 const BODY = { type: COMPONENT_TEXT_DISPLAY, content: CONFESSION.content };
@@ -127,7 +123,12 @@ describe(createConfessionPayload, () => {
 		const { components } = createConfessionPayload({
 			...CONFESSION,
 			channel: { ...CONFESSION.channel, color: '000000001111111100000000' },
-			attachments: [NOTES, PHOTO, UNKNOWN_FILE, VIDEO],
+			attachments: [
+				{ ...NOTES, url: `${NOTES.url}?hm=expired` },
+				{ ...PHOTO, url: `${PHOTO.url}?ex=1&hm=expired` },
+				UNKNOWN_FILE,
+				VIDEO,
+			],
 		});
 
 		expect(components).toStrictEqual([
@@ -145,14 +146,12 @@ describe(createConfessionPayload, () => {
 						],
 					},
 					{
-						type: COMPONENT_FILE,
-						file: { url: 'attachment://SPOILER_notes.txt' },
-						spoiler: true,
+						type: COMPONENT_TEXT_DISPLAY,
+						content: `||[SPOILER_notes.txt](${NOTES.url})||`,
 					},
 					{
-						type: COMPONENT_FILE,
-						file: { url: 'attachment://unknown.dat' },
-						spoiler: false,
+						type: COMPONENT_TEXT_DISPLAY,
+						content: `[unknown.dat](${UNKNOWN_FILE.url})`,
 					},
 				],
 			},
@@ -262,7 +261,10 @@ describe(createLogPayload, () => {
 	test('attributes a resend and previews media from its durable URL', () => {
 		expect.assertions(1);
 		const { components } = createLogPayload(
-			{ ...LOG_CONFESSION, attachments: [PHOTO] },
+			{
+				...LOG_CONFESSION,
+				attachments: [UNKNOWN_FILE, { ...PHOTO, url: `${PHOTO.url}?ex=1&hm=expired` }],
+			},
 			{ type: 'resent', moderatorId: 8n, timestamp },
 		);
 
@@ -291,6 +293,7 @@ describe(createLogPayload, () => {
 						type: COMPONENT_MEDIA_GALLERY,
 						items: [{ media: { url: PHOTO.url }, spoiler: false }],
 					},
+					{ type: COMPONENT_TEXT_DISPLAY, content: `[unknown.dat](${UNKNOWN_FILE.url})` },
 				],
 			},
 		]);
@@ -317,7 +320,6 @@ describe(createLogPayload, () => {
 			expect(payload).toStrictEqual({
 				flags: combineFlags(IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS),
 				allowed_mentions: { parse: [] },
-				embeds: [],
 				attachments: [
 					{ id: PHOTO.id, filename: PHOTO.filename },
 					{ id: NOTES.id, filename: NOTES.filename },

@@ -11,7 +11,7 @@ import {
 import type { Message } from '#lib/server/models/discord/message/index.ts';
 import type { Logger } from '#lib/server/telemetry/logger/index.ts';
 
-interface MessageDeliveryContext {
+export interface MessageDeliveryContext {
 	logger: Logger;
 	/** Names the job in the log, such as `resending confession`. */
 	activity: string;

@@ -1,13 +1,12 @@
 import { expect, test } from 'vitest';
 
-import { extractDurableAttachmentMetadata } from './durable.ts';
+import { extractDurableAttachmentMetadata } from './uploads.ts';
 
 const PHOTO = {
 	id: '7',
 	filename: 'a.png',
 	contentType: 'image/png',
 	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/7/a.png',
-	proxyUrl: 'temporary',
 };
 const pdf = { ...PHOTO, id: '8', filename: 'b.pdf', contentType: 'application/pdf' };
 const MEDIA = {
@@ -16,20 +15,17 @@ const MEDIA = {
 	attachment_id: '20',
 };
 const FILE = {
-	id: '21',
-	filename: 'b.pdf',
-	size: 15,
+	attachment_id: '21',
 	url: 'https://cdn.discordapp.com/attachments/10/21/b.pdf',
 	proxy_url: 'https://media.discordapp.net/attachments/10/21/b.pdf',
 };
 const message = {
 	id: '11',
 	channel_id: '10',
-	attachments: [FILE],
 	components: [{ components: [{ file: FILE }, { items: [{ media: MEDIA }] }] }],
 };
 
-test('matches a mixed batch by filename and keeps the submitted order across Discord response shapes', () => {
+test('matches a mixed batch by filename and keeps the submitted order across file and gallery components', () => {
 	expect.assertions(1);
 	expect(extractDurableAttachmentMetadata(message, [PHOTO, pdf])).toMatchObject([
 		{
@@ -38,7 +34,7 @@ test('matches a mixed batch by filename and keeps the submitted order across Dis
 				id: '20',
 				messageId: '11',
 				channelId: '10',
-				url: MEDIA.url,
+				url: 'https://cdn.discordapp.com/attachments/10/20/a.png',
 				contentType: 'image/png',
 			},
 		},
@@ -59,7 +55,7 @@ test('rejects incomplete uploads and files from outside the moderator log', () =
 	).toThrow('Incomplete moderator log uploads');
 	expect(() =>
 		extractDurableAttachmentMetadata(
-			{ ...message, attachments: [], components: [{ file: { ...MEDIA, url: PHOTO.url } }] },
+			{ ...message, components: [{ file: { ...MEDIA, url: PHOTO.url } }] },
 			[PHOTO],
 		),
 	).toThrow('Incomplete moderator log uploads');
