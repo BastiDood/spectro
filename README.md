@@ -1,174 +1,170 @@
 ![Spectro Logotype](./src/lib/brand/logotype/banner-dark.svg)
 
-Spectro is a Discord bot that enables your community members to post anonymous confessions and replies to moderator-configured channels. However, for the sake of moderation, confessions are still logged for later viewing.
+Spectro lets members of a Discord server post confessions and replies without showing their names in public. Anyone with access to the moderator log can see who submitted each post. Choose a private text channel for that log.
 
-# Development
+See the [user guide](https://spectro.bastidood.dev/guide/) to set up a channel or the [command reference](https://spectro.bastidood.dev/reference/) to check permissions and options.
 
-Spectro is a standard full-stack [SvelteKit][Svelte] web application that leverages [PostgreSQL] as the database layer.
+# Developer Guide
 
-[Svelte]: https://svelte.dev/
-[PostgreSQL]: https://www.postgresql.org/
+Use a separate Discord application and a private test server. By the end of this guide, you can submit a confession, review its log, and publish it from your local development environment.
 
-## Managing Environment Variables
+## Install the Tools
 
-For convenience, the repository includes `env:*` scripts for loading environment variables from `.env.*` files. These are meant to be used as prefixes for other package scripts.
+Install Node.js 26, `pnpm` 12, Docker with Compose Watch support, [`just`](https://just.systems/), and [Nushell](https://www.nushell.sh/). On Windows, install PowerShell 7 so `just` can run `pwsh`.
+
+Clone the repository and run `pnpm install` from its root. Run the remaining commands from the same directory. To work on unit tests alone, you can skip the Discord and Cloudflare setup and run `pnpm test:run --project unit`.
+
+## Configure Discord and Cloudflare
+
+1. Create a test application in the [Discord Developer Portal](https://discord.com/developers/applications). Use [Discord's setup guide](https://docs.discord.com/developers/quick-start/getting-started) to find the application ID, public key, and bot token. Wait to install the bot until you register the callbacks.
+2. Create a remotely managed Cloudflare Tunnel. Choose a public hostname and point its route to `http://web:5173`. Docker Compose runs the tunnel connector for you.
+3. In the repository root, create a local environment file using [Docker Compose's default naming convention](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/). The command registration script reads the same file. Keep it out of version control.
+
+Enter one `KEY=value` pair per line. Use the same Discord application for all three Discord values.
+
+| Variable                 | Value                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `DISCORD_APPLICATION_ID` | **General Information** → **Application ID**                                                           |
+| `DISCORD_PUBLIC_KEY`     | **General Information** → **Public Key**                                                               |
+| `DISCORD_BOT_TOKEN`      | The token from the **Bot** page                                                                        |
+| `ORIGIN`                 | Your tunnel's public HTTPS origin, such as `https://spectro-dev.example.com`, without a trailing slash |
+| `TUNNEL_TOKEN`           | The token for your remotely managed Cloudflare Tunnel                                                  |
+
+## Start the Services
+
+Start Docker and run `just dev`. Leave that terminal open so Compose can sync your edits. In a second terminal, run `just db-migrate` to apply pending database migrations. Run it again when you pull new migrations.
+
+Open `http://localhost:5173` and your public `ORIGIN`. Both should show the Spectro site. Only the web server needs a public route. Keep the database and development dashboards on localhost.
+
+| Service   | Local address           | Use                                              |
+| --------- | ----------------------- | ------------------------------------------------ |
+| `web`     | `http://localhost:5173` | Preview the site and handle Discord interactions |
+| `db`      | `localhost:5432`        | Connect to PostgreSQL                            |
+| `inngest` | `http://localhost:8288` | Inspect events, steps, and retries               |
+| `o2`      | `http://localhost:5080` | Search traces and logs in OpenObserve            |
+
+Run `just db-studio` to inspect the database at `https://local.drizzle.studio`. Run `just stop` to shut down the stack.
+
+### Sign in to Local Services
+
+Use these Docker Compose defaults for local development only. Choose separate credentials for production.
+
+| Service                              | Address                 | Account             | Password       |
+| ------------------------------------ | ----------------------- | ------------------- | -------------- |
+| [OpenObserve](http://localhost:5080) | `http://localhost:5080` | `admin@example.com` | `Password123*` |
+| PostgreSQL                           | `localhost:5432`        | `postgres`          | `password`     |
+
+To connect a database client from your host, use `postgres://postgres:password@localhost:5432/postgres`. Inside Docker Compose, use `db` as the hostname.
+
+## Connect Discord
+
+### Register the Callbacks
+
+In the Developer Portal, append each path to `ORIGIN` and save the full HTTPS URL in the corresponding field. Leave the server and tunnel running while Discord verifies the endpoints.
+
+| Field                     | Path                            | What Spectro receives                                                                                                                 |
+| ------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Interactions Endpoint URL | `/webhook/discord/interaction/` | [Commands, button clicks, and form submissions](https://discord.com/developers/docs/interactions/overview#preparing-for-interactions) |
+| Webhook Events URL        | `/webhook/discord/event/`       | [Application authorization events](https://discord.com/developers/docs/events/webhook-events#application-authorized)                  |
+
+On the [Webhooks page](https://docs.discord.com/developers/events/webhook-events), enable event delivery and subscribe to **Application Authorized** (`APPLICATION_AUTHORIZED`). Save this setting before you install the app so Spectro receives the server authorization.
+
+### Register the Commands
+
+Register commands once for a new application and again whenever you add, change, or remove a command. Registration replaces the application's global commands. Check that `DISCORD_APPLICATION_ID` and `DISCORD_BOT_TOKEN` belong to your test application first.
+
+Run this command from the repository root to use the base settings.
 
 ```bash
-# Run the database migrations with `.env.development` variables.
-pnpm env:dev pnpm db:migrate
-
-# Register the Discord application commands.
-pnpm env:prod pnpm discord:register
+nu register.nu
 ```
 
-## Managing Local Services
-
-Spectro uses Docker Compose to run the development stack:
-
-- **Web** (`web`) — The SvelteKit development server in Compose watch mode (port `5173`).
-- **Tunnel** (`tunnel`) — A Cloudflare Tunnel that exposes `web` to Discord.
-- **PostgreSQL** (`db`) — The database layer for data persistence (port `5432`).
-- **Inngest** (`inngest`) — A local Inngest dev server for background job processing (port `8288`).
-- **OpenObserve** (`o2`) — A web UI for visualizing OpenTelemetry traces and logs (port `5080`).
-
-All ports are published on `127.0.0.1` only. Compose reads the following variables from `.env`:
-
-| **Name**             | **Description**                                      |
-| -------------------- | ---------------------------------------------------- |
-| `DISCORD_PUBLIC_KEY` | The public key of the Discord application.           |
-| `DISCORD_BOT_TOKEN`  | The bot token of the Discord application.            |
-| `ORIGIN`             | The public origin of your Cloudflare Tunnel.         |
-| `TUNNEL_TOKEN`       | The token of the remotely-managed Cloudflare Tunnel. |
-
-In the Cloudflare dashboard, the tunnel's published application route must use `http://web:5173` as its **Service URL**.
-
-Outside of Compose, `ORIGIN` is optional. When it is unset, the [Vite config](./vite.config.ts) falls back to `https://spectro.bastidood.dev` for prerendering.
+If you keep separate development overrides, run this command instead. It loads the overrides after the base settings.
 
 ```bash
-# Start all services in Compose watch mode.
-just dev
-
-# Run the database migrations in the `migrate` service.
-just db-migrate
-
-# Start Drizzle Studio at `https://local.drizzle.studio` in the `studio` service.
-just db-studio
-
-# Stop all services.
-just stop
+nu register.nu development
 ```
 
-Once running, OpenObserve is accessible at `http://localhost:5080` with the default development credentials:
+### Install the Bot and Test a Confession
 
-- **Email**: `admin@example.com`
-- **Password**: `Password123*`
+1. On the application's **Installation** page, enable **Guild Install** with the `bot` and `applications.commands` scopes. Open the install link and add the bot to your test server.
+2. Create a confession channel and a private text channel for moderator logs. Give Spectro **View Channel**, **Send Messages**, and **Attach Files** in both channels. Grant **Read Message History** in the log channel.
+3. Run `/help` in the confession channel. Only you should see the command guide.
+4. With **Manage Channels**, run `/setup`. Select the private log channel, choose **Require Approval**, and submit the form.
+5. Run `/confess` and submit a test message. Check that it appears only in the log channel while it awaits approval.
+6. With **Manage Messages** in the log channel, select **Publish**. Verify that the confession appears in the public channel without your name and that the private log records the decision.
 
-## Registering Callback Endpoints
+## Troubleshooting
 
-The bot relies on two callback endpoints that receives webhook events from Discord:
+| Symptom                                       | What to check                                                                                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The local site loads but the public URL fails | Run `docker compose logs tunnel`. Check the tunnel token, hostname, and route to `http://web:5173`.                                                       |
+| Discord rejects a callback URL                | Verify the full path, including the trailing slash. Check that `DISCORD_PUBLIC_KEY` matches the test application, then inspect `docker compose logs web`. |
+| Commands are missing                          | Confirm that you registered the commands and installed the same application on your test server.                                                          |
+| A submission never reaches the log            | Check the bot's channel permissions, confirm that migrations succeeded, and inspect the run in [Inngest](http://localhost:8288).                          |
+| An approval or resend fails with files        | Check that the original log message still exists and that Spectro can read its history and attach files in the destination.                               |
 
-1. The **interactions endpoint** (i.e., [`/webhook/discord/interaction/`][spectro-discord-interaction]) for [receiving application commands][discord-interactions] via HTTP POST requests from Discord.
-1. The **webhook events endpoint** (i.e., [`/webhook/discord/event/`][spectro-discord-event]) for receiving [application authorization][discord-application-authorized] events from Discord.
+## Run Commands Outside Docker Compose
 
-[spectro-discord-interaction]: ./src/routes/webhook/discord/interaction/+server.ts
-[spectro-discord-event]: ./src/routes/webhook/discord/event/+server.ts
-[discord-interactions]: https://discord.com/developers/docs/interactions/overview#preparing-for-interactions
-[discord-application-authorized]: https://discord.com/developers/docs/events/webhook-events#application-authorized
+Compose supplies the local database connection, driver, and Inngest address. If you run tools directly on your host, use the [local connection details](#sign-in-to-local-services). Set `SPECTRO_DATABASE_DRIVER=pg` and `INNGEST_DEV=http://localhost:8288` for the local services. You can omit `ORIGIN` outside Compose if you only need the default prerendering origin.
 
-## Registering the Application Commands
+Prefix a package command with `pnpm env:dev` to load development settings or `pnpm env:prod` to load production settings. For example, `pnpm env:dev pnpm db:migrate` applies migrations to the database in your development configuration.
 
-To register the application commands in Discord, a one-time initialization script must be run whenever commands are added, modified, or removed. The script is essentially a simple HTTP POST request wrapper over the Discord REST API.
+### Deployment Settings
 
-```bash
-# Register the application commands.
-# Requires `DISCORD_APPLICATION_ID` and `DISCORD_BOT_TOKEN` already in scope.
-curl --request 'PUT' --header 'Content-Type: application/json' --header "Authorization: Bot $DISCORD_BOT_TOKEN" --data '@discord.json' "https://discord.com/api/v10/applications/$DISCORD_APPLICATION_ID/commands"
-```
+For a separate deployment, configure the following variables. Set the database driver before building and supply the remaining values at runtime.
 
-> [!NOTE]
-> This invocation is implemented as a Nushell script in [`register.nu`](./register.nu).
+| Variable                  | Purpose                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `DISCORD_PUBLIC_KEY`      | Verify signatures on incoming Discord requests                                    |
+| `DISCORD_BOT_TOKEN`       | Authenticate requests to the Discord API                                          |
+| `POSTGRES_DATABASE_URL`   | Connect to PostgreSQL                                                             |
+| `SPECTRO_DATABASE_DRIVER` | Select `pg` for PostgreSQL or `neon` for the Neon serverless driver at build time |
+| `INNGEST_EVENT_KEY`       | Send events to Inngest                                                            |
+| `INNGEST_SIGNING_KEY`     | Verify requests from Inngest                                                      |
 
-## Developing Spectro
+Rebuild Spectro after changing `SPECTRO_DATABASE_DRIVER`. The build includes only the selected driver.
 
-Spectro requires some environment variables to run correctly. If the following table is outdated, a canonical list of variables can be found in the [`src/lib/server/env/*.ts`](./src/lib/server/env/) files for app-specific server config. Inngest reads its runtime auth values directly from the deployment environment.
-
-| **Name**                  | **Description**                                                                                                                      | **Default** |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| `DISCORD_PUBLIC_KEY`      | The public key of the Discord application that will be used for the verification of incoming webhooks.                               |             |
-| `DISCORD_BOT_TOKEN`       | The secret key of the Discord application that will be used for the verification of OAuth2 client credential flows.                  |             |
-| `INNGEST_EVENT_KEY`       | The event key used to send events to Inngest.                                                                                        |             |
-| `INNGEST_SIGNING_KEY`     | The signing key used to verify incoming webhook requests from Inngest.                                                               |             |
-| `POSTGRES_DATABASE_URL`   | The URL connection string for the PostgreSQL production database.                                                                    |             |
-| `SPECTRO_DATABASE_DRIVER` | The database driver included at build time. Required; accepts `pg` for the standard driver or `neon` for the Neon serverless driver. |             |
-
-> [!WARNING]
-> `SPECTRO_DATABASE_DRIVER` is compiled into each build. Changing it in the runtime environment does not change the selected driver. Rebuild the application with the new value instead.
-
-The following variables are optional in development, but _highly_ recommended in production for [OpenTelemetry](#opentelemetry-instrumentation) integration:
-
-| **Name**                      | **Description**                                                                         | **Recommended**                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | The base OTLP endpoint URL for exporting logs and traces.                               | `http://localhost:5080/api/default`                              |
-| `OTEL_EXPORTER_OTLP_HEADERS`  | Extra percent-encoded HTTP headers used for exporting telemetry (e.g., authentication). | `Authorization=Basic%20YWRtaW5AZXhhbXBsZS5jb206UGFzc3dvcmQxMjMq` |
-
-> [!NOTE]
-> The "recommended" values are only applicable to the development environment with OpenObserve running in the background. See the [`compose.yaml`] for more details on the OpenObserve configuration.
-
-[`compose.yaml`]: ./compose.yaml
-
-### Local Telemetry with OpenObserve
-
-The `web` service exports traces and logs to OpenObserve with the development credentials in [`compose.yaml`]. View them at `http://localhost:5080`.
-
-In production deployments, `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` may be pointed at an external observability provider. Spectro hard-codes the OTLP HTTP/protobuf trace exporter in [`src/instrumentation.server.ts`](./src/instrumentation.server.ts) instead of exposing the exporter protocol as runtime configuration.
-
-### Running the Web Server
+## Check and Build the Project
 
 ```bash
-# Install the dependencies.
-pnpm install
+# Check formatting, lint rules, and Svelte types.
+pnpm fmt
+pnpm lint:eslint
+pnpm lint:svelte
 
-# Synchronize auto-generated files from SvelteKit.
-# This is automatically run by `pnpm install`.
-pnpm prepare
+# Apply formatting changes.
+pnpm fmt:fix
 
-# Start the development stack with live reloading + hot module replacement.
-just dev
+# Run all tests once, or run only the unit tests.
+pnpm test:run
+pnpm test:run --project unit
 
-# Compile the production build (i.e., with optimizations).
+# Build and preview the production site.
 pnpm build
-
-# Start the production preview server.
 pnpm preview
 ```
 
-## Linting the Codebase
+## View Local Logs and Traces
 
-```bash
-# Check Formatting
-pnpm fmt # oxfmt --check
+Open [OpenObserve](http://localhost:5080) and sign in with the [local credentials](#sign-in-to-local-services). Docker Compose configures the `web` service to send logs and traces to `http://o2:5080/api/default`.
 
-# Apply Formatting Auto-fix
-pnpm fmt:fix # oxfmt
+If you run Spectro on your host and OpenObserve in Docker Compose, set these variables before starting Spectro.
 
-# Check Linting Rules
-pnpm lint:eslint # eslint
-pnpm lint:svelte # svelte-check
+```dotenv
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:5080/api/default
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20YWRtaW5AZXhhbXBsZS5jb206UGFzc3dvcmQxMjMq
 ```
 
-## OpenTelemetry Instrumentation
+The header encodes the default local OpenObserve email and password. If you change either one, update the header too.
 
-Spectro supports [OpenTelemetry](https://opentelemetry.io/) for distributed tracing and structured logging. The instrumentation is configured in [`src/instrumentation.server.ts`](./src/instrumentation.server.ts), which SvelteKit automatically loads on server startup.
+### Configure Production Telemetry
 
-- **Trace exporters**: Traces are exported through a manually configured OTLP HTTP/protobuf span processor and mirrored to Inngest extended traces.
-- **Logs**: Structured logs are exported through the OTLP HTTP log exporter.
-- **Instrumentations**: PostgreSQL auto-instrumentation is included in builds created with `SPECTRO_DATABASE_DRIVER=pg`, and request-level `vercel.*` attributes still come from `@vercel/otel`.
-
-For local development, [OpenObserve](https://openobserve.ai/) is included in the Docker Compose setup (port `5080`) as a web UI for visualizing traces and logs.
+For production, set `OTEL_EXPORTER_OTLP_ENDPOINT` to your provider's base OTLP URL and `OTEL_EXPORTER_OTLP_HEADERS` to the percent-encoded headers your provider requires. Use credentials specific to your deployment.
 
 ## Legal
 
-The Spectro project is licensed under the [GNU Affero General Public License v3.0](./LICENSE). However, some files (e.g., brand assets) are exceptions that have been licensed under different terms and limitations. See the [`COPYING.md`](./COPYING.md) file for more details.
+Spectro uses the [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html). Separate terms apply to some files, including brand assets. Check the repository's licensing notices before reusing those assets.
 
 # Acknowledgements
 
@@ -185,7 +181,7 @@ Let Spectro bind the wider computer science community closer together in pursuit
 - For the struggling students who nevertheless keep pushing out of passion for their craft.
 - For the anonymous lurkers who now feel safer and empowered to participate.
 
-Spectro is here is for you. 👻
+Spectro is here for you. 👻
 
 ---
 
