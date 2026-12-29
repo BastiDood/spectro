@@ -63,6 +63,8 @@ export function createConfessionModal(modal: ConfessionModal): InteractionRespon
 		{
 			type: COMPONENT_LABEL,
 			label: 'Attachments',
+			description:
+				'Up to 10 supported images and videos appear in a gallery. Other files appear as download links.',
 			component: {
 				type: COMPONENT_FILE_UPLOAD,
 				custom_id: 'attachment',
