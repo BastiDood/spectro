@@ -1,0 +1,1 @@
+ALTER TABLE "app"."durable_attachment" ADD COLUMN "title" text;
