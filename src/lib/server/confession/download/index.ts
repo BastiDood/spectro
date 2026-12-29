@@ -121,6 +121,7 @@ const NUMBER_REGEXP = /^(?:0|[1-9]\d*)$/u;
 
 interface Download {
 	filename: string;
+	title?: string | null;
 	contentType: string | null;
 	url: string;
 }
@@ -150,12 +151,12 @@ export function resolveLogDownloads(
 	});
 
 	const downloads: Download[] = [];
-	for (const { id, messageId, channelId, filename, contentType } of attachments) {
+	for (const { id, messageId, channelId, filename, title, contentType } of attachments) {
 		if (messageId !== message.id || channelId !== message.channel_id) return null;
 
 		const url = urls.get(id);
 		if (typeof url === 'undefined') return null;
-		downloads.push({ url, filename, contentType });
+		downloads.push({ url, filename, title: title ?? null, contentType });
 	}
 
 	return downloads;
@@ -172,13 +173,13 @@ export async function withDownloads<T>(
 	const controller = new AbortController();
 	try {
 		const sources = await Promise.all(
-			attachments.map(async ({ url, filename, contentType }) => {
-				const response = await request(url, {
+			attachments.map(async attachment => {
+				const response = await request(attachment.url, {
 					redirect: 'error',
 					signal: controller.signal,
 					headers: { 'Accept-Encoding': 'identity' },
 				});
-				return prepareDownload(response, UPLOAD_LIMIT_BYTES, { filename, contentType });
+				return prepareDownload(response, UPLOAD_LIMIT_BYTES, attachment);
 			}),
 		);
 
@@ -193,7 +194,7 @@ export type DownloadSource = ReturnType<typeof prepareDownload>;
 export function prepareDownload(
 	response: Response,
 	limitBytes: number,
-	{ filename, contentType }: Pick<Download, 'filename' | 'contentType'>,
+	{ filename, title, contentType }: Pick<Download, 'filename' | 'title' | 'contentType'>,
 ) {
 	return tracer.span('prepare-attachment', span => {
 		span.setAttributes({
@@ -224,6 +225,7 @@ export function prepareDownload(
 
 		return {
 			filename,
+			title: title ?? null,
 			contentType,
 			body: response.body,
 			size: contentLength,

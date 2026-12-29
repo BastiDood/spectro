@@ -33,6 +33,7 @@ const ATTACHMENT = {
 		messageId: 401n,
 		url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
 		filename: 'photo.png',
+		title: 'Trip photo.png',
 		contentType: 'image/png',
 		height: 20,
 		width: 10,
@@ -83,6 +84,7 @@ describe(createResendConfessionState, () => {
 				{
 					id: '800',
 					filename: 'photo.png',
+					title: 'Trip photo.png',
 					channelId: '400',
 					messageId: '401',
 					url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',

@@ -76,7 +76,7 @@ export function createConfessionModal(modal: ConfessionModal): InteractionRespon
 		{
 			type: COMPONENT_TEXT_DISPLAY,
 			content:
-				'-# Server admins can see who submitted this. Check files for any personally identifying details.',
+				'-# Server admins can see who submitted this. Check your files and filenames for details that could identify you.',
 		},
 	);
 

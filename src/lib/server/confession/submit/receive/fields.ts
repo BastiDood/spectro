@@ -129,6 +129,7 @@ export function resolveRequestedAttachments(
 		files.push({
 			id,
 			filename: file.filename,
+			title: file.title ?? file.filename,
 			contentType: file.content_type ?? null,
 			url: file.url,
 			proxyUrl: file.proxy_url,

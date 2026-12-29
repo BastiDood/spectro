@@ -17,10 +17,11 @@ export function extractDurableAttachmentMetadata(
 
 	visitLogMedia(
 		message,
-		({ proxy_url, content_type, width, height }, { filename, attachmentId, url }) => {
+		({ proxy_url, content_type, width, height }, { filename: encoded, attachmentId, url }) => {
 			if (seen.has(attachmentId)) return;
 			seen.add(attachmentId);
 
+			const filename = decodeURIComponent(encoded);
 			const unsignedUrl = normalizeDiscordAttachmentUrl(url);
 			byFilename.set(filename, {
 				id: attachmentId,
@@ -40,9 +41,10 @@ export function extractDurableAttachmentMetadata(
 	);
 
 	strictEqual(seen.size, requested.length, 'Incomplete moderator log uploads');
-	return requested.map(({ id, filename, contentType }) => {
+	return requested.map(({ id, filename, title, contentType }) => {
 		const durableAttachment = byFilename.get(filename);
 		ok(typeof durableAttachment !== 'undefined', 'Missing file on the moderator log');
+		durableAttachment.title = title ?? null;
 		durableAttachment.contentType = contentType ?? durableAttachment.contentType;
 		return { attachmentId: id, durableAttachment };
 	});

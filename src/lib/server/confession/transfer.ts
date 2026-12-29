@@ -34,7 +34,7 @@ export function forwardUploads(
 	sources: readonly DownloadSource[],
 	complete?: (index: number, file: Upload) => void,
 ) {
-	return sources.map(({ filename: name, contentType: type, size, body }, index) => {
+	return sources.map(({ filename: name, title, contentType: type, size, body }, index) => {
 		let received = 0;
 		let copy: Uint8Array<ArrayBuffer> | null = null;
 
@@ -58,6 +58,7 @@ export function forwardUploads(
 
 					complete(index, {
 						name,
+						title,
 						type,
 						size,
 						body: replayStream(copy ?? new Uint8Array(0)),
@@ -66,7 +67,7 @@ export function forwardUploads(
 			}),
 		);
 
-		return { name, type, size, body: stream };
+		return { name, title, type, size, body: stream };
 	});
 }
 

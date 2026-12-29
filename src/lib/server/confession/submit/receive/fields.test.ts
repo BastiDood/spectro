@@ -177,6 +177,7 @@ describe(resolveRequestedAttachments, () => {
 		const expected = {
 			id: '700',
 			filename: 'photo.png',
+			title: 'photo.png',
 			contentType: null,
 			url: upload.url,
 			proxyUrl: upload.proxy_url,
@@ -184,7 +185,7 @@ describe(resolveRequestedAttachments, () => {
 
 		expect(resolveRequestedAttachments(['700'], { '700': upload })).toStrictEqual([expected]);
 
-		const image = { ...upload, content_type: 'image/png' };
+		const image = { ...upload, title: 'Café photo.png', content_type: 'image/png' };
 
 		expect(
 			resolveRequestedAttachments(['701', '700'], {
@@ -195,6 +196,7 @@ describe(resolveRequestedAttachments, () => {
 			{ ...expected, id: '701' },
 			{
 				...expected,
+				title: 'Café photo.png',
 				contentType: 'image/png',
 			},
 		]);

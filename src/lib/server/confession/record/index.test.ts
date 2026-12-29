@@ -7,6 +7,7 @@ describe(serializeAttachmentRecord, () => {
 		expect.assertions(1);
 		const file = {
 			filename: 'report.pdf',
+			title: 'Annual report.pdf',
 			url: 'https://cdn.discordapp.com/attachments/133456789012345678/123456789012345678/report.pdf',
 			contentType: 'application/pdf',
 			height: null,

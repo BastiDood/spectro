@@ -8,7 +8,7 @@ import * as schema from '#lib/server/database/models/schema.ts';
 
 export type DurableAttachmentRecord = Omit<
 	schema.DurableAttachment,
-	'ephemeralAttachmentId' | 'proxyUrl' | 'title'
+	'ephemeralAttachmentId' | 'proxyUrl'
 >;
 
 interface AttachmentRecord {
@@ -95,6 +95,7 @@ export async function loadConfessionRecord(
 				messageId: schema.durableAttachment.messageId,
 				channelId: schema.durableAttachment.channelId,
 				filename: schema.durableAttachment.filename,
+				title: schema.durableAttachment.title,
 				contentType: schema.durableAttachment.contentType,
 				height: schema.durableAttachment.height,
 				width: schema.durableAttachment.width,

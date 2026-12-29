@@ -68,6 +68,7 @@ describe(submitConfessionVerdict, () => {
 			messageId: 900n,
 			channelId: 200n,
 			filename: 'second.png',
+			title: 'Trip photo.png',
 			url: 'https://cdn.discordapp.com/attachments/200/800/second.png',
 			proxyUrl: 'https://media.discordapp.net/attachments/200/800/second.png',
 		});
@@ -80,7 +81,10 @@ describe(submitConfessionVerdict, () => {
 		await expect(loadApprovedConfession(tx, internalId)).resolves.toMatchObject({
 			confessionId: 42n,
 			approvedAt: DECIDED_AT,
-			attachments: [{ id: 801n }, { id: 800n }],
+			attachments: [
+				{ id: 801n, title: null },
+				{ id: 800n, title: 'Trip photo.png' },
+			],
 		});
 	});
 

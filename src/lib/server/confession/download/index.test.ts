@@ -158,23 +158,24 @@ describe(prepareDownload, () => {
 	});
 
 	test('streams native multipart bytes and replays them only after completion', async () => {
-		expect.assertions(8);
+		expect.assertions(10);
 		const response = createResponse([Uint8Array.of(65), Uint8Array.of(66, 67)], '3');
-		const file = prepareDownload(response, 6, BINARY);
+		const file = prepareDownload(response, 6, { ...BINARY, title: 'Résumé.pdf' });
 		expect(response.bodyUsed).toBe(false);
 		const replay = new ReplayBuffer();
 		const uploads = replay.capture([file]);
 		expect(uploads).toMatchObject([{ type: null }]);
 		const first = new Response(createMessageForm({}, uploads));
 		const multipart = await first.text();
+		expect(multipart).toContain('"title":"Résumé.pdf"');
 		expect(multipart).toContain('Content-Type: application/octet-stream');
 		expect(multipart).toContain('\r\n\r\nABC\r\n');
 		expect(response.bodyUsed).toBe(true);
 		const copies = replay.take();
 		expect(copies).toMatchObject([{ type: null }]);
-		await expect(new Response(createMessageForm({}, copies)).text()).resolves.toContain(
-			'\r\n\r\nABC\r\n',
-		);
+		const replayed = await new Response(createMessageForm({}, copies)).text();
+		expect(replayed).toContain('"title":"Résumé.pdf"');
+		expect(replayed).toContain('\r\n\r\nABC\r\n');
 		expect(() => replay.take()).toThrow('No attachment batch to replay.');
 	});
 });

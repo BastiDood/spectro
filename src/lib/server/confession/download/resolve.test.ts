@@ -16,6 +16,7 @@ const file = {
 	...PHOTO,
 	id: '21',
 	filename: 'notes.pdn',
+	title: 'Sketch 2.pdn',
 	url: 'https://cdn.discordapp.com/attachments/10/21/notes.pdn',
 	contentType: null,
 };
@@ -30,8 +31,8 @@ const log = {
 test('uses refreshed URLs in submission order even when the gallery comes first', () => {
 	expect.assertions(1);
 	expect(resolveLogDownloads(log, [file, PHOTO])).toStrictEqual([
-		{ filename: 'notes.pdn', contentType: null, url: DOCUMENT.url },
-		{ filename: 'SPOILER_photo.png', contentType: 'image/png', url: MEDIA.url },
+		{ filename: 'notes.pdn', title: 'Sketch 2.pdn', contentType: null, url: DOCUMENT.url },
+		{ filename: 'SPOILER_photo.png', title: null, contentType: 'image/png', url: MEDIA.url },
 	]);
 });
 

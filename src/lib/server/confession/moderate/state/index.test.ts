@@ -25,6 +25,7 @@ const DURABLE = {
 	messageId: 401n,
 	url: 'https://cdn.discordapp.com/attachments/400/800/photo.png',
 	filename: 'photo.png',
+	title: 'Trip photo.png',
 	contentType: 'image/png',
 	height: 20,
 	width: 10,

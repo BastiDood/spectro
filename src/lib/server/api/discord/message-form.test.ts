@@ -14,6 +14,26 @@ describe(createMessageForm, () => {
 		expect(() => createMessageForm({}, files, 5)).toThrow(RangeError);
 	});
 
+	test('omits only the matching final extension from the title Discord displays', () => {
+		expect.assertions(1);
+		const files = [
+			{ name: 'confession-90-1.pdn', title: 'Profile.pdn' },
+			{ name: 'archive.gz', title: 'Archive.tar.GZ' },
+			{ name: 'notes.txt', title: 'Chapter 1.2' },
+			{ name: 'README', title: 'Read me' },
+		].map(({ name, title }) => ({ ...upload({ text: 'a', name, type: null }), title }));
+		const payload = createMessageForm({}, files).get('payload_json');
+		assert(typeof payload === 'string');
+		expect(JSON.parse(payload)).toStrictEqual({
+			attachments: [
+				{ id: 0, filename: 'confession-90-1.pdn', title: 'Profile' },
+				{ id: 1, filename: 'archive.gz', title: 'Archive.tar' },
+				{ id: 2, filename: 'notes.txt', title: 'Chapter 1.2' },
+				{ id: 3, filename: 'README', title: 'Read me' },
+			],
+		});
+	});
+
 	test('matches each attachment to its uploaded file', async () => {
 		expect.assertions(3);
 		const form = createMessageForm({ content: 'hello world' }, [

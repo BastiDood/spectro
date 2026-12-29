@@ -1,3 +1,5 @@
+import { extname } from 'node:path';
+
 import { NonRetriableError } from 'inngest';
 
 import type { DiscordClient } from '#lib/server/api/discord/index.ts';
@@ -56,19 +58,28 @@ class InvalidUploadedAttachmentStateError extends NonRetriableError {
 }
 
 export function nameUploads(attachments: RequestedAttachmentData[], confessionId: string) {
-	return attachments.map((attachment, index) => {
+	return attachments.map((attachment, position) => {
 		const { id, url, filename } = attachment;
 		if (parseDiscordAttachmentCdnUrl(url) === null) {
 			InvalidUploadedAttachmentStateError.throwNew(id);
 		}
 
+		if (typeof attachment.title === 'string') {
+			if (attachments.length === 1) return attachment;
+
+			const extension = extname(filename);
+			const stem = filename.slice(0, filename.length - extension.length);
+			return { ...attachment, filename: `${stem}-${position}${extension}` };
+		}
+
+		// Submissions made before the filename warning must keep their anonymous names.
 		const match = EXTENSION.exec(filename);
 		const suffix = match?.at(0) ?? '';
 		const prefix = filename.startsWith('SPOILER_') ? 'SPOILER_' : '';
 
 		return {
 			...attachment,
-			filename: `${prefix}confession-${confessionId}-${index + 1}${suffix}`,
+			filename: `${prefix}confession-${confessionId}-${position + 1}${suffix}`,
 		};
 	});
 }

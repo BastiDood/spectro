@@ -102,6 +102,7 @@ describe(loadConfessionRecord, () => {
 			messageId: 900n,
 			channelId: 200n,
 			filename: 'copy',
+			title: null,
 			url: 'https://cdn.discordapp.com/attachments/200/800/copy',
 			contentType: null,
 			height: null,
