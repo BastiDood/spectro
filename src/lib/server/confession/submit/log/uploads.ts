@@ -1,13 +1,14 @@
 import { ok, strictEqual } from 'node:assert/strict';
 
-import type { SerializedAttachment, LogUpload } from '#lib/server/confession/attachment.ts';
+import type { LogUpload } from '#lib/server/confession/attachment.ts';
 import { type LogMessage, visitLogMedia } from '#lib/server/confession/log-media.ts';
+import type { RequestedAttachmentData } from '#lib/server/confession/submit/event.ts';
 import { normalizeDiscordAttachmentUrl } from '#lib/url/discord.ts';
 
 /** Match unique outgoing names. Discord's return order can differ from the modal selection. */
 export function extractDurableAttachmentMetadata(
 	message: LogMessage,
-	requested: SerializedAttachment[],
+	requested: Pick<RequestedAttachmentData, 'id' | 'filename' | 'title' | 'contentType'>[],
 ) {
 	if (requested.length === 0) return [];
 
@@ -44,7 +45,7 @@ export function extractDurableAttachmentMetadata(
 	return requested.map(({ id, filename, title, contentType }) => {
 		const durableAttachment = byFilename.get(filename);
 		ok(typeof durableAttachment !== 'undefined', 'Missing file on the moderator log');
-		durableAttachment.title = title ?? null;
+		durableAttachment.title = title;
 		durableAttachment.contentType = contentType ?? durableAttachment.contentType;
 		return { attachmentId: id, durableAttachment };
 	});

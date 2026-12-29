@@ -1,20 +1,11 @@
 import { eventType } from 'inngest';
-import {
-	array,
-	exactOptional,
-	type InferOutput,
-	literal,
-	nullable,
-	object,
-	string,
-	variant,
-} from 'valibot';
+import { array, type InferOutput, literal, nullable, object, string, variant } from 'valibot';
 
 export type RequestedAttachmentData = InferOutput<typeof RequestedAttachmentData>;
 const RequestedAttachmentData = object({
 	id: string(),
 	filename: string(),
-	title: exactOptional(string()),
+	title: string(),
 	contentType: nullable(string()),
 	url: string(),
 	proxyUrl: string(),

@@ -124,7 +124,7 @@ export const durableAttachment = app.table('durable_attachment', {
 	messageId: bigint('message_id', { mode: 'bigint' }).notNull(),
 	channelId: bigint('channel_id', { mode: 'bigint' }).notNull(),
 	...ATTACHMENT_COLUMNS,
-	/** Display name supplied for publication. Older uploads have no public title. */
+	/** Display name supplied for publication. */
 	title: text(),
 	height: integer('height'),
 	width: integer('width'),

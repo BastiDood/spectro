@@ -24,7 +24,6 @@ import { extractDurableAttachmentMetadata } from './uploads.ts';
 const SERVICE_NAME = 'inngest.process-confession-submission';
 const logger = Logger.byName(SERVICE_NAME);
 
-const EXTENSION = /\.[a-z0-9]{1,12}$/iu;
 const DELIVERING = {
 	logger,
 	activity: 'processing confession submission',
@@ -57,30 +56,18 @@ class InvalidUploadedAttachmentStateError extends NonRetriableError {
 	}
 }
 
-export function nameUploads(attachments: RequestedAttachmentData[], confessionId: string) {
+export function nameUploads(attachments: RequestedAttachmentData[]) {
 	return attachments.map((attachment, position) => {
 		const { id, url, filename } = attachment;
 		if (parseDiscordAttachmentCdnUrl(url) === null) {
 			InvalidUploadedAttachmentStateError.throwNew(id);
 		}
 
-		if (typeof attachment.title === 'string') {
-			if (attachments.length === 1) return attachment;
+		if (attachments.length === 1) return attachment;
 
-			const extension = extname(filename);
-			const stem = filename.slice(0, filename.length - extension.length);
-			return { ...attachment, filename: `${stem}-${position}${extension}` };
-		}
-
-		// Submissions made before the filename warning must keep their anonymous names.
-		const match = EXTENSION.exec(filename);
-		const suffix = match?.at(0) ?? '';
-		const prefix = filename.startsWith('SPOILER_') ? 'SPOILER_' : '';
-
-		return {
-			...attachment,
-			filename: `${prefix}confession-${confessionId}-${position + 1}${suffix}`,
-		};
+		const extension = extname(filename);
+		const stem = filename.slice(0, filename.length - extension.length);
+		return { ...attachment, filename: `${stem}-${position}${extension}` };
 	});
 }
 

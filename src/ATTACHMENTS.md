@@ -10,14 +10,14 @@ The `discord/confession.submit` event carries the signed modal URLs for the init
 
 1. Download the original files from Discord with their signed query strings intact. Keep bytes inside the delivery step.
 2. Upload them together to the moderator log. Keep a single upload's `filename` unchanged. For multiple files, append a hyphen and the zero-based `position` before the final extension, as in `SPOILER_photo-0.png` or `README-1`. Store the supplied `title` or, if absent, the original `filename`. Both can identify the author.
-3. Match only files and gallery items in the Components V2 log to the generated names. Deduplicate repeated references by Discord attachment ID. Refuse an incomplete batch.
+3. Match only files and gallery items in the Components V2 log to the upload filenames. Deduplicate repeated references by Discord attachment ID. Refuse an incomplete batch.
 4. Save the entire batch of durable copies with one atomic upsert before public posting or confirming a pending submission. Each `durable_attachment` row references one source upload and requires the log channel, message and attachment IDs. A unique foreign key allows at most one durable copy per source. Retries update that copy. Store both source and moderator-log URLs and their proxies without query parameters or fragments. Source uploads require a proxy URL. If a moderator log media item omits its proxy URL, store its unsigned CDN URL instead.
 
 The moderator log is the storage anchor. Deleting it may make files unavailable. A missing durable record blocks approval and resend. Moderators can still reject a confession with missing files.
 
 ## Delivery
 
-Each new message uploads its own files. Use the upload `filename` for component references and reuse the stored `title` on approval and resend. Omit a matching final extension from the outgoing title because Discord appends it. Older submissions without a title keep their generated names. Use one Media Gallery for supported images and videos, then a File component for each remaining attachment. Retain attachment IDs when editing the original moderator log.
+Each new message uploads its own files. Use the upload `filename` for component references and reuse the stored `title` on approval and resend. Omit a matching final extension from the outgoing title because Discord appends it. Use one Media Gallery for supported images and videos, then a File component for each remaining attachment. Retain attachment IDs when editing the original moderator log.
 
 `withDownloads` opens the CDN requests in parallel and lends their bodies to the first upload. Its `finally` block aborts outstanding requests if acquisition fails or the upload callback exits. The Discord client adapts each upload to `File.stream()` for Node's multipart encoder. Check the declared sizes before uploading and validate each stream as the bytes pass through.
 

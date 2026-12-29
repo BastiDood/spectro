@@ -180,10 +180,7 @@ export const processConfessionSubmission = inngest.createFunction(
 			const logResult = await step.run(
 				{ id: 'deliver-confession', name: 'Deliver Confession' },
 				async () => {
-					const attachments = nameUploads(
-						data.attachments,
-						preparedConfession.confessionId,
-					);
+					const attachments = nameUploads(data.attachments);
 					const replay =
 						preparedConfession.approvedAt === null ? null : new ReplayBuffer();
 

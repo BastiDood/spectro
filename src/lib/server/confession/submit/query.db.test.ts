@@ -18,6 +18,7 @@ const CREATED_AT = new Date('2026-05-15T00:00:00.000Z');
 const ATTACHMENT = {
 	id: '700',
 	filename: 'photo.png',
+	title: 'photo.png',
 	contentType: 'image/png',
 	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/700/photo.png?ex=1',
 	proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/700/photo.png?ex=2#frag',
@@ -26,6 +27,7 @@ const ATTACHMENT = {
 const SECOND_ATTACHMENT = {
 	id: '699',
 	filename: 'report.pdf',
+	title: 'report.pdf',
 	contentType: 'application/pdf',
 	url: 'https://cdn.discordapp.com/ephemeral-attachments/1/699/report.pdf',
 	proxyUrl: 'https://media.discordapp.net/ephemeral-attachments/1/699/report.pdf',
