@@ -8,7 +8,7 @@ import * as schema from '#lib/server/database/models/schema.ts';
 
 export type DurableAttachmentRecord = Omit<
 	schema.DurableAttachment,
-	'ephemeralAttachmentId' | 'proxyUrl'
+	'ephemeralAttachmentId' | 'proxyUrl' | 'title'
 >;
 
 interface AttachmentRecord {

@@ -9,6 +9,7 @@ export type Attachment = v.InferOutput<typeof Attachment>;
 export const Attachment = v.object({
 	id: Snowflake,
 	filename: v.string(),
+	title: v.optional(v.string()),
 	content_type: v.optional(v.string()),
 	size: v.number(),
 	url: v.string(),

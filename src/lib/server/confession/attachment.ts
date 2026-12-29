@@ -1,6 +1,7 @@
 export interface SerializedAttachment {
 	id: string;
 	filename: string;
+	title?: string | null;
 	contentType: string | null;
 }
 

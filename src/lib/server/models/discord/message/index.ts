@@ -47,6 +47,7 @@ export const Message = v.object({
 export interface CreateMessageAttachment {
 	id: number | string;
 	filename: string;
+	title?: string;
 	description?: string;
 }
 
